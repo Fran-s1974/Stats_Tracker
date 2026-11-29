@@ -1,0 +1,24 @@
+{
+  "name": "skillscore",
+  "version": "1.0.0",
+  "description": "Backend con caché para consumir Sportmonks API de forma segura",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "sportmonks",
+    "express",
+    "cache",
+    "football",
+    "livescore"
+  ],
+  "dependencies": {
+    "express": "^4.19.2",
+    "dotenv": "^16.4.5"
+  }
+}
