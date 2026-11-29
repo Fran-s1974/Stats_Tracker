@@ -36,7 +36,9 @@
       }
     }
   </script>
-  <style>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js"></script>
+
     body {
       background-color: #0B0F14;
       color: #F3F4F6;
@@ -1470,12 +1472,6 @@
     }
 
     function toggleAuthModal() {
-      if (window.skillAuth.isAuthenticated()) {
-        window.skillAuth.logout();
-        updateAuthUI();
-        renderHistory();
-        return;
-      }
       const modal = document.getElementById('auth-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1846,6 +1842,142 @@
     initSocket();
     bootstrap();
     renderStats();
+  </script>
+
+  <!-- Firebase Authentication -->
+  <script type="module">
+    // Initialize Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyDVpPtJojNr3s-nXZJu3NH_YtGNkMa3ZCE",
+      authDomain: "stats-tracker-2026.firebaseapp.com",
+      projectId: "stats-tracker-2026",
+      storageBucket: "stats-tracker-2026.firebasestorage.app",
+      messagingSenderId: "658221342772",
+      appId: "1:658221342772:web:199d848c589da7de2a2a61",
+      measurementId: "G-HRSTW9NM4Q"
+    };
+
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Handle sign-in form submission
+    const authForm = document.getElementById('auth-form');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    const authError = document.getElementById('auth-error');
+    const authModal = document.getElementById('auth-modal');
+    const authBtn = document.getElementById('auth-btn');
+
+    let isLoginMode = true;
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value.trim();
+
+      authError.classList.add('hidden');
+      authError.textContent = '';
+
+      try {
+        if (isLoginMode) {
+          // Sign in with email and password
+          await signInWithEmailAndPassword(auth, email, password);
+          // Sign-in successful - close modal and update UI
+          closeAuthModal();
+          authBtn.textContent = 'Cuenta';
+          authBtn.setAttribute('title', 'Cuenta conectada');
+        } else {
+          // Register mode - sign up with proper Spanish error messages
+          await createUserWithEmailAndPassword(auth, email, password);
+          closeAuthModal();
+          authBtn.textContent = 'Cuenta';
+          authBtn.setAttribute('title', 'Cuenta conectada');
+        }
+      } catch (error) {
+        const errorCode = error.code;
+        const errorMessage = error.message;
+
+        // Spanish error messages for auth errors
+        if (errorCode === 'auth/invalid-credential') {
+          authError.textContent = 'Usuario o contraseña incorrectos';
+        } else if (errorCode === 'auth/user-not-found') {
+          authError.textContent = 'No existe una cuenta con este usuario';
+        } else if (errorCode === 'auth/invalid-email') {
+          authError.textContent = 'Email inválido';
+        } else if (errorCode === 'auth/email-already-in-use') {
+          authError.textContent = 'El correo electrónico ya está en uso. ¿Probaste iniciar sesión?';
+        } else if (errorCode === 'auth/weak-password') {
+          authError.textContent = 'La contraseña es demasiado débil. Usa al menos 6 caracteres';
+        } else {
+          authError.textContent = `Error: ${errorMessage}`;
+        }
+        authError.classList.remove('hidden');
+      }
+    });
+
+    // Observe auth state changes
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        // User is signed in
+        const uid = user.uid;
+        console.log('Usuario autenticado:', uid);
+        // Hide auth modal and update button
+        closeAuthModal();
+        authBtn.textContent = 'Cuenta';
+        authBtn.setAttribute('title', 'Cuenta conectada');
+      } else {
+        // User is signed out - show "Conectar" button
+        authBtn.textContent = 'Conectar';
+        authBtn.setAttribute('title', 'Conectar cuenta');
+        // Ensure auth modal is hidden and form is reset
+        closeAuthModal();
+        console.log('Usuario desconectado');
+      }
+    });
+
+    function closeAuthModal() {
+      authModal.classList.add('hidden');
+      authForm.reset();
+      authError.classList.add('hidden');
+    }
+
+    // Sign out function - allows user to log out
+    window.signOutFirebase = async function() {
+      try {
+        await signOut(auth);
+        // Update UI after sign out
+        closeAuthModal();
+        authBtn.textContent = 'Conectar';
+        authBtn.setAttribute('title', 'Conectar cuenta');
+        console.log('Usuario desconectado');
+      } catch (error) {
+        console.error('Error al cerrar sesión:', error);
+      }
+    };
+
+    // Make functions available globally
+    window.closeAuthModal = closeAuthModal;
+    window.switchAuthMode = function() {
+      isLoginMode = !isLoginMode;
+      const modeText = isLoginMode ? 'Iniciar sesión' : 'Regístrate aquí';
+      const formTitle = isLoginMode ? 'Iniciar sesión' : 'Crear cuenta';
+      const emailField = document.getElementById('auth-email-field');
+      const submitText = isLoginMode ? 'Iniciar sesión' : 'Registrarse';
+
+      document.getElementById('auth-modal-title').textContent = formTitle;
+      document.getElementById('auth-toggle-text').innerHTML = `¿No tenés cuenta? <span onclick="switchAuthMode()" class="text-brand-emerald hover:text-emerald-400 transition ml-1">${modeText}</span>`;
+      document.getElementById('auth-submit-btn').textContent = submitText;
+
+      if (!isLoginMode) {
+        emailField.classList.remove('hidden');
+      } else {
+        emailField.classList.add('hidden');
+        document.getElementById('auth-email').value = '';
+      }
+    };
   </script>
 </body>
 </html>
