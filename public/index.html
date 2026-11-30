@@ -1,7 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8970245442629758"
+       crossorigin="anonymous"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stats Tracker — Estadísticas en Vivo</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -246,11 +248,6 @@
     <!-- ADVERTISEMENTS & TWO COLUMN LAYOUT: TICKET BUILDER & ACTIVE TRACKER TICKETS -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- LEFT ADVERTISEMENT -->
-      <div class="lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
-        <div class="h-24 bg-gradient-to-b from-brand-emerald/10 to-transparent rounded-t-lg"></div>
-        <p class="text-xs text-slate-400 text-center pt-2">Patronio</p>
-      </div>
 
       <!-- LEFT COLUMN: MIRROR TICKET BUILDER (4 cols) -->
       <section class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl">
@@ -280,25 +277,25 @@
           </div>
 
           <!-- Step 3: Market & Target -->
-          <div class="grid grid-cols-4 gap-3">
+          <div class="grid grid-cols-4 gap-4">
             <div class="col-span-2">
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">3. Mercado Estadístico</label>
-              <select id="select-market" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
+              <select id="select-market" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
                 <option value="shots_total">Remates</option>
                 <option value="shots_on_target">Remates al arco</option>
-                <option value="fouls_drawn">Cometera Faltas</option>
-                <option value="fouls_committed">Le Haran faltas</option>
+                <option value="fouls_drawn">Faltas ganadas</option>
+                <option value="fouls_committed">Faltas cometidas</option>
                 <option value="saves">Atajadas</option>
                 <option value="passes">Pases totales</option>
               </select>
             </div>
-            <div>
+            <div class="min-w-[140px]">
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">Objetivo (+)</label>
-              <input id="input-target" type="number" min="1" max="150" value="5" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-center text-brand-emerald focus:outline-none focus:border-brand-emerald transition" />
+              <input id="input-target" type="number" min="1" max="150" value="5" required class="w-full min-w-[140px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-emerald focus:outline-none focus:border-brand-emerald transition" />
             </div>
-            <div>
+            <div class="min-w-[140px]">
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">Cuota</label>
-              <input id="input-odds" type="number" min="1.01" step="0.01" value="1.90" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-center text-brand-amber focus:outline-none focus:border-brand-emerald transition" />
+              <input id="input-odds" type="number" min="1.01" step="0.01" value="1.90" required class="w-full min-w-[140px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-amber focus:outline-none focus:border-brand-emerald transition" />
             </div>
           </div>
 
@@ -338,7 +335,7 @@
             <h2 class="text-base font-bold text-white">Tus Tickets en Seguimiento</h2>
             <span id="active-tickets-badge" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-brand-elevated text-brand-emerald border border-brand-border">0</span>
           </div>
-          <button onclick="resetDemoData()" class="text-xs text-slate-500 hover:text-slate-300 transition">Restaurar ejemplo</button>
+
         </div>
 
         <div id="tickets-container" class="space-y-4">
@@ -346,42 +343,10 @@
         </div>
       </section>
 
-      <!-- RIGHT ADVERTISEMENT -->
-      <div class="lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
-        <div class="h-24 bg-gradient-to-b from-brand-rose/10 to-transparent rounded-t-lg"></div>
-        <p class="text-xs text-slate-400 text-center pt-2">Patronio</p>
-      </div>
 
     </div>
   </main>
 
-  <!-- LIVE SIMULATOR CONTROL BAR (BOTTOM) -->
-  <div class="fixed bottom-0 inset-x-0 z-40 bg-[#131A23]/95 backdrop-blur-md border-t border-brand-border py-2.5 px-4">
-    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-brand-amber text-[11px] font-bold uppercase">Simulador en Vivo</span>
-        <span class="text-xs text-slate-400 hidden md:inline">Probá cómo reaccionan las barras y las alertas de Cash Out:</span>
-      </div>
-
-      <div class="flex items-center gap-2 overflow-x-auto">
-        <button onclick="simulateStat('messi', 'shots_total', 1)" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-brand-emerald text-xs font-bold whitespace-nowrap transition">
-          +1 Remate Messi
-        </button>
-        <button onclick="simulateStat('messi', 'shots_on_target', 1)" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-white text-xs font-medium whitespace-nowrap transition">
-          +1 Al Arco Messi
-        </button>
-        <button onclick="simulateStat('depaul', 'fouls_committed', 1)" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-white text-xs font-medium whitespace-nowrap transition">
-          +1 Falta De Paul
-        </button>
-        <button onclick="advanceMatchMinute(5)" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-300 text-xs font-mono whitespace-nowrap transition">
-          +5 Minutos
-        </button>
-        <button onclick="toggleSubPlayer('suarez')" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-medium whitespace-nowrap transition">
-          Cambiar Suárez
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- SPORTMONKS API CONFIG MODAL -->
   <div id="api-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -552,153 +517,13 @@
       saves: 'Atajadas'
     };
 
-    const INITIAL_MATCHES = [
-      {
-        id: 'm1',
-        league: 'MLS · Estados Unidos',
-        home: 'Inter Miami',
-        away: 'Orlando City',
-        scoreHome: 2,
-        scoreAway: 1,
-        minute: 61,
-        status: 'LIVE',
-        players: [
-          {
-            id: 'messi',
-            name: 'Lionel Messi',
-            team: 'Inter Miami',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 4, shots_on_target: 2, fouls_committed: 0, fouls_drawn: 3, passes: 48, tackles: 1, saves: 0 }
-          },
-          {
-            id: 'suarez',
-            name: 'Luis Suárez',
-            team: 'Inter Miami',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 2, shots_on_target: 1, fouls_committed: 2, fouls_drawn: 1, passes: 21, tackles: 0, saves: 0 }
-          },
-          {
-            id: 'busquets',
-            name: 'Sergio Busquets',
-            team: 'Inter Miami',
-            pos: 'MED',
-            onPitch: true,
-            stats: { shots_total: 0, shots_on_target: 0, fouls_committed: 1, fouls_drawn: 2, passes: 67, tackles: 3, saves: 0 }
-          },
-          {
-            id: 'torres',
-            name: 'Facundo Torres',
-            team: 'Orlando City',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 3, shots_on_target: 1, fouls_committed: 1, fouls_drawn: 2, passes: 29, tackles: 1, saves: 0 }
-          }
-        ]
-      },
-      {
-        id: 'm2',
-        league: 'Liga Profesional · Argentina',
-        home: 'River Plate',
-        away: 'Racing Club',
-        scoreHome: 1,
-        scoreAway: 1,
-        minute: 54,
-        status: 'LIVE',
-        players: [
-          {
-            id: 'borja',
-            name: 'Miguel Borja',
-            team: 'River Plate',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 3, shots_on_target: 2, fouls_committed: 1, fouls_drawn: 1, passes: 14, tackles: 0, saves: 0 }
-          },
-          {
-            id: 'mastantuono',
-            name: 'Franco Mastantuono',
-            team: 'River Plate',
-            pos: 'MED',
-            onPitch: true,
-            stats: { shots_total: 2, shots_on_target: 1, fouls_committed: 1, fouls_drawn: 3, passes: 36, tackles: 2, saves: 0 }
-          },
-          {
-            id: 'martinez',
-            name: 'Adrián Martínez',
-            team: 'Racing Club',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 2, shots_on_target: 1, fouls_committed: 3, fouls_drawn: 2, passes: 15, tackles: 1, saves: 0 }
-          }
-        ]
-      },
-      {
-        id: 'm3',
-        league: 'UEFA Champions League',
-        home: 'Atlético Madrid',
-        away: 'Inter de Milán',
-        scoreHome: 0,
-        scoreAway: 1,
-        minute: 68,
-        status: 'LIVE',
-        players: [
-          {
-            id: 'depaul',
-            name: 'Rodrigo De Paul',
-            team: 'Atlético Madrid',
-            pos: 'MED',
-            onPitch: true,
-            stats: { shots_total: 1, shots_on_target: 0, fouls_committed: 2, fouls_drawn: 2, passes: 54, tackles: 4, saves: 0 }
-          },
-          {
-            id: 'julian',
-            name: 'Julián Álvarez',
-            team: 'Atlético Madrid',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 3, shots_on_target: 2, fouls_committed: 1, fouls_drawn: 1, passes: 27, tackles: 2, saves: 0 }
-          },
-          {
-            id: 'lautaro',
-            name: 'Lautaro Martínez',
-            team: 'Inter de Milán',
-            pos: 'DEL',
-            onPitch: true,
-            stats: { shots_total: 3, shots_on_target: 1, fouls_committed: 2, fouls_drawn: 2, passes: 22, tackles: 1, saves: 0 }
-          }
-        ]
-      }
-    ];
 
-    const DEFAULT_TICKETS = [
-      {
-        id: 't-demo-1',
-        label: 'Espejo Bet365 · Principal',
-        createdAt: 'Hace 12 min',
-        alertNear: true,
-        selections: [
-          { id: 's1', matchId: 'm1', playerId: 'messi', market: 'shots_total', target: 5 },
-          { id: 's2', matchId: 'm1', playerId: 'suarez', market: 'shots_total', target: 3 }
-        ]
-      },
-      {
-        id: 't-demo-2',
-        label: 'Combinada Champions',
-        createdAt: 'Hace 25 min',
-        alertNear: true,
-        selections: [
-          { id: 's3', matchId: 'm3', playerId: 'depaul', market: 'fouls_committed', target: 3 },
-          { id: 's4', matchId: 'm3', playerId: 'julian', market: 'shots_on_target', target: 2 }
-        ]
-      }
-    ];
 
     // ==========================================
     // 2. STATE & PERSISTENCE
     // ==========================================
-    let matches = JSON.parse(localStorage.getItem('ss_matches')) || JSON.parse(JSON.stringify(INITIAL_MATCHES));
-    let tickets = JSON.parse(localStorage.getItem('ss_tickets')) || JSON.parse(JSON.stringify(DEFAULT_TICKETS));
+    let matches = JSON.parse(localStorage.getItem('ss_matches')) || [];
+    let tickets = JSON.parse(localStorage.getItem('ss_tickets')) || [];
     let draftSelections = [];
     let alertedKeys = new Set();
     let leagueFilter = 'all';
@@ -1214,59 +1039,6 @@
       }).join('');
     }
 
-    // ==========================================
-    // 5. LIVE SIMULATOR ACTIONS
-    // ==========================================
-    function simulateStat(playerId, market, delta) {
-      matches.forEach(m => {
-        const player = m.players.find(p => p.id === playerId);
-        if (player && player.onPitch) {
-          player.stats[market] = (player.stats[market] || 0) + delta;
-        }
-      });
-      saveState();
-      renderTickets();
-      evaluateAlerts();
-    }
-
-    function advanceMatchMinute(mins) {
-      matches.forEach(m => {
-        m.minute = Math.min(90, m.minute + mins);
-      });
-      saveState();
-      renderMatchesStrip();
-      renderTickets();
-
-      const m1 = matches[0];
-      if (m1 && m1.minute >= 70 && !alertedKeys.has('min70')) {
-        alertedKeys.add('min70');
-        triggerCashoutAlert(`Minuto ${m1.minute}' en Inter Miami vs Orlando City: buen momento para revisar si conviene cerrar en profit.`, 'amber');
-      }
-    }
-
-    function toggleSubPlayer(playerId) {
-      matches.forEach(m => {
-        const player = m.players.find(p => p.id === playerId);
-        if (player) {
-          player.onPitch = !player.onPitch;
-          if (!player.onPitch) {
-            triggerCashoutAlert(`${player.name} fue sustituido en el minuto ${m.minute}'.`, 'amber');
-          }
-        }
-      });
-      saveState();
-      renderTickets();
-    }
-
-    function resetDemoData() {
-      matches = JSON.parse(JSON.stringify(INITIAL_MATCHES));
-      tickets = JSON.parse(JSON.stringify(DEFAULT_TICKETS));
-      alertedKeys.clear();
-      saveState();
-      renderMatchesStrip();
-      populateMatchSelect();
-      renderTickets();
-    }
 
     // ==========================================
     // 6. API CONFIG MODAL
