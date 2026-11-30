@@ -168,6 +168,9 @@ function transformSportmonksPayload(fixture, isLive) {
   const minute = extractMinute(fixture, status === 'LIVE');
   const startingAt = fixture.starting_at || null;
 
+  const homeLogo = extractTeamLogo(participants, 'home', 0);
+  const awayLogo = extractTeamLogo(participants, 'away', 1);
+
   const scoreHome =
     status === 'LIVE' || status === 'FT'
       ? extractScore(fixture.scores, 'home', fixture.home_score ?? 0)
@@ -177,12 +180,14 @@ function transformSportmonksPayload(fixture, isLive) {
       ? extractScore(fixture.scores, 'away', fixture.away_score ?? 0)
       : 0;
 
-  return {
+return {
     id: `m${fixture.id}`,
     league: leagueName,
     league_id: leagueId,
     home: homeTeam,
     away: awayTeam,
+    homeLogo,
+    awayLogo,
     scoreHome,
     scoreAway,
     minute,
@@ -190,6 +195,16 @@ function transformSportmonksPayload(fixture, isLive) {
     status,
     players: extractPlayers(fixture, participants),
   };
+}
+
+function extractTeamLogo(participants, location, fallbackIndex) {
+  const list = Array.isArray(participants) ? participants : [];
+  const match =
+    list.find((p) => p?.meta?.location === location) ||
+    list[fallbackIndex] ||
+    {};
+
+  return match.image_path || match.participant?.image_path || null;
 }
 
 async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
