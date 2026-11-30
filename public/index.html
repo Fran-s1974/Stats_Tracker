@@ -230,14 +230,38 @@
             <option value="brasileirao">Brasileirão</option>
             <option value="champions">Champions League</option>
             <option value="premier">Premier League</option>
+            <option value="laliga">LaLiga</option>
+            <option value="bundesliga">Bundesliga</option>
+            <option value="serie-a">Serie A</option>
+            <option value="liga-professional">Liga Profesional Argentina</option>
             <option value="otros">Otros partidos</option>
           </select>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Buscar:</span>
-          <input id="filter-search" type="text" placeholder="Equipo o liga..." class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition w-48">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Estado:</span>
+          <select id="filter-status" class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition">
+            <option value="all">Todos</option>
+            <option value="live">En vivo</option>
+            <option value="upcoming">Próximos</option>
+          </select>
         </div>
-        <button onclick="resetFilters()" class="text-xs text-slate-400 hover:text-brand-emerald transition">Limpiar filtros</button>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Día:</span>
+          <select id="filter-day-range" class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition">
+            <option value="today">Hoy</option>
+            <option value="today-tomorrow">Hoy y mañana</option>
+            <option value="wed">Hasta el miércoles</option>
+            <option value="thu">Hasta el jueves</option>
+            <option value="fri">Hasta el viernes</option>
+            <option value="sat">Hasta el sábado</option>
+            <option value="week">Toda la semana (7 días)</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Buscar:</span>
+          <input id="filter-search" type=\"text\" placeholder=\"Equipo o liga...\" class=\"bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition w-48\">
+        </div>
+        <button onclick="resetFilters()" class=\"text-xs text-slate-400 hover:text-brand-emerald transition\">Limpiar filtros</button>
       </div>
 
       <div id="matches-strip" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -569,6 +593,8 @@
     let draftSelections = [];
     let alertedKeys = new Set();
     let leagueFilter = 'all';
+    let statusFilter = 'all';
+    let dayFilter = 'today';
     let searchFilter = '';
 
     // Mapeo de league_id de Sportmonks a categorías amigables
@@ -599,13 +625,105 @@
 
     function getFilteredMatches() {
       return matches.filter(m => {
-        const leagueOk = leagueFilter === 'all' || detectLeagueCategory(m) === leagueFilter;
+        const leagueOk = filterLeague(m);
+        const statusOk = filterStatus(m);
+        const dayOk = filterDay(m);
         const searchOk = searchFilter === '' ||
           m.home.toLowerCase().includes(searchFilter) ||
           m.away.toLowerCase().includes(searchFilter) ||
           m.league.toLowerCase().includes(searchFilter);
-        return leagueOk && searchOk;
+        return leagueOk && statusOk && dayOk && searchOk;
       });
+    }
+
+    function filterLeague(m) {
+      if (filterLeagueValue === 'all') return true;
+      const leagueCategories = {
+        'argentina': ['argentina'],
+        'brasileirao': ['brasileirao'],
+        'champions': ['champions'],
+        'premier': ['premier'],
+        'laliga': ['laliga'],
+        'bundesliga': ['bundesliga'],
+        'serie-a': ['serie-a'],
+        'liga-professional': ['liga-professional'],
+        'otros': ['otros']
+      };
+      const mCat = detectLeagueCategory(m);
+      return filterLeagueValue === 'all' || (leagueCategories[filterLeagueValue] && leagueCategories[filterLeagueValue].includes(mCat));
+    }
+
+    function filterStatus(m) {
+      if (filterStatusValue === 'all') return true;
+      if (filterStatusValue === 'live') return m.status === 'LIVE';
+      if (filterStatusValue === 'upcoming') return m.status === 'SCHEDULED';
+      return true;
+    }
+
+    function filterDay(m) {
+      if (filterDayValue === 'today' || filterDayValue === 'all') {
+        // Partidos con starting_at hoy o partidos en vivo (se tratan como del día de hoy)
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at).toISOString().split('T')[0];
+          const today = new Date().toISOString().split('T')[0];
+          return matchDate === today;
+        }
+        return false;
+      }
+      if (filterDayValue === 'today-tomorrow') {
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at).toISOString().split('T')[0];
+          const today = new Date().toISOString().split('T')[0];
+          const tomorrow = new Date(new Date().setDate(new Date().getDate() + 1)).toISOString().split('T')[0];
+          return matchDate === today || matchDate === tomorrow;
+        }
+        return false;
+      }
+      if (filterDayValue === 'wed') {
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at);
+          return matchDate.getDay() === 3; // Miércoles (0=domingo)
+        }
+        return false;
+      }
+      if (filterDayValue === 'thu') {
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at);
+          return matchDate.getDay() === 4; // Jueves
+        }
+        return false;
+      }
+      if (filterDayValue === 'fri') {
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at);
+          return matchDate.getDay() === 5; // Viernes
+        }
+        return false;
+      }
+      if (filterDayValue === 'sat') {
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at);
+          return matchDate.getDay() === 6; // Sábado
+        }
+        return false;
+      }
+      if (filterDayValue === 'week') {
+        if (m.status === 'LIVE') return true;
+        if (m.starting_at) {
+          const matchDate = new Date(m.starting_at);
+          const today = new Date();
+          const dayDiff = Math.floor((matchDate - today) / 86400000);
+          return dayDiff >= 0 && dayDiff <= 6;
+        }
+        return false;
+      }
+      return true;
     }
 
     function saveState() {
@@ -1414,7 +1532,56 @@
       });
     }
 
-    // Inicializar todo desde history.js (incluye bootstrap, renderHistory, filterHistory, marcarTicketEstado)
+    const leagueSelect = document.getElementById('filter-league');
+    if (leagueSelect) {
+      leagueSelect.addEventListener('change', (e) => {
+        filterLeagueValue = e.target.value;
+        renderMatchesStrip();
+        updateLeagueBadge();
+      });
+    }
+
+    const statusSelect = document.getElementById('filter-status');
+    if (statusSelect) {
+      statusSelect.addEventListener('change', (e) => {
+        filterStatusValue = e.target.value;
+        renderMatchesStrip();
+      });
+    }
+
+    const daySelect = document.getElementById('filter-day-range');
+    if (daySelect) {
+      daySelect.addEventListener('change', (e) => {
+        dayFilter = e.target.value;
+        renderMatchesStrip();
+      });
+    }
+
+    // Función para reiniciar todos los filtros
+function resetFilters() {
+    filterLeagueValue = 'all';
+    filterStatusValue = 'all';
+    dayFilter = 'today';
+    searchFilter = '';
+    renderMatchesStrip();
+    populateMatchSelect();
+    document.getElementById('filter-search').value = '';
+    updateLeagueBadge();
+}
+
+// Función para reiniciar todos los filtros
+function resetFilters() {
+    filterLeagueValue = 'all';
+    filterStatusValue = 'all';
+    dayFilter = 'today';
+    searchFilter = '';
+    renderMatchesStrip();
+    populateMatchSelect();
+    document.getElementById('filter-search').value = '';
+    updateLeagueBadge();
+}
+
+// Inicializar todo desde history.js (incluye bootstrap, renderHistory, filterHistory, marcarTicketEstado)
 
     // ==========================================
     // 10. SOCKET.IO - TIEMPO REAL
