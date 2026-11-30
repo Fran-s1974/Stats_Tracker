@@ -15,7 +15,7 @@ let cache = {
 };
 
 // Ligas configuradas (separadas por coma en SPORTMONKS_LEAGUE_IDS)
-const SPORTMONKS_LEAGUE_IDS = (process.env.SPORTMONKS_LEAGUE_IDS || '648,82,564,636,8')
+const SPORTMONKS_LEAGUE_IDS = (process.env.SPORTMONKS_LEAGUE_IDS || '642,82,564,636,8')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
