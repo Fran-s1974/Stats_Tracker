@@ -165,21 +165,7 @@
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-lg flex items-center justify-center shadow-lg">
           <svg class="w-5 h-5 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
-            <!-- Patrones de pelota de fútbol -->
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none">
-              <circle cx="12" cy="12" r="5.5" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.57l5.86-2.12L22 12.27l-5.06-4.86L12 9.58l-3.9 2.74L2 12.27l5.82-6.88L12 5.24l-3.07-6.25L2 9.27l6.91-1.02L12 2z" />
-              </circle>
-            </circle>
-            <!-- Mira de francotirador -->
-            <path d="M3.23 6.96a6 6 0 0 1 8.46 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 0a6 6 0 1 0 0-12 6 6 0 0 0 0 12z" opacity="0.3">
-            </path>
-            <!-- Centro de la mira -->
-            <circle cx="12" cy="12" r="1" fill="currentColor">
-              <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 1l4 4m0-4l-4 4m6-4l-4 4m-6-4l4 4" />
-              </circle>
-            </circle>
+            <path d="M4 4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H4zm2 4c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h4c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2H6zm6 12c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-2c0-1.1-.9-2-2-2h-2zm4-16c1.1 0 2 .9 2 2v2c0 1.1.9 2 2 2h4c1.1 0 2-.9 2-2v-2c0-1.1-.9-2-2-2h-4zm-6 16c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-2c0-1.1-.9-2-2-2h-2z" />
           </svg>
           <span class="text-xs font-dm font-bold">Stats<br>Tracker</span>
         </div>
@@ -200,13 +186,7 @@
           <span class="hidden sm:inline">Probar Alerta</span>
         </button>
 
-        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition">
-          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span>Sportmonks API</span>
-          <span id="api-status-text" class="text-[10px] text-slate-400 ml-1">Desconectado</span>
-        </button>
-
-        <button onclick="toggleTheme()" id="theme-toggle" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition" title="Cambiar tema">
+        <button onclick="toggleTheme()" id="theme-toggle" class="ml-auto px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition" title="Cambiar tema">
           <span id="theme-icon" class="w-4 h-4">🌙</span>
           <span id="theme-text" class="text-[10px]">Oscuro</span>
         </button>
@@ -551,7 +531,7 @@
     const MARKET_LABELS = {
       shots_total: 'Remates',
       shots_on_target: 'Remates al arco',
-      fouls_committed: 'Faltas recibidas',
+      fouls_committed: 'Faltas cometidas',
       fouls_drawn: 'Faltas ganadas',
       passes: 'Pases totales',
       saves: 'Atajadas'
