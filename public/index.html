@@ -39,11 +39,76 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-brand-bg text-slate-100 pb-20 selection:bg-emerald-500/30 selection:text-emerald-200">
+  
+<!-- Menú lateral desplegable (Drawer) -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+  <aside
+    id="left-sidebar"
+    class="fixed top-0 left-0 h-full w-64 bg-brand-card border-r border-brand-border z-50 transform -translate-x-full transition-transform duration-200 flex flex-col justify-between p-4"
+  >
+    <div class="space-y-5">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-brand-emerald font-black text-xs">
+            ST
+          </div>
+          <span class="font-extrabold tracking-tight text-sm text-white">MENÚ</span>
+        </div>
+        <button
+          id="btn-close-sidebar"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+          aria-label="Cerrar menú"
+        >
+          ✕
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="space-y-1.5 text-xs font-bold">
+        <button
+          type="button"
+          data-nav-target="tracker"
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 transition cursor-pointer"
+        >
+          <span>Live Tracker &amp; Espejo</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald"></span>
+        </button>
+
+        <!-- Espacio listo para la próxima opción que agregues -->
+        <div class="pt-2 border-t border-brand-border/60">
+          <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-500">Módulos</p>
+          <button
+            type="button"
+            disabled
+            class="w-full text-left px-3 py-2.5 rounded-xl text-slate-500 bg-brand-elevated/40 border border-dashed border-brand-border cursor-not-allowed"
+          >
+            + Próxima sección...
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <div class="text-[11px] text-slate-500 border-t border-brand-border pt-3">
+      STATS TRACKER · v1.0
+    </div>
+  </aside>
+
   <!-- Barra superior -->
   <header class="border-b border-brand-border bg-brand-card/90 backdrop-blur sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-brand-emerald font-black text-sm">
+        <button
+          id="btn-open-sidebar"
+          type="button"
+          class="w-9 h-9 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border flex items-center justify-center text-slate-200 transition cursor-pointer shrink-0"
+          aria-label="Abrir menú"
+          title="Menú"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-brand-emerald font-black text-sm shrink-0">
           ST
         </div>
         <div class="flex items-center gap-2.5 flex-wrap">
@@ -288,11 +353,11 @@
       </div>
     </section>
 
-    <!-- Historial de Tickets -->
+  <!-- Historial de Tickets -->
     <section class="pt-4 border-t border-brand-border/60 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-extrabold text-white">Historial de Tickets</h2>
-        <div class="flex items-center gap-1.5 text-xs font-bold">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           <button data-history-filter="ALL" class="history-filter-btn px-3 py-1 rounded-lg bg-brand-elevated border border-brand-border text-white cursor-pointer">
             Todos
           </button>
@@ -301,6 +366,14 @@
           </button>
           <button data-history-filter="LOSS" class="history-filter-btn px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 cursor-pointer">
             ✕ Loss
+          </button>
+          <button
+            id="btn-clear-all-history"
+            type="button"
+            onclick="handleClearAllHistoryClick()"
+            class="hidden px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer"
+          >
+            Borrar historial
           </button>
         </div>
       </div>
@@ -332,6 +405,10 @@
       activeTickets: [],
       historyTickets: [],
       historyFilter: 'ALL',
+      confirmDeleteTicketId: '',
+      confirmDeleteTimeout: null,
+      confirmClearAll: false,
+      confirmClearAllTimeout: null,
       filters: {
         league: 'ALL',
         status: 'ALL',
@@ -777,8 +854,72 @@
       renderHistoryTickets();
     }
 
+function updateClearAllButtonUI() {
+      const btn = document.getElementById('btn-clear-all-history');
+      if (!btn) return;
+
+      if (state.historyTickets.length === 0) {
+        btn.classList.add('hidden');
+        state.confirmClearAll = false;
+        return;
+      }
+
+      btn.classList.remove('hidden');
+      if (state.confirmClearAll) {
+        btn.textContent = '¿Confirmar borrado total?';
+        btn.className =
+          'px-3 py-1 rounded-lg bg-rose-600 text-white border border-rose-400 font-extrabold transition cursor-pointer';
+      } else {
+        btn.textContent = 'Borrar historial';
+        btn.className =
+          'px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer';
+      }
+    }
+
+    function handleClearAllHistoryClick() {
+      if (state.historyTickets.length === 0) return;
+
+      if (!state.confirmClearAll) {
+        state.confirmClearAll = true;
+        updateClearAllButtonUI();
+        clearTimeout(state.confirmClearAllTimeout);
+        state.confirmClearAllTimeout = setTimeout(() => {
+          state.confirmClearAll = false;
+          updateClearAllButtonUI();
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(state.confirmClearAllTimeout);
+      state.confirmClearAll = false;
+      state.confirmDeleteTicketId = '';
+      state.historyTickets = [];
+      renderHistoryTickets();
+      showToast('Historial vaciado', 'Se eliminaron todos los tickets cerrados.', 'rose');
+    }
+
+    function handleDeleteHistoryTicketClick(ticketId) {
+      if (String(state.confirmDeleteTicketId) !== String(ticketId)) {
+        state.confirmDeleteTicketId = String(ticketId);
+        renderHistoryTickets();
+        clearTimeout(state.confirmDeleteTimeout);
+        state.confirmDeleteTimeout = setTimeout(() => {
+          state.confirmDeleteTicketId = '';
+          renderHistoryTickets();
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(state.confirmDeleteTimeout);
+      state.confirmDeleteTicketId = '';
+      state.historyTickets = state.historyTickets.filter((t) => String(t.id) !== String(ticketId));
+      renderHistoryTickets();
+      showToast('Ticket eliminado', 'El ticket fue borrado del historial.', 'rose');
+    }
+
     function renderHistoryTickets() {
       const list = document.getElementById('history-tickets-list');
+      updateClearAllButtonUI();
       if (!list) return;
 
       const items = state.historyTickets.filter((t) =>
@@ -796,13 +937,21 @@
           const badge = isProfit
             ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">✓ PROFIT</span>`
             : `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 font-bold">✕ LOSS</span>`;
-          const summary = t.selections.map((s) => `${s.playerName} (${s.market} +${s.target})`).join(' · ');
+          const isConfirming = String(state.confirmDeleteTicketId) === String(t.id);
+          const deleteBtn = isConfirming
+            ? `<button onclick="handleDeleteHistoryTicketClick('${t.id}')" class="px-2 py-0.5 rounded bg-rose-600 text-white border border-rose-400 font-extrabold transition cursor-pointer">¿Confirmar?</button>`
+            : `<button onclick="handleDeleteHistoryTicketClick('${t.id}')" class="px-2 py-0.5 rounded bg-brand-elevated hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-brand-border transition cursor-pointer">Borrar</button>`;
+          const summary = t.selections
+            .map((s) => `${s.playerName} (${MARKET_LABELS[s.market] || s.market} +${s.target})`)
+            .join(' · ');
+
           return `
             <div class="bg-brand-card border border-brand-border rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
               <div class="truncate text-slate-300">${summary}</div>
               <div class="flex items-center gap-2 shrink-0 font-mono">
                 <span class="text-amber-400">@${t.totalOdds.toFixed(2)}</span>
                 ${badge}
+                ${deleteBtn}
               </div>
             </div>
           `;
@@ -874,6 +1023,27 @@
         if (searchEl) searchEl.value = '';
         renderMatchesStrip();
         populateMatchSelect();
+      });
+
+
+      const sidebar = document.getElementById('left-sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+
+      function openSidebar() {
+        sidebar?.classList.remove('-translate-x-full');
+        overlay?.classList.remove('hidden');
+      }
+
+      function closeSidebar() {
+        sidebar?.classList.add('-translate-x-full');
+        overlay?.classList.add('hidden');
+      }
+
+      document.getElementById('btn-open-sidebar')?.addEventListener('click', openSidebar);
+      document.getElementById('btn-close-sidebar')?.addEventListener('click', closeSidebar);
+      overlay?.addEventListener('click', closeSidebar);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSidebar();
       });
 
       document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
