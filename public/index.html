@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skill Score — Tracker EstadÉLultimos Vivo</title>
+  <title>Skill Score — Tracker Estadísticas en Vivo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -113,7 +113,7 @@
       color: #94A3B8 !important;
     }
 
-    /* Icono del toggle segÃºn tema */
+    /* Icono del toggle según tema */
     #theme-icon { transition: transform 0.2s ease; }
     body.light-theme #theme-icon { transform: rotate(180deg); }
 
@@ -136,22 +136,22 @@
       font-family: "Oswald", sans-serif;
     }
 
-    /* Aplicar Oswald automÃ¡ticamente a encabezados principales */
+    /* Aplicar Oswald automáticamente a encabezados principales */
     h1, h2, h3 {
       font-family: "Oswald", sans-serif;
     }
 
-    /* Badges de estado y etiquetas pequeÃ±as */
+    /* Badges de estado y etiquetas pequeñas */
     .badge, .font-badge, [class*="badge"] {
       font-family: "Oswald", sans-serif;
     }
 
-    /* JetBrains Mono para cronÃ³metros, marcadores, porcentajes y alertas */
+    /* JetBrains Mono para cronómetros, marcadores, porcentajes y alertas */
     .font-mono {
       font-family: "JetBrains Mono", monospace;
     }
 
-    /* Aplicar automÃ¡ticamente a elementos numÃ©ricos clave */
+    /* Aplicar automáticamente a elementos numéricos clave */
     .score-number, .match-minute, .stat-number, .cashout-alert p {
       font-family: "JetBrains Mono", monospace;
     }
@@ -179,7 +179,7 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="triggerCashoutAlert('Alerta de Prueba: Â¡Messi a 1 remate del objetivo!')" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
+        <button onclick="triggerCashoutAlert('Alerta de Prueba: ¡Messi a 1 remate del objetivo!')" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
           <svg class="w-4 h-4 text-brand-amber" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
           </svg>
@@ -203,7 +203,7 @@
   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 pt-6 space-y-6">
 
     <!-- LIVE MATCHES BAR -->
     <section>
@@ -215,14 +215,14 @@
         <span class="text-xs text-slate-500">Feed sincronizado · Delay ~15s</span>
       </div>
 
-      <!-- FILTRO DE LIGAS Y BÃšSQUEDA -->
+      <!-- FILTRO DE LIGAS Y BÚSQUEDA -->
       <div class="flex flex-wrap items-center gap-3 mb-4">
         <div class="flex items-center gap-2">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Filtrar por liga:</span>
           <select id="filter-league" class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition">
             <option value="all">Todas las ligas</option>
             <option value="argentina">Argentina</option>
-            <option value="brasileirao">BrasileirÃ£o</option>
+            <option value="brasileirao">Brasileirão</option>
             <option value="champions">Champions League</option>
             <option value="premier">Premier League</option>
             <option value="otros">Otros partidos</option>
@@ -241,16 +241,16 @@
     </section>
 
     <!-- ADVERTISEMENTS & TWO COLUMN LAYOUT: TICKET BUILDER & ACTIVE TRACKER TICKETS -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-6 items-start">
 
       <!-- LEFT ADVERTISEMENT -->
-      <div class="lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
+      <div class="hidden lg:block lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
         <div class="h-24 bg-gradient-to-b from-brand-emerald/10 to-transparent rounded-t-lg"></div>
         <p class="text-xs text-slate-400 text-center pt-2">Patronio</p>
       </div>
 
-      <!-- LEFT COLUMN: MIRROR TICKET BUILDER (4 cols) -->
-      <section class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl">
+      <!-- LEFT COLUMN: MIRROR TICKET BUILDER -->
+      <section class="lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h1 class="text-base font-bold text-white">Armar Ticket Espejo</h1>
@@ -328,8 +328,8 @@
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: ACTIVE TRACKER TICKETS (6 cols) -->
-      <section class="lg:col-span-6 space-y-4">
+      <!-- RIGHT COLUMN: ACTIVE TRACKER TICKETS -->
+      <section class="lg:col-span-5 space-y-4">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <h2 class="text-base font-bold text-white">Tus Tickets en Seguimiento</h2>
@@ -344,7 +344,7 @@
       </section>
 
       <!-- RIGHT ADVERTISEMENT -->
-      <div class="lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
+      <div class="hidden lg:block lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
         <div class="h-24 bg-gradient-to-b from-brand-rose/10 to-transparent rounded-t-lg"></div>
         <p class="text-xs text-slate-400 text-center pt-2">Patronio</p>
       </div>
@@ -393,7 +393,7 @@
       </div>
 
       <p class="text-xs text-slate-400 leading-relaxed mb-4">
-        Ingresá tu API Token de Sportmonks para preparar el entorno. En producciÃ³n, este token debe vivir en tu backend (Node.js/Python) para consultar <code class="text-emerald-400">livescores/inplay?include=lineups.details.type</code> cada 15 segundos y repartir los datos por cachÃ© a todos los usuarios.
+        Ingresá tu API Token de Sportmonks para preparar el entorno. En producción, este token debe vivir en tu backend (Node.js/Python) para consultar <code class="text-emerald-400">livescores/inplay?include=lineups.details.type</code> cada 15 segundos y repartir los datos por caché a todos los usuarios.
       </p>
 
       <div class="space-y-3">
@@ -404,10 +404,10 @@
 
         <div class="bg-brand-bg border border-brand-border rounded-xl p-3 text-[11px] font-mono text-slate-400 space-y-1">
           <div class="text-slate-300 font-bold">Mapeo de Type IDs (Sportmonks v3):</div>
-          <div>â€¢ 42: Shots Total (Remates)</div>
-          <div>â€¢ 86: Shots On Target (Al arco)</div>
-          <div>â€¢ 56: Fouls Committed (Faltas)</div>
-          <div>â€¢ 80: Passes (Pases) / 78: Tackles</div>
+          <div>• 42: Shots Total (Remates)</div>
+          <div>• 86: Shots On Target (Al arco)</div>
+          <div>• 56: Fouls Committed (Faltas)</div>
+          <div>• 80: Passes (Pases) / 78: Tackles</div>
         </div>
 
         <div class="flex gap-2 pt-2">
@@ -448,19 +448,18 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">ContraseÃ±a</label>
-          <input id="auth-password" type="password" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+          <input id="auth-password" type="password" placeholder="••••••••" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
         </div>
 
         <p id="auth-toggle-text" class="text-[11px] text-center cursor-pointer text-brand-emerald hover:text-emerald-400 transition mt-2">
-          Â¿No tenÃ©s cuenta? <span onclick="switchAuthMode()">RegÃ­strate aquÃ­</span>
+          ¿No tenés cuenta? <span onclick="switchAuthMode()">Regístrate aquí</span>
         </p>
 
         <div id="auth-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs px-3 py-2 rounded-lg mb-3"></div>
 
         <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-brand-emerald text-slate-950 font-bold text-sm hover:bg-emerald-400 transition">
-          Iniciar sesiÃ³n
-        Iniciar sesión
+          Iniciar sesión
         </button>
       </form>
     </div>
@@ -472,8 +471,8 @@
       <h2 class="text-base font-bold text-white">Historial de Tickets</h2>
       <div class="flex gap-2">
         <button onclick="filterHistory('all')" id="hist-all" class="px-3 py-1 rounded bg-brand-elevated border border-brand-border text-xs font-medium text-white hover:bg-slate-800 transition">Todos</button>
-        <button onclick="filterHistory('profit')" id="hist-profit" class="px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs font-medium text-brand-emerald hover:bg-emerald-500/20 transition">âœ… Profit</button>
-        <button onclick="filterHistory('loss')" id="hist-loss" class="px-3 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-xs font-medium text-brand-danger hover:bg-rose-500/20 transition">âŒ Loss</button>
+        <button onclick="filterHistory('profit')" id="hist-profit" class="px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs font-medium text-brand-emerald hover:bg-emerald-500/20 transition">✔ Profit</button>
+        <button onclick="filterHistory('loss')" id="hist-loss" class="px-3 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-xs font-medium text-brand-danger hover:bg-rose-500/20 transition">✖ Loss</button>
       </div>
     </div>
 
@@ -482,7 +481,7 @@
     </div>
   </section>
 
-  <!-- MI PERFIL Y ESTADÃSTICAS -->
+  <!-- MI PERFIL Y ESTADÍSTICAS -->
   <section id="perfil-seccion" class="max-w-5xl w-full mx-auto px-4 pt-6 space-y-6 hidden">
     <div class="flex items-center justify-between">
       <h2 class="text-base font-bold text-white">Mi Perfil</h2>
@@ -496,11 +495,11 @@
         <div id="stat-total" class="text-2xl font-mono font-bold text-white">0</div>
       </div>
       <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">âœ… Profit</div>
+        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Profit</div>
         <div id="stat-profit" class="text-2xl font-mono font-bold text-brand-emerald">0</div>
       </div>
       <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">âŒ Loss</div>
+        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Loss</div>
         <div id="stat-loss" class="text-2xl font-mono font-bold text-brand-danger">0</div>
       </div>
       <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
@@ -517,14 +516,14 @@
       </div>
     </div>
 
-    <!-- GrÃ¡fico de balance -->
+    <!-- Gráfico de balance -->
     <div class="bg-brand-card border border-brand-border rounded-2xl p-5">
       <div class="flex items-center justify-between mb-4">
         <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Balance Acumulado</div>
         <select id="chart-period" class="bg-brand-elevated border border-brand-border rounded-xl px-2 py-1 text-xs text-white focus:outline-none focus:border-brand-emerald">
-          <option value="7">Ãšltimos 7 dÃ­as</option>
-          <option value="30">Ãšltimos 30 dÃ­as</option>
-          <option value="90">Ãšltimos 90 dÃ­as</option>
+          <option value="7">Últimos 7 días</option>
+          <option value="30">Últimos 30 días</option>
+          <option value="90">Últimos 90 días</option>
         </select>
       </div>
       <div class="h-64 w-full">
@@ -553,7 +552,7 @@
     const INITIAL_MATCHES = [
       {
         id: 'm1',
-        league: 'MLS Â· Estados Unidos',
+        league: 'MLS · Estados Unidos',
         home: 'Inter Miami',
         away: 'Orlando City',
         scoreHome: 2,
@@ -571,7 +570,7 @@
           },
           {
             id: 'suarez',
-            name: 'Luis SuÃ¡rez',
+            name: 'Luis Suárez',
             team: 'Inter Miami',
             pos: 'DEL',
             onPitch: true,
@@ -597,7 +596,7 @@
       },
       {
         id: 'm2',
-        league: 'Liga Profesional Â· Argentina',
+        league: 'Liga Profesional · Argentina',
         home: 'River Plate',
         away: 'Racing Club',
         scoreHome: 1,
@@ -623,7 +622,7 @@
           },
           {
             id: 'martinez',
-            name: 'AdriÃ¡n MartÃ­nez',
+            name: 'Adrián Martínez',
             team: 'Racing Club',
             pos: 'DEL',
             onPitch: true,
@@ -634,8 +633,8 @@
       {
         id: 'm3',
         league: 'UEFA Champions League',
-        home: 'AtlÃ©tico Madrid',
-        away: 'Inter de MilÃ¡n',
+        home: 'Atlético Madrid',
+        away: 'Inter de Milán',
         scoreHome: 0,
         scoreAway: 1,
         minute: 68,
@@ -644,23 +643,23 @@
           {
             id: 'depaul',
             name: 'Rodrigo De Paul',
-            team: 'AtlÃ©tico Madrid',
+            team: 'Atlético Madrid',
             pos: 'MED',
             onPitch: true,
             stats: { shots_total: 1, shots_on_target: 0, fouls_committed: 2, fouls_drawn: 2, passes: 54, tackles: 4, saves: 0 }
           },
           {
             id: 'julian',
-            name: 'JuliÃ¡n Ãlvarez',
-            team: 'AtlÃ©tico Madrid',
+            name: 'Julián Álvarez',
+            team: 'Atlético Madrid',
             pos: 'DEL',
             onPitch: true,
             stats: { shots_total: 3, shots_on_target: 2, fouls_committed: 1, fouls_drawn: 1, passes: 27, tackles: 2, saves: 0 }
           },
           {
             id: 'lautaro',
-            name: 'Lautaro MartÃ­nez',
-            team: 'Inter de MilÃ¡n',
+            name: 'Lautaro Martínez',
+            team: 'Inter de Milán',
             pos: 'DEL',
             onPitch: true,
             stats: { shots_total: 3, shots_on_target: 1, fouls_committed: 2, fouls_drawn: 2, passes: 22, tackles: 1, saves: 0 }
@@ -672,7 +671,7 @@
     const DEFAULT_TICKETS = [
       {
         id: 't-demo-1',
-        label: 'Espejo Bet365 Â· Principal',
+        label: 'Espejo Bet365 · Principal',
         createdAt: 'Hace 12 min',
         alertNear: true,
         selections: [
@@ -702,13 +701,13 @@
     let leagueFilter = 'all';
     let searchFilter = '';
 
-    // Mapeo de league_id de Sportmonks a categorÃ­as amigables
+    // Mapeo de league_id de Sportmonks a categorías amigables
     const LEAGUE_MAP = {
       // Champions League
       '2': 'champions',
       // Premier League (aprox.)
       '8': 'premier',
-      // BrasileirÃ£o (aprox.)
+      // Brasileirão (aprox.)
       '83': 'brasileirao',
       '139': 'brasileirao',
       // Argentina (aprox.)
@@ -767,7 +766,7 @@
     async function triggerCashoutAlert(message, type = 'amber') {
       playNotificationTone();
 
-      // NotificaciÃ³n nativa del navegador (Web Push / Notification API)
+      // Notificación nativa del navegador (Web Push / Notification API)
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification('Skill Score - Alerta de Cash Out', {
           body: message,
@@ -823,14 +822,14 @@
           const nearKey = `${ticket.id}-${sel.id}-near`;
           if (sel.target - current === 1 && !alertedKeys.has(nearKey)) {
             alertedKeys.add(nearKey);
-            triggerCashoutAlert(`${player.name} quedÃ³ a 1 de cumplir (${current}/${sel.target} ${MARKET_LABELS[sel.market]}). RevisÃ¡ tu Cash Out.`, 'amber');
+            triggerCashoutAlert(`${player.name} quedó a 1 de cumplir (${current}/${sel.target} ${MARKET_LABELS[sel.market]}). Revisá tu Cash Out.`, 'amber');
           }
         });
 
         const winKey = `${ticket.id}-win`;
         if (allCompleted && ticket.selections.length > 0 && !alertedKeys.has(winKey)) {
           alertedKeys.add(winKey);
-          triggerCashoutAlert(`Â¡"${ticket.label}" completado al 100%! Todas las lÃ­neas en verde.`, 'emerald');
+          triggerCashoutAlert(`¡"${ticket.label}" completado al 100%! Todas las líneas en verde.`, 'emerald');
         }
       });
     }
@@ -877,7 +876,7 @@
       if (!match) return;
 
       selectPlayer.innerHTML = match.players.map(p => `
-        <option value="${p.id}">${p.name} (${p.team} Â· ${p.pos})</option>
+        <option value="${p.id}">${p.name} (${p.team} · ${p.pos})</option>
       `).join('');
     }
 
@@ -937,8 +936,8 @@
         return `
           <div class="flex items-center justify-between bg-brand-bg border border-brand-border rounded-lg px-3 py-2">
             <div>
-              <div class="text-xs font-bold text-white">${player?.name || 'Jugador'} Â· <span class="text-brand-emerald">${sel.target}+ ${MARKET_LABELS[sel.market]}</span></div>
-              <div class="text-[11px] text-slate-400">${match?.home} vs ${match?.away} Â· Cuota ${sel.odds?.toFixed(2) || '1.00'}</div>
+              <div class="text-xs font-bold text-white">${player?.name || 'Jugador'} · <span class="text-brand-emerald">${sel.target}+ ${MARKET_LABELS[sel.market]}</span></div>
+              <div class="text-[11px] text-slate-400">${match?.home} vs ${match?.away} · Cuota ${sel.odds?.toFixed(2) || '1.00'}</div>
             </div>
             <button onclick="removeDraftItem(${idx})" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1.5">âœ•</button>
           </div>
@@ -954,7 +953,7 @@
       const newTicket = {
         id: 't-' + Date.now(),
         label,
-        createdAt: 'ReciÃ©n',
+        createdAt: 'Recién',
         status: 'active',
         alertNear: true,
         selections: [...draftSelections]
@@ -1084,8 +1083,8 @@
       if (tickets.length === 0) {
         container.innerHTML = `
           <div class="bg-brand-card border border-dashed border-brand-border rounded-2xl p-8 text-center">
-            <p class="text-sm font-semibold text-slate-300">No tenÃ©s tickets activos en seguimiento</p>
-            <p class="text-xs text-slate-500 mt-1">ArmÃ¡ tu primer ticket espejo a la izquierda para seguir las estadÃ­sticas sin gastar minutos de sesiÃ³n.</p>
+            <p class="text-sm font-semibold text-slate-300">No tenés tickets activos en seguimiento</p>
+            <p class="text-xs text-slate-500 mt-1">Armá tu primer ticket espejo a la izquierda para seguir las estadísticas sin gastar minutos de sesión.</p>
           </div>
         `;
         return;
@@ -1128,11 +1127,11 @@
                     <span class="font-bold text-sm text-white">${player.name}</span>
                     ${player.onPitch
                       ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-medium">En cancha</span>`
-                      : `<span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-400 font-medium">SaliÃ³</span>`
+                      : `<span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-400 font-medium">Salió</span>`
                     }
                   </div>
                   <div class="text-xs text-slate-400 mt-0.5">
-                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> Â· ${match.home} vs ${match.away} (${match.minute}')
+                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> · ${match.home} vs ${match.away} (${match.minute}')
                   </div>
                 </div>
 
@@ -1161,7 +1160,7 @@
                     ${hitLegs}/${totalLegs} OK
                   </span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Creado ${ticket.createdAt} Â· ${totalLegs > 1 ? 'Combinada' : 'Simple'}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Creado ${ticket.createdAt} · ${totalLegs > 1 ? 'Combinada' : 'Simple'}</p>
               </div>
 
               <div class="flex items-center gap-1.5">
@@ -1194,17 +1193,17 @@
                 <div class="text-brand-amber font-mono font-bold">u$${ticket.gananciaPotencial?.toFixed(2) || '0.00'}</div>
               </div>
               <button onclick="copiarEnlaceTicket('${ticket.id}', '${ticket.shareToken || ''}')" class="px-3 py-1.5 rounded-xl bg-brand-elevated border border-brand-border text-xs font-semibold text-slate-300 hover:text-white transition">
-                ðŸ”— Copiar enlace
+                📋 Copiar enlace
               </button>
             </div>
             ` : ''}
             <!-- Botones Profit / Loss -->
             <div class="mt-3 pt-3 border-t border-brand-border flex gap-2">
               <button onclick="marcarTicketEstado('${ticket.id}', 'profit')" class="flex-1 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-brand-emerald text-xs font-bold border border-emerald-500/30 transition">
-                âœ… Profit
+                ✔ Profit
               </button>
               <button onclick="marcarTicketEstado('${ticket.id}', 'loss')" class="flex-1 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-brand-danger text-xs font-bold border border-rose-500/30 transition">
-                âŒ Loss
+                ✖ Loss
               </button>
             </div>
           </article>
@@ -1317,12 +1316,12 @@
       if (saved === 'light') {
         body.classList.remove('dark');
         body.classList.add('light-theme');
-        if (icon) icon.textContent = 'â˜€ï¸';
+        if (icon) icon.textContent = '☀️';
         if (text) text.textContent = 'Claro';
       } else {
         body.classList.add('dark');
         body.classList.remove('light-theme');
-        if (icon) icon.textContent = 'ðŸŒ™';
+        if (icon) icon.textContent = '🌙';
         if (text) text.textContent = 'Oscuro';
       }
     }
@@ -1336,25 +1335,25 @@
         body.classList.remove('light-theme');
         body.classList.add('dark');
         localStorage.setItem('ss_theme', 'dark');
-        if (icon) icon.textContent = 'ðŸŒ™';
+        if (icon) icon.textContent = '🌙';
         if (text) text.textContent = 'Oscuro';
       } else {
         body.classList.remove('dark');
         body.classList.add('light-theme');
         localStorage.setItem('ss_theme', 'light');
-        if (icon) icon.textContent = 'â˜€ï¸';
+        if (icon) icon.textContent = '☀️';
         if (text) text.textContent = 'Claro';
       }
     }
 
     // ==========================================
-    // 8. CONEXIÃ“N CON BACKEND (API)
+    // 8. CONEXIÓN CON BACKEND (API)
     // ==========================================
     let useLiveApi = false;
 
     /**
      * Actualiza el punto de estado y el texto del navbar.
-     * Se usa tanto al arrancar como tras cada refresco de cachÃ©.
+     * Se usa tanto al arrancar como tras cada refresco de caché.
      */
     function actualizarIndicadorAPI() {
       const dot = document.getElementById('api-status-dot');
@@ -1365,11 +1364,11 @@
 
       if (status.connected) {
         dot.className = 'w-2 h-2 rounded-full bg-brand-emerald';
-        text.textContent = 'En lÃ­nea';
+        text.textContent = 'En línea';
         text.className = 'text-[10px] text-brand-emerald ml-1';
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        text.textContent = status.error ? 'Sin conexiÃ³n' : 'Desconectado';
+        text.textContent = status.error ? 'Sin conexión' : 'Desconectado';
         text.className = 'text-[10px] text-slate-400 ml-1';
       }
     }
@@ -1396,7 +1395,7 @@
           scoreAway: 0,
           minute: Math.floor(Math.random() * 90) + 1,
           status: 'LIVE',
-          players: [], // Se completarÃ­a con include=lineups si tu plan lo permite
+          players: [], // Se completaría con include=lineups si tu plan lo permite
         };
       });
     }
@@ -1408,7 +1407,7 @@
         actualizarIndicadorAPI();
 
         if (!health.ok) {
-          console.warn('[api] Health check fallÃ³:', health.error);
+          console.warn('[api] Health check falló:', health.error);
           useLiveApi = false;
           return;
         }
@@ -1419,7 +1418,7 @@
           return;
         }
 
-        console.log('[api] Solicitando partidos en vivo desde cachÃ©...');
+        console.log('[api] Solicitando partidos en vivo desde caché...');
         const result = await window.skillApi.fetchLiveMatches();
         actualizarIndicadorAPI();
 
@@ -1435,17 +1434,17 @@
           useLiveApi = true;
           console.log('[api] Partidos cargados desde backend:', mapped.length);
         } else {
-          console.warn('[api] CachÃ© vacÃ­o. Usando simulador manual.');
+          console.warn('[api] Caché vacío. Usando simulador manual.');
           useLiveApi = false;
         }
       } catch (err) {
-        console.warn('[api] ExcepciÃ³n al inicializar API:', err.message);
+        console.warn('[api] Excepción al inicializar API:', err.message);
         useLiveApi = false;
       }
     }
 
     // ==========================================
-    // 9. AUTENTICACIÃ“N (UI)
+    // 9. AUTENTICACIÓN (UI)
     // ==========================================
     function updateAuthUI() {
       const btn = document.getElementById('auth-btn');
@@ -1456,11 +1455,11 @@
       if (window.skillAuth.isAuthenticated()) {
         const user = window.skillAuth.getCurrentUser();
         btn.className = 'px-3 py-1.5 rounded-lg bg-brand-emerald hover:bg-emerald-400 border border-brand-border text-xs font-semibold text-slate-950 flex items-center gap-2 transition';
-        if (icon) icon.textContent = 'âœ…';
+        if (icon) icon.textContent = '✔';
         if (text) text.textContent = user?.username || 'Usuario';
       } else {
         btn.className = 'px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition';
-        if (icon) icon.textContent = 'ðŸ‘¤';
+        if (icon) icon.textContent = '👤';
         if (text) text.textContent = 'Conectar';
       }
     }
@@ -1489,14 +1488,14 @@
         modeInput.value = 'register';
         title.textContent = 'Crear cuenta';
         emailField.classList.remove('hidden');
-        toggleText.innerHTML = 'Â¿Ya tenÃ©s cuenta? <span onclick="switchAuthMode()">IniciÃ¡ sesiÃ³n</span>';
+        toggleText.innerHTML = '¿Ya tenés cuenta? <span onclick="switchAuthMode()">Iniciá sesión</span>';
         submitBtn.textContent = 'Registrarse';
       } else {
         modeInput.value = 'login';
-        title.textContent = 'Iniciar sesiÃ³n';
+        title.textContent = 'Iniciar sesión';
         emailField.classList.add('hidden');
-        toggleText.innerHTML = 'Â¿No tenÃ©s cuenta? <span onclick="switchAuthMode()">RegÃ­strate aquÃ­</span>';
-        submitBtn.textContent = 'Iniciar sesiÃ³n';
+        toggleText.innerHTML = '¿No tenés cuenta? <span onclick="switchAuthMode()">Regístrate aquí</span>';
+        submitBtn.textContent = 'Iniciar sesión';
       }
       document.getElementById('auth-error').classList.add('hidden');
     }
@@ -1538,7 +1537,7 @@
             }
           }
         } catch (err) {
-          console.warn('[api] Error en refresco periÃ³dico:', err.message);
+          console.warn('[api] Error en refresco periódico:', err.message);
           actualizarIndicadorAPI();
         }
       }, 20000);
@@ -1577,7 +1576,7 @@
           const text = document.getElementById('api-status-text');
           if (dot && text) {
             dot.className = 'w-2 h-2 rounded-full bg-brand-emerald';
-            text.textContent = 'WS en lÃ­nea';
+            text.textContent = 'WS en línea';
             text.className = 'text-[10px] text-brand-emerald ml-1';
           }
         });
@@ -1633,7 +1632,7 @@
     };
 
     // ==========================================
-    // 11. ENLACE COMPARTIDO / TICKET PÃšBLICO
+    // 11. ENLACE COMPARTIDO / TICKET PÚBLICO
     // ==========================================
     function copiarEnlaceTicket(ticketId, shareToken) {
       const baseUrl = window.location.origin;
@@ -1652,7 +1651,7 @@
       });
     }
 
-    // Modal para ver ticket pÃºblico (simulado en misma pÃ¡gina)
+    // Modal para ver ticket público (simulado en misma página)
     function abrirTicketPublico(shareToken) {
       if (!shareToken) return;
       fetch(`${API_BASE}/api/tickets/public/${shareToken}`)
@@ -1661,24 +1660,24 @@
           const modal = document.getElementById('api-modal');
           modal.querySelector('.bg-brand-card').innerHTML = `
             <div class="flex items-center justify-between mb-4">
-              <h3 class="text-lg font-bold text-white">Ticket PÃºblico</h3>
+              <h3 class="text-lg font-bold text-white">Ticket Público</h3>
               <button onclick="closeApiModal()" class="text-slate-400 hover:text-white">âœ•</button>
             </div>
             <div class="space-y-3">
               <div>
                 <div class="text-xs font-bold text-slate-300 mb-1">${data.label}</div>
-                <div class="text-xs text-slate-400 mb-2">Estado: ${data.status === 'profit' ? 'âœ… Profit' : data.status === 'loss' ? 'âŒ Loss' : 'ðŸŸ¡ Activo'}</div>
+                <div class="text-xs text-slate-400 mb-2">Estado: ${data.status === 'profit' ? '✔ Profit' : data.status === 'loss' ? '✖ Loss' : '🏈 Activo'}</div>
               </div>
               <div class="bg-brand-bg border border-brand-border rounded-xl p-3">
                 ${(data.selections || []).map(s => `
                   <div class="flex justify-between text-sm mb-2 border-b border-brand-border/30 pb-1">
-                    <span class="text-slate-300">${s.playerId} Â· ${s.market}</span>
+                    <span class="text-slate-300">${s.playerId} · ${s.market}</span>
                     <span class="font-mono text-brand-emerald">${s.current}/${s.target}</span>
                   </div>
                 `).join('')}
               </div>
               <div class="text-xs text-slate-500 text-center">
-                Compartido desde Skill Score Â· ${data.createdAt}
+                Compartido desde Skill Score · ${data.createdAt}
               </div>
             </div>
             <div class="flex gap-2 pt-4">
@@ -1689,18 +1688,18 @@
           modal.classList.add('flex');
         })
         .catch(() => {
-          triggerCashoutAlert('No se pudo cargar el ticket pÃºblico', 'amber');
+          triggerCashoutAlert('No se pudo cargar el ticket público', 'amber');
         });
     }
 
-    // Escuchar si se abre con un token pÃºblico en la URL
+    // Escuchar si se abre con un token público en la URL
     const urlParams = new URLSearchParams(window.location.search);
     const tokenFromUrl = urlParams.get('token');
     if (tokenFromUrl) {
       setTimeout(() => abrirTicketPublico(tokenFromUrl), 1000);
     }
 
-    // Registrar Service Worker para notificaciones y cachÃ©
+    // Registrar Service Worker para notificaciones y caché
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then(reg => {
         console.log('[SW] Registrado:', reg.scope);
@@ -1710,7 +1709,7 @@
     }
 
     // ==========================================
-    // 12. PERFIL Y ESTADÃSTICAS
+    // 12. PERFIL Y ESTADÍSTICAS
     // ==========================================
     let balanceChart = null;
 
@@ -1728,7 +1727,7 @@
       const streakEl = document.getElementById('stat-streak');
       const seccion = document.getElementById('perfil-seccion');
 
-      // Intentar desde backend si estÃ¡ autenticado
+      // Intentar desde backend si está autenticado
       if (window.skillAuth.isAuthenticated()) {
         try {
           const res = await fetch(`${API_BASE}/api/users/me/stats`, {
@@ -1741,7 +1740,7 @@
             if (lossEl) lossEl.textContent = stats.loss || 0;
             if (activeEl) activeEl.textContent = stats.active || 0;
             if (winrateEl) winrateEl.textContent = (stats.winRate || 0) + '%';
-            if (streakEl) streakEl.textContent = (stats.currentStreak || 0) + (stats.currentStreakType === 'profit' ? ' ðŸ”¥' : stats.currentStreakType === 'loss' ? ' â„ï¸' : '');
+            if (streakEl) streakEl.textContent = (stats.currentStreak || 0) + (stats.currentStreakType === 'profit' ? ' 📈' : stats.currentStreakType === 'loss' ? ' ⚠️' : '');
             if (seccion) seccion.classList.remove('hidden');
             renderBalanceChartFromBackend(stats);
             return;
@@ -1896,15 +1895,15 @@
 
         // Spanish error messages for auth errors
         if (errorCode === 'auth/invalid-credential') {
-          authError.textContent = 'Usuario o contraseÃ±a incorrectos';
+          authError.textContent = 'Usuario o contraseña incorrectos';
         } else if (errorCode === 'auth/user-not-found') {
           authError.textContent = 'No existe una cuenta con este usuario';
         } else if (errorCode === 'auth/invalid-email') {
-          authError.textContent = 'Email invÃ¡lido';
+          authError.textContent = 'Email inválido';
         } else if (errorCode === 'auth/email-already-in-use') {
-          authError.textContent = 'El correo electrÃ³nico ya estÃ¡ en uso. Â¿Probaste iniciar sesiÃ³n?';
+          authError.textContent = 'El correo electrónico ya está en uso. ¿Probaste iniciar sesión?';
         } else if (errorCode === 'auth/weak-password') {
-          authError.textContent = 'La contraseÃ±a es demasiado dÃ©bil. Usa al menos 6 caracteres';
+          authError.textContent = 'La contraseña es demasiado débil. Usa al menos 6 caracteres';
         } else {
           authError.textContent = `Error: ${errorMessage}`;
         }
@@ -1948,7 +1947,7 @@
         authBtn.setAttribute('title', 'Conectar cuenta');
         console.log('Usuario desconectado');
       } catch (error) {
-        console.error('Error al cerrar sesiÃ³n:', error);
+        console.error('Error al cerrar sesión:', error);
       }
     };
 
@@ -1956,13 +1955,13 @@
     window.closeAuthModal = closeAuthModal;
     window.switchAuthMode = function() {
       isLoginMode = !isLoginMode;
-      const modeText = isLoginMode ? 'Iniciar sesiÃ³n' : 'RegÃ­strate aquÃ­';
-      const formTitle = isLoginMode ? 'Iniciar sesiÃ³n' : 'Crear cuenta';
+      const modeText = isLoginMode ? 'Iniciar sesiÃn' : 'Regístrate aquí';
+      const formTitle = isLoginMode ? 'Iniciar sesión' : 'Crear cuenta';
       const emailField = document.getElementById('auth-email-field');
-      const submitText = isLoginMode ? 'Iniciar sesiÃ³n' : 'Registrarse';
+      const submitText = isLoginMode ? 'Iniciar sesión' : 'Registrarse';
 
       document.getElementById('auth-modal-title').textContent = formTitle;
-      document.getElementById('auth-toggle-text').innerHTML = `Â¿No tenÃ©s cuenta? <span onclick="switchAuthMode()" class="text-brand-emerald hover:text-emerald-400 transition ml-1">${modeText}</span>`;
+      document.getElementById('auth-toggle-text').innerHTML = `¿No tenés cuenta? <span onclick="switchAuthMode()" class="text-brand-emerald hover:text-emerald-400 transition ml-1">${modeText}</span>`;
       document.getElementById('auth-submit-btn').textContent = submitText;
 
       if (!isLoginMode) {

@@ -13,7 +13,7 @@ let cache = { data: [], timestamp: null, stale: true };
 const TYPE_IDS = { 42: 'SHOTS_TOTAL', 86: 'SHOTS_ON_TARGET', 56: 'FOULS_COMMITTED', 80: 'PASSES', 78: 'TACKLES' };
 
 async function fetchSportmonksLivescores() {
-  if (!SPORTMONKS_API_TOKEN || SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aqui')) {
+  if (!SPORTMONKS_API_TOKEN || SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aquí')) {
     return { cached: false, matches: [] };
   }
   try {
@@ -98,7 +98,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/health', (_req, res) => {
   const ageSeconds = cache.timestamp ? (Date.now() - cache.timestamp.getTime()) / 1000 : null;
-  res.json({ status: 'ok', serverTime: new Date().toISOString(), port: PORT, hasSportmonksToken: Boolean(SPORTMONKS_API_TOKEN && !SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aqui')), cache: { dataCount: cache.data ? cache.data.length : 0, timestamp: cache.timestamp?.toISOString() || null, ageSeconds, stale: cache.stale || false } });
+  res.json({ status: 'ok', serverTime: new Date().toISOString(), port: PORT, hasSportmonksToken: Boolean(SPORTMONKS_API_TOKEN && !SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aquí')), cache: { dataCount: cache.data ? cache.data.length : 0, timestamp: cache.timestamp?.toISOString() || null, ageSeconds, stale: cache.stale || false } });
 });
 
 app.get('/api/live-matches', async (_req, res) => {
@@ -112,7 +112,7 @@ app.get('/', (_req, res) => {
 
 app.listen(PORT, () => { console.log('🚀 Skill Score servidor escuchando en http://localhost:' + PORT); console.log('🔌 Endpoints: GET /api/health, GET /api/live-matches'); });
 
-if (SPORTMONKS_API_TOKEN && !SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aqui')) {
+if (SPORTMONKS_API_TOKEN && !SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aquí')) {
   console.log('⚡ Caché de Sportmonks activado (polling cada 15s)');
   setInterval(() => { fetchSportmonksLivescores(); }, 15000);
   fetchSportmonksLivescores();

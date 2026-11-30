@@ -1,6 +1,6 @@
 # Skill Score — Backend con Caché para Sportmonks
 
-Proyecto organizado con separación clara entre **frontend** (`frontend/`) y **backend** (`server/`).
+Proyecto organizado con separación clara entre **frontend** (`public/`) y **backend** (`server.js`).
 El token de Sportmonks vive exclusivamente en el servidor (`.env`), nunca se expone al navegador.
 
 ## Estructura de carpetas
@@ -12,11 +12,9 @@ skillScore/
 ├── .gitignore        # Archivos ignorados por git
 ├── package.json      # Dependencias y scripts
 ├── README.md         # Este archivo
-├── frontend/
+├── public/
 │   └── index.html    # Interfaz visual (sin cambios de lógica)
-└── server/
-    ├── index.js      # Servidor Express + rutas API
-    └── cache.js      # Caché en memoria + polling a Sportmonks
+└── server.js         # Servidor Express + rutas API + caché en memoria
 ```
 
 ## 1. Instalar dependencias
@@ -63,7 +61,7 @@ El servidor quedará escuchando en: `http://localhost:3000`
 
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
-| `GET` | `/` | Sirve el frontend (`frontend/index.html`) |
+| `GET` | `/` | Sirve el frontend (`public/index.html`) |
 | `GET` | `/api/health` | Estado del servidor y del caché (sin exponer token) |
 | `GET` | `/api/live-matches` | Devuelve los partidos en vivo desde caché |
 
@@ -101,7 +99,7 @@ El servidor quedará escuchando en: `http://localhost:3000`
 ## 5. Cómo funciona el caché
 
 1. Al arrancar, el servidor hace una petición inmediata a Sportmonks (`/v3/football/livescores/inplay`).
-2. Cada **17 segundos** (configurable en `server/index.js`) vuelve a consultar Sportmonks en segundo plano.
+2. Cada **17 segundos** (configurable en `server.js`) vuelve a consultar Sportmonks en segundo plano.
 3. Cuando el frontend llama a `GET /api/live-matches`, el servidor responde **inmediatamente** con los datos en caché, sin gastar cuota de Sportmonks por cada usuario.
 4. Si Sportmonks falla o responde lento, el servidor sigue devolviendo el último dato disponible (con `isStale: true`) y registra el error internamente sin revelar el token.
 
