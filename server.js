@@ -6,30 +6,64 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SPORTMONKS_API_TOKEN = process.env.SPORTMONKS_API_TOKEN;
 
+// Caché en memoria: 15 segundos según requisito de despliegue en Render
 let cache = { data: [], timestamp: null, stale: true };
 
-// Sportmonks Type IDs mapping (v3)
-// 42: Shots Total, 86: Shots On Target, 56: Fouls Committed, 80: Passes, 78: Tackles
-const TYPE_IDS = { 42: 'SHOTS_TOTAL', 86: 'SHOTS_ON_TARGET', 56: 'FOULS_COMMITTED', 80: 'PASSES', 78: 'TACKLES' };
+/**
+ * Sportmonks API v3 — Type IDs para estadísticas de jugadores (Football).
+ * NOTA: Revisá estos IDs según tu plan de Sportmonks, ya que pueden variar
+ * ligeramente entre planes (Demo / Core / Pro).
+ */
+const TYPE_IDS = {
+  42: 'shots_total',
+  86: 'shots_on_target',
+  56: 'fouls_committed',
+  57: 'fouls_drawn',
+  80: 'passes',
+  78: 'tackles',
+  8: 'saves',
+};
+
+const DEFAULT_PLAYER_STATS = {
+  shots_total: 0,
+  shots_on_target: 0,
+  fouls_committed: 0,
+  fouls_drawn: 0,
+  passes: 0,
+  tackles: 0,
+  saves: 0,
+};
 
 async function fetchSportmonksLivescores() {
   if (!SPORTMONKS_API_TOKEN || SPORTMONKS_API_TOKEN.includes('tu_token_de_sportmonks_aquí')) {
-    return { cached: false, matches: [] };
+    return { cached: false, stale: false, matches: [] };
   }
+
   try {
     const url = new URL('https://api.sportmonks.com/v3/football/livescores/inplay');
     url.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
     url.searchParams.set('include', 'participants;scores;periods;league;lineups.details');
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000);
-    const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+
+    const res = await fetch(url.toString(), {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
     clearTimeout(timeoutId);
+
     if (!res.ok) {
-      if (cache.data && cache.data.length > 0) return { cached: true, stale: true, matches: cache.data };
-      return { cached: false, matches: [] };
+      if (cache.data && cache.data.length > 0) {
+        return { cached: true, stale: true, matches: cache.data };
+      }
+      return { cached: false, stale: false, matches: [] };
     }
+
     const json = await res.json();
-    const matches = json.data?.map(fixture => {
+    const fixtures = json.data || [];
+
+    const matches = fixtures.map(fixture => {
       const leagueName = fixture.league?.name || fixture.league || 'Liga Desconocida';
       const homeTeam = fixture.home_team?.name || 'Equipo Local';
       const awayTeam = fixture.away_team?.name || 'Equipo Visitante';
@@ -37,25 +71,38 @@ async function fetchSportmonksLivescores() {
       const awayScore = fixture.away_score ?? 0;
       const minute = fixture.minute ?? 0;
       const matchId = 'm' + fixture.id;
+
       const players = [];
       const participants = fixture.participants || [];
+
       participants.forEach(p => {
-        const playerId = p.player?.id || p.id;
-        const playerName = p.player?.name || p.name || 'Jugador';
-        const playerTeam = p.team?.name || p.team?.original_name || homeTeam;
+        const playerId = (p.player && p.player.id) ? p.player.id : (p.id || null);
+        const playerName = (p.player && p.player.name) ? p.player.name : (p.name || 'Jugador');
+        const playerTeam = (p.team && p.team.name) ? p.team.name : (p.team?.original_name || homeTeam);
         const position = p.position || p.pos || 'UNK';
         const onPitch = p.on_pitch || p.onPitch || false;
-        const stats = { shots_total: 0, shots_on_target: 0, fouls_committed: 0, fouls_drawn: 0, passes: 0, tackles: 0, saves: 0 };
-        if (fixture.lineups && fixture.lineups.details) {
-          const detail = fixture.lineups.details.find(d => d.type_id);
-          if (detail && detail.stats) {
-            if (detail.type_id === 42) stats.shots_total = detail.stats.total || 0;
-            if (detail.type_id === 86) stats.shots_on_target = detail.stats.on_target || 0;
-            if (detail.type_id === 56) stats.fouls_committed = detail.stats.fouls_committed || 0;
-            if (detail.type_id === 80) stats.passes = detail.stats.passes || 0;
-            if (detail.type_id === 78) stats.tackles = detail.stats.tackles || 0;
-          }
+
+        const stats = { ...DEFAULT_PLAYER_STATS };
+
+        if (fixture.lineups && fixture.lineups.details && Array.isArray(fixture.lineups.details)) {
+          fixture.lineups.details.forEach(detail => {
+            const detailBelongsToPlayer = detail.player_id == playerId || !detail.player_id;
+            if (!detailBelongsToPlayer || !detail.stats) return;
+
+            const mappedKey = TYPE_IDS[detail.type_id];
+            if (!mappedKey) return;
+
+            const s = detail.stats;
+            if (mappedKey === 'shots_total') stats.shots_total = s.total ?? s.value ?? 0;
+            if (mappedKey === 'shots_on_target') stats.shots_on_target = s.on_target ?? s.total ?? s.value ?? 0;
+            if (mappedKey === 'fouls_committed') stats.fouls_committed = s.fouls_committed ?? s.value ?? 0;
+            if (mappedKey === 'fouls_drawn') stats.fouls_drawn = s.fouls_drawn ?? s.value ?? 0;
+            if (mappedKey === 'passes') stats.passes = s.passes ?? s.total ?? s.value ?? 0;
+            if (mappedKey === 'tackles') stats.tackles = s.tackles ?? s.value ?? 0;
+            if (mappedKey === 'saves') stats.saves = s.saves ?? s.value ?? 0;
+          });
         }
+
         if (p.stats) {
           if (p.stats.shots_total !== undefined) stats.shots_total = p.stats.shots_total;
           if (p.stats.shots_on_target !== undefined) stats.shots_on_target = p.stats.shots_on_target;
@@ -65,15 +112,17 @@ async function fetchSportmonksLivescores() {
           if (p.stats.tackles !== undefined) stats.tackles = p.stats.tackles;
           if (p.stats.saves !== undefined) stats.saves = p.stats.saves;
         }
+
         players.push({
-          id: playerId.toString(),
+          id: String(playerId),
           name: playerName,
           team: playerTeam,
           pos: position,
-          onPitch: !!onPitch,
-          stats: { ...stats }
+          onPitch: Boolean(onPitch),
+          stats,
         });
       });
+
       return {
         id: matchId,
         league: leagueName,
@@ -83,14 +132,18 @@ async function fetchSportmonksLivescores() {
         scoreAway: awayScore,
         minute: minute,
         status: fixture.status || 'LIVE',
-        players: players
+        players,
       };
-    }) || [];
+    });
+
     cache = { data: matches, timestamp: new Date(), stale: false };
-    return { cached: true, stale: false, matches: matches };
+
+    return { cached: true, stale: false, matches };
   } catch (err) {
-    if (cache.data && cache.data.length > 0) return { cached: true, stale: true, matches: cache.data };
-    return { cached: false, matches: [] };
+    if (cache.data && cache.data.length > 0) {
+      return { cached: true, stale: true, matches: cache.data };
+    }
+    return { cached: false, stale: false, matches: [] };
   }
 }
 

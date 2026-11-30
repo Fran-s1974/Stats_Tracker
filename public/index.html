@@ -506,6 +506,46 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
     // ==========================================
+    // 0. API CLIENT (window.skillApi)
+    // Se define aquí porque js/api.js no existe en el proyecto; todo el JS vive inline.
+    // Consume los endpoints del backend: GET /api/health y GET /api/live-matches.
+    // ==========================================
+    window.skillApi = {
+      base: '',
+
+      async checkHealth() {
+        try {
+          const res = await fetch('/api/health', { headers: { Accept: 'application/json' } });
+          if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+          const data = await res.json();
+          return {
+            ok: data.status === 'ok',
+            hasToken: Boolean(data.hasSportmonksToken),
+            error: data.status === 'ok' ? null : 'Backend no disponible',
+          };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      },
+
+      async fetchLiveMatches() {
+        try {
+          const res = await fetch('/api/live-matches', { headers: { Accept: 'application/json' } });
+          if (!res.ok) return { ok: false, error: `HTTP ${res.status}`, data: null };
+          const data = await res.json();
+          return { ok: true, error: null, data };
+        } catch (err) {
+          return { ok: false, error: err.message, data: null };
+        }
+      },
+
+      getApiStatus() {
+        return { connected: false, error: 'Sin inicializar' };
+      },
+    };
+</script>
+<script>
+    // ==========================================
     // 1. DATA MODEL & MARKET DEFINITIONS
     // ==========================================
     const MARKET_LABELS = {
@@ -1149,28 +1189,43 @@
     }
 
     /**
-     * Mapea la respuesta del backend al formato interno del frontend.
-     * Sportmonks devuelve fixtures con id, name, league_id, etc.
-     * Nosotros solo necesitamos los campos que usa la UI.
+     * Mapea la respuesta del backend (/api/live-matches) al formato interno del frontend.
+     * El backend ya transforma Sportmonks v3 a nuestros campos, por lo que solo
+     * reestructuramos para que coincida con lo que espera renderMatchesStrip(),
+     * populateMatchSelect() y el simulador de tickets.
      */
     function mapSportmonksToInternal(apiData) {
-      const raw = apiData?.data?.data || [];
+      const raw = apiData?.data?.matches || [];
       return raw.map((fixture, idx) => {
-        const nombre = fixture.name || `Partido ${idx + 1}`;
-        const partes = nombre.split(' vs ');
-        const home = partes[0] || 'Local';
-        const away = partes[1] || 'Visitante';
+        // Jugadores: el backend ya entrega stats normalizadas (shots_total, shots_on_target, etc.)
+        const players = (fixture.players || []).map(p => ({
+          id: String(p.id || `p${idx}-${Math.random()}`),
+          name: p.name || 'Jugador',
+          team: p.team || '',
+          pos: p.pos || 'UNK',
+          onPitch: Boolean(p.onPitch),
+          stats: {
+            shots_total: p.stats?.shots_total ?? 0,
+            shots_on_target: p.stats?.shots_on_target ?? 0,
+            fouls_committed: p.stats?.fouls_committed ?? 0,
+            fouls_drawn: p.stats?.fouls_drawn ?? 0,
+            passes: p.stats?.passes ?? 0,
+            tackles: p.stats?.tackles ?? 0,
+            saves: p.stats?.saves ?? 0,
+          },
+        }));
+
         return {
-          id: 'sm-' + (fixture.id || idx + 1),
-          league: 'Liga #' + (fixture.league_id || '?'),
+          id: fixture.id || 'sm-' + (fixture.id || idx + 1),
+          league: fixture.league || 'Liga Desconocida',
           league_id: fixture.league_id || null,
-          home,
-          away,
-          scoreHome: 0,
-          scoreAway: 0,
-          minute: Math.floor(Math.random() * 90) + 1,
-          status: 'LIVE',
-          players: [], // Se completaría con include=lineups si tu plan lo permite
+          home: fixture.home || 'Local',
+          away: fixture.away || 'Visitante',
+          scoreHome: fixture.scoreHome ?? 0,
+          scoreAway: fixture.scoreAway ?? 0,
+          minute: fixture.minute ?? 0,
+          status: fixture.status || 'LIVE',
+          players,
         };
       });
     }
@@ -1315,7 +1370,7 @@
           console.warn('[api] Error en refresco periódico:', err.message);
           actualizarIndicadorAPI();
         }
-      }, 20000);
+      }, 15000); // 15 segundos, sincronizado con el caché del backend
     }
 
     // Event listeners de filtros de ligas
