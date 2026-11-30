@@ -2,1987 +2,914 @@
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8970245442629758"
-       crossorigin="anonymous"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stats Tracker — Estadísticas en Vivo</title>
+  <title>STATS TRACKER · Live Tracker &amp; Ticket Espejo</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
           colors: {
             brand: {
-              bg: '#0B0F14',
-              card: '#131A23',
-              elevated: '#1A2330',
-              border: '#232F3E',
-              emerald: '#00E676',
-              amber: '#FFB300',
-              danger: '#FF3D57',
-            }
-          }
-        }
-      }
-    }
+              bg: '#06090f',
+              card: '#0c111d',
+              elevated: '#121929',
+              border: '#1e293b',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+            },
+          },
+        },
+      },
+    };
   </script>
-  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js"></script>
-
-    <style>
-    body {
-      background-color: #0B0F14;
-      color: #F3F4F6;
-      -webkit-tap-highlight-color: transparent;
-      font-family: "DM Sans", sans-serif;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    @keyframes pulse-live {
+  <style>
+    @keyframes pulseDot {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
     .animate-live-dot {
-      animation: pulse-live 1.5s infinite ease-in-out;
+      animation: pulseDot 1.4s infinite ease-in-out;
     }
-    /* Custom scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0B0F14; }
-    ::-webkit-scrollbar-thumb { background: #232F3E; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334458; }
-
-    /* =========================================
-       TEMA CLARO - Variables y sobreescrituras
-       ========================================= */
-    body.light-theme {
-      background-color: #F8FAFC !important;
-      color: #0F172A !important;
-    }
-    body.light-theme ::-webkit-scrollbar-track { background: #F1F5F9 !important; }
-    body.light-theme ::-webkit-scrollbar-thumb { background: #CBD5E1 !important; }
-
-    body.light-theme .bg-brand-card { background-color: #FFFFFF !important; }
-    body.light-theme .bg-brand-elevated { background-color: #F1F5F9 !important; }
-    body.light-theme .bg-brand-bg { background-color: #FFFFFF !important; }
-    body.light-theme .border-brand-border { border-color: #E2E8F0 !important; }
-
-    body.light-theme .text-white { color: #0F172A !important; }
-    body.light-theme .text-slate-300 { color: #475569 !important; }
-    body.light-theme .text-slate-400 { color: #64748B !important; }
-    body.light-theme .text-slate-500 { color: #94A3B8 !important; }
-    body.light-theme .placeholder-slate-500 { color: #94A3B8 !important; }
-
-    body.light-theme .shadow-emerald-500\/20 { box-shadow: 0 0 20px rgba(16, 185, 129, 0.15) !important; }
-    body.light-theme .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08) !important; }
-    body.light-theme .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important; }
-    body.light-theme .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.12) !important; }
-
-    body.light-theme .bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.1) !important; }
-    body.light-theme .bg-amber-500\/10 { background-color: rgba(245, 158, 11, 0.1) !important; }
-    body.light-theme .bg-rose-500\/10 { background-color: rgba(244, 63, 94, 0.1) !important; }
-
-    body.light-theme .bg-brand-emerald { background-color: #10B981 !important; color: #064E3B !important; }
-    body.light-theme .text-brand-emerald { color: #059669 !important; }
-    body.light-theme .border-brand-emerald { border-color: #34D399 !important; }
-    body.light-theme .text-brand-amber { color: #D97706 !important; }
-    body.light-theme .bg-brand-danger { background-color: #EF4444 !important; }
-    body.light-theme .text-brand-danger { color: #DC2626 !important; }
-
-    body.light-theme .bg-slate-800 { background-color: #CBD5E1 !important; }
-    body.light-theme .bg-rose-950\/60 { background-color: rgba(244, 63, 94, 0.15) !important; }
-
-    /* Ajuste de inputs en modo claro */
-    body.light-theme input,
-    body.light-theme select {
-      background-color: #FFFFFF !important;
-      color: #0F172A !important;
-    }
-    body.light-theme input::placeholder,
-    body.light-theme select::placeholder {
-      color: #94A3B8 !important;
-    }
-
-    /* Icono del toggle según tema */
-    #theme-icon { transition: transform 0.2s ease; }
-    body.light-theme #theme-icon { transform: rotate(180deg); }
-
-    /* DM Sans para botones y controles de interfaz */
-    button,
-    select,
-    input,
-    textarea,
-    label {
-      font-family: "DM Sans", sans-serif;
-    }
-
-    /* Clase opcional para forzar DM Sans en cualquier elemento */
-    .font-dm {
-      font-family: "DM Sans", sans-serif;
-    }
-
-    /* Oswald para encabezados compactos, badges y bloques destacados */
-    .font-oswald {
-      font-family: "Oswald", sans-serif;
-    }
-
-    /* Aplicar Oswald automáticamente a encabezados principales */
-    h1, h2, h3 {
-      font-family: "Oswald", sans-serif;
-    }
-
-    /* Badges de estado y etiquetas pequeñas */
-    .badge, .font-badge, [class*="badge"] {
-      font-family: "Oswald", sans-serif;
-    }
-
-    /* JetBrains Mono para cronómetros, marcadores, porcentajes y alertas */
-    .font-mono {
-      font-family: "JetBrains Mono", monospace;
-    }
-
-    /* Aplicar automáticamente a elementos numéricos clave */
-    .score-number, .match-minute, .stat-number, .cashout-alert p {
-      font-family: "JetBrains Mono", monospace;
+    html:not(.dark) body {
+      background-color: #f1f5f9;
+      color: #0f172a;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-24 selection:bg-emerald-500/30 selection:text-emerald-200">
-
-  <!-- TOP NAVBAR -->
-  <header class="sticky top-0 z-40 bg-[#0B0F14]/90 backdrop-blur-md border-b border-brand-border">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-[10px]">
-        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
-          <rect width="36" height="36" rx="8" fill="#111827" stroke="#22c55e" stroke-width="1.5"/>
-          <rect x="7" y="22" width="4" height="10" rx="1" fill="#ffffff"/>
-          <rect x="13" y="16" width="4" height="16" rx="1" fill="#22c55e"/>
-          <rect x="19" y="10" width="4" height="22" rx="1" fill="#ffffff"/>
-          <circle cx="28" cy="6" r="1.5" fill="#22c55e">
-            <animate attributeName="opacity" values="1;0.4;1" dur="1.4s" repeatCount="indefinite"/>
-          </circle>
-        </svg>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-extrabold tracking-tight text-lg text-white">STATS<span class="text-brand-emerald">TRACKER</span></span>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-brand-emerald border border-emerald-500/20">LIVE TRACKER</span>
-          </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Espejo estadístico en tiempo real · Sin consumo de sesión</p>
+<body class="min-h-screen flex flex-col bg-brand-bg text-slate-100 pb-20 selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Barra superior -->
+  <header class="border-b border-brand-border bg-brand-card/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-brand-emerald font-black text-sm">
+          ST
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">STATS<span class="text-brand-emerald">TRACKER</span></span>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Live Tracker
+          </span>
+          <span class="hidden md:inline text-xs text-slate-400">
+            Espejo estadístico en tiempo real · Sin consumo de sesión
+          </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button onclick="triggerCashoutAlert('Alerta de Prueba: ¡Messi a 1 remate del objetivo!')" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-medium text-slate-300 flex items-center gap-1.5 transition">
-          <svg class="w-4 h-4 text-brand-amber" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-          </svg>
-          <span class="hidden sm:inline">Probar Alerta</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btn-test-alert"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-200 transition cursor-pointer"
+        >
+          Probar Alerta
         </button>
-
-        <button onclick="toggleTheme()" id="theme-toggle" class="ml-auto px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition" title="Cambiar tema">
-          <span id="theme-icon" class="w-4 h-4">🌙</span>
-          <span id="theme-text" class="text-[10px]">Oscuro</span>
+        <button
+          id="btn-theme-toggle"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-200 transition cursor-pointer"
+        >
+          Oscuro
         </button>
-
-        <button onclick="toggleAuthModal()" id="auth-btn" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition" title="Conectar cuenta">
-          <span id="auth-icon" class="w-4 h-4">👤</span>
-          <span id="auth-text" class="text-[10px]">Conectar</span>
+        <button
+          id="btn-connect"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border text-white transition cursor-pointer"
+        >
+          Conectar
         </button>
       </div>
     </div>
   </header>
 
-  <!-- TOAST ALERT BANNER -->
-  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
-
-  <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-6 space-y-6">
-
-    <!-- LIVE MATCHES BAR -->
-    <section>
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
+    <!-- Estado de sincronización y filtros -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 font-bold tracking-wide uppercase text-emerald-400">
           <span class="w-2 h-2 rounded-full bg-brand-emerald animate-live-dot"></span>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Partidos Disponibles Hoy</h2>
+          <span id="status-banner-title">PARTIDOS DISPONIBLES</span>
+          <span id="matches-count-badge" class="ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px]">0</span>
         </div>
-        <span class="text-xs text-slate-500">Feed sincronizado · Delay ~15s</span>
+        <div id="feed-sync-label" class="text-slate-400 font-mono">
+          Feed sincronizado · Delay ~15s
+        </div>
       </div>
 
-      <!-- FILTRO DE LIGAS Y BÚSQUEDA -->
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Filtrar por liga:</span>
-          <select id="filter-league" class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition">
-            <option value="all">Todas las ligas</option>
-            <option value="argentina">Argentina</option>
-            <option value="brasileirao">Brasileirão</option>
-            <option value="champions">Champions League</option>
-            <option value="premier">Premier League</option>
-            <option value="laliga">LaLiga</option>
-            <option value="bundesliga">Bundesliga</option>
-            <option value="serie-a">Serie A</option>
-            <option value="liga-professional">Liga Profesional Argentina</option>
-            <option value="otros">Otros partidos</option>
+      <div class="flex flex-wrap items-center gap-2.5 bg-brand-card border border-brand-border rounded-xl p-3">
+        <!-- Filtro por Liga -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-league" class="text-[11px] font-bold uppercase text-slate-400">Liga:</label>
+          <select
+            id="filter-league"
+            class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="ALL">Todas las ligas</option>
+            <option value="LaLiga">LaLiga</option>
+            <option value="Premier League">Premier League</option>
+            <option value="Bundesliga">Bundesliga</option>
+            <option value="Serie A">Serie A</option>
+            <option value="Liga Profesional">Liga Profesional</option>
           </select>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Estado:</span>
-          <select id="filter-status" class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition">
-            <option value="all">Todos</option>
-            <option value="live">En vivo</option>
-            <option value="upcoming">Próximos</option>
+
+        <!-- Filtro por Estado -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-status" class="text-[11px] font-bold uppercase text-slate-400">Estado:</label>
+          <select
+            id="filter-status"
+            class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="ALL">Todos (En vivo y Próximos)</option>
+            <option value="LIVE">Solo En vivo</option>
+            <option value="UPCOMING">Solo Próximos</option>
           </select>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Día:</span>
-          <select id="filter-day-range" class="bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition">
-            <option value="today">Hoy</option>
-            <option value="today-tomorrow">Hoy y mañana</option>
-            <option value="wed">Hasta el miércoles</option>
-            <option value="thu">Hasta el jueves</option>
-            <option value="fri">Hasta el viernes</option>
-            <option value="sat">Hasta el sábado</option>
-            <option value="week">Toda la semana (7 días)</option>
+
+        <!-- Filtro por Día / Rango de días -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-day-range" class="text-[11px] font-bold uppercase text-slate-400">Días:</label>
+          <select
+            id="filter-day-range"
+            class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="7">Toda la semana (7 días)</option>
+            <option value="0">Hoy</option>
+            <option value="1">Hoy y mañana</option>
+            <option value="WEDNESDAY">Hasta el miércoles</option>
+            <option value="THURSDAY">Hasta el jueves</option>
+            <option value="FRIDAY">Hasta el viernes</option>
+            <option value="SATURDAY">Hasta el sábado</option>
           </select>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Buscar:</span>
-          <input id="filter-search" type=\"text\" placeholder=\"Equipo o liga...\" class=\"bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-emerald transition w-48\">
+
+        <!-- Buscador -->
+        <div class="flex items-center gap-1.5 flex-1 min-w-[180px]">
+          <label for="filter-search" class="text-[11px] font-bold uppercase text-slate-400">Buscar:</label>
+          <input
+            id="filter-search"
+            type="text"
+            placeholder="Equipo o liga..."
+            class="w-full bg-brand-elevated border border-brand-border rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          />
         </div>
-        <button onclick="resetFilters()" class=\"text-xs text-slate-400 hover:text-brand-emerald transition\">Limpiar filtros</button>
+
+        <button
+          id="btn-clear-filters"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+        >
+          Limpiar filtros
+        </button>
       </div>
 
-      <div id="matches-strip" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <!-- Rendered by JS -->
+      <!-- Tira de partidos filtrados -->
+      <div id="matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- Zona principal: Ticket Espejo + Seguimiento -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Armar Ticket Espejo -->
+      <div class="lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Armar Ticket Espejo</h2>
+            <p class="text-xs text-slate-400">Replicá tu jugada para seguirla sin entrar al casino</p>
+          </div>
+          <span id="session-badge" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-brand-elevated border border-brand-border text-slate-300">
+            0% Sesión
+          </span>
+        </div>
+
+        <!-- 1. Partido -->
+        <div class="space-y-1.5">
+          <label for="select-match" class="block text-xs font-bold text-slate-200">
+            1. Seleccioná el Partido
+          </label>
+          <select
+            id="select-match"
+            class="w-full bg-brand-elevated border border-emerald-500/50 rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-400"
+          >
+            <option value="">-- Sin partidos disponibles --</option>
+          </select>
+          <p id="selected-match-meta" class="text-[11px] text-slate-400"></p>
+        </div>
+
+        <!-- 2. Jugador -->
+        <div class="space-y-1.5">
+          <label for="select-player" class="block text-xs font-bold text-slate-200">
+            2. Jugador
+          </label>
+          <select
+            id="select-player"
+            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="">-- Seleccioná un jugador --</option>
+          </select>
+        </div>
+
+        <!-- 3. Mercado y Objetivo -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2 space-y-1.5">
+            <label for="select-market" class="block text-xs font-bold text-slate-200">
+              3. Mercado Estadístico
+            </label>
+            <select
+              id="select-market"
+              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+            >
+              <option value="shots_total">Remates</option>
+              <option value="shots_on_target">Remates al arco</option>
+              <option value="fouls_committed">Faltas cometidas</option>
+              <option value="fouls_drawn">Faltas recibidas</option>
+              <option value="passes">Pases</option>
+              <option value="tackles">Entradas</option>
+              <option value="saves">Atajadas</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-target" class="block text-xs font-bold text-slate-200">
+              Objetivo (+)
+            </label>
+            <input
+              id="input-target"
+              type="number"
+              min="1"
+              step="1"
+              value="5"
+              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+        </div>
+
+        <!-- Cuota -->
+        <div class="space-y-1.5 max-w-[200px]">
+          <label for="input-odds" class="block text-xs font-bold text-slate-200">
+            Cuota
+          </label>
+          <input
+            id="input-odds"
+            type="number"
+            min="1.01"
+            step="0.01"
+            value="1.90"
+            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
+          />
+        </div>
+
+        <button
+          id="btn-add-selection"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border hover:border-emerald-500/50 text-emerald-300 transition cursor-pointer"
+        >
+          + Agregar Selección al Espejo
+        </button>
+
+        <!-- Borrador del ticket -->
+        <div id="draft-selections-box" class="space-y-2 pt-2 border-t border-brand-border/70 hidden">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase">
+            <span>Selecciones cargadas</span>
+            <span id="draft-combined-odds" class="text-amber-400 font-mono">Cuota: 1.00</span>
+          </div>
+          <ul id="draft-selections-list" class="space-y-1.5 text-xs"></ul>
+          <button
+            id="btn-save-ticket"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+          >
+            Iniciar Seguimiento del Ticket
+          </button>
+        </div>
+      </div>
+
+      <!-- Tus Tickets en Seguimiento -->
+      <div class="lg:col-span-7 bg-brand-card/60 border border-brand-border/80 rounded-2xl p-5 min-h-[260px] space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-extrabold text-white">Tus Tickets en Seguimiento</h2>
+            <span id="active-tickets-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brand-elevated border border-brand-border text-emerald-400">
+              0
+            </span>
+          </div>
+        </div>
+        <div id="active-tickets-list" class="space-y-3">
+          <p class="text-xs text-slate-500">
+            Seleccioná un partido y agregá selecciones para seguir el progreso en tiempo real.
+          </p>
+        </div>
       </div>
     </section>
 
-    <!-- ADVERTISEMENTS & TWO COLUMN LAYOUT: TICKET BUILDER & ACTIVE TRACKER TICKETS -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-
-      <!-- LEFT COLUMN: MIRROR TICKET BUILDER -->
-      <section class="lg:col-span-6 bg-brand-card border border-brand-border rounded-2xl p-6 shadow-xl">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h1 class="text-base font-bold text-white">Armar Ticket Espejo</h1>
-            <p class="text-xs text-slate-400">Replicá tu jugada para seguirla sin entrar al casino</p>
-          </div>
-          <span class="px-2 py-1 rounded bg-brand-elevated text-[11px] font-mono text-slate-300 border border-brand-border">0% Sesión</span>
-        </div>
-
-        <form id="builder-form" onsubmit="addSelectionToDraft(event)" class="space-y-4">
-          <!-- Step 1: Match -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">1. Seleccioná el Partido</label>
-            <select id="select-match" onchange="onMatchChange()" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Step 2: Player -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">2. Jugador</label>
-            <select id="select-player" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Step 3: Market & Target -->
-          <div class="flex flex-wrap gap-4 items-end">
-            <div class="flex-1 min-w-[200px]">
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">3. Mercado Estadístico</label>
-              <select id="select-market" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
-                <option value="shots_total">Remates</option>
-                <option value="shots_on_target">Remates al arco</option>
-                <option value="fouls_drawn">Faltas ganadas</option>
-                <option value="fouls_committed">Faltas cometidas</option>
-                <option value="saves">Atajadas</option>
-                <option value="passes">Pases totales</option>
-              </select>
-            </div>
-            <div class="min-w-[84px]">
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Objetivo (+)</label>
-              <input id="input-target" type="number" min="1" max="150" value="5" required class="w-full min-w-[84px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-emerald focus:outline-none focus:border-brand-emerald transition" />
-            </div>
-            <div class="min-w-[84px]">
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Cuota</label>
-              <input id="input-odds" type="number" min="1.01" step="0.01" value="1.90" required class="w-full min-w-[84px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-amber focus:outline-none focus:border-brand-emerald transition" />
-            </div>
-          </div>
-
-          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-elevated hover:bg-slate-800 border border-brand-border text-sm font-semibold text-white flex items-center justify-center gap-2 transition">
-            <svg class="w-4 h-4 text-brand-emerald" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <span>Agregar Selección al Espejo</span>
+    <!-- Historial de Tickets -->
+    <section class="pt-4 border-t border-brand-border/60 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold text-white">Historial de Tickets</h2>
+        <div class="flex items-center gap-1.5 text-xs font-bold">
+          <button data-history-filter="ALL" class="history-filter-btn px-3 py-1 rounded-lg bg-brand-elevated border border-brand-border text-white cursor-pointer">
+            Todos
           </button>
-        </form>
-
-        <!-- DRAFT SELECTIONS PREVIEW -->
-        <div id="draft-box" class="mt-5 pt-4 border-t border-brand-border hidden">
-          <div class="flex items-center justify-between mb-2.5">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Selecciones en borrador (<span id="draft-count">0</span>)</span>
-            <button onclick="clearDraft()" class="text-xs text-slate-500 hover:text-rose-400 transition">Limpiar</button>
-          </div>
-          <div id="draft-list" class="space-y-2 mb-4"></div>
-
-          <div class="flex items-center gap-2 mb-3">
-            <input id="ticket-label" type="text" placeholder="Nombre opcional (ej. Combinada Bet365)" class="flex-1 bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-emerald" />
-          </div>
-
-          <button onclick="saveMirrorTicket()" class="w-full py-3 px-4 rounded-xl bg-brand-emerald hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
-            <span>Activar Seguimiento en Vivo</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
+          <button data-history-filter="PROFIT" class="history-filter-btn px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 cursor-pointer">
+            ✓ Profit
+          </button>
+          <button data-history-filter="LOSS" class="history-filter-btn px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 cursor-pointer">
+            ✕ Loss
           </button>
         </div>
-      </section>
-
-      <!-- RIGHT COLUMN: ACTIVE TRACKER TICKETS (6 cols) -->
-      <section class="lg:col-span-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-bold text-white">Tus Tickets en Seguimiento</h2>
-            <span id="active-tickets-badge" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-brand-elevated text-brand-emerald border border-brand-border">0</span>
-          </div>
-
-        </div>
-
-        <div id="tickets-container" class="space-y-4">
-          <!-- Rendered by JS -->
-        </div>
-      </section>
-
-
-    </div>
+      </div>
+      <div id="history-tickets-list" class="space-y-2 text-xs text-slate-400">
+        No hay tickets cerrados todavía.
+      </div>
+    </section>
   </main>
 
+  <!-- Toast de alerta -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm"></div>
 
-  <!-- SPORTMONKS API CONFIG MODAL -->
-  <div id="api-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-white">Conexión Sportmonks API v3</h3>
-        <button onclick="closeApiModal()" class="text-slate-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <p class="text-xs text-slate-400 leading-relaxed mb-4">
-        Ingresá tu API Token de Sportmonks para preparar el entorno. En producción, este token debe vivir en tu backend (Node.js/Python) para consultar <code class="text-emerald-400">livescores/inplay?include=lineups.details.type</code> cada 15 segundos y repartir los datos por caché a todos los usuarios.
-      </p>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Sportmonks API Token</label>
-          <input id="sportmonks-token-input" type="password" placeholder="Pegá tu token de Sportmonks acá..." class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
-        </div>
-
-        <div class="bg-brand-bg border border-brand-border rounded-xl p-3 text-[11px] font-mono text-slate-400 space-y-1">
-          <div class="text-slate-300 font-bold">Mapeo de Type IDs (Sportmonks v3):</div>
-          <div>• 42: Shots Total (Remates)</div>
-          <div>• 86: Shots On Target (Al arco)</div>
-          <div>• 56: Fouls Committed (Faltas)</div>
-          <div>• 80: Passes (Pases) / 78: Tackles</div>
-        </div>
-
-        <div class="flex gap-2 pt-2">
-          <button onclick="saveApiToken()" class="flex-1 py-2.5 rounded-xl bg-brand-emerald text-slate-950 font-bold text-sm hover:bg-emerald-400 transition">
-            Guardar Configuración
-          </button>
-          <button onclick="closeApiModal()" class="px-4 py-2.5 rounded-xl bg-brand-elevated text-slate-300 text-sm font-medium hover:bg-slate-800 transition">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- AUTH MODAL (Registro / Login) -->
-  <div id="auth-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="auth-modal-title" class="text-lg font-bold text-white">Iniciar sesión</h3>
-        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="auth-form" class="space-y-3">
-        <input type="hidden" id="auth-mode" value="login">
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Usuario</label>
-          <input id="auth-username" type="text" placeholder="Tu usuario" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
-        </div>
-
-        <div id="auth-email-field" class="hidden">
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Email</label>
-          <input id="auth-email" type="email" placeholder="tu@email.com" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
-          <input id="auth-password" type="password" placeholder="••••••••" required class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
-        </div>
-
-        <p id="auth-toggle-text" class="text-[11px] text-center cursor-pointer text-brand-emerald hover:text-emerald-400 transition mt-2">
-          ¿No tenés cuenta? <span onclick="switchAuthMode()">Regístrate aquí</span>
-        </p>
-
-        <div id="auth-error" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs px-3 py-2 rounded-lg mb-3"></div>
-
-        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-brand-emerald text-slate-950 font-bold text-sm hover:bg-emerald-400 transition">
-          Iniciar sesión
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- LISTAS DE PROFIT Y LOSS -->
-  <section class="max-w-5xl w-full mx-auto px-4 pt-6 space-y-6">
-    <div class="flex items-center justify-between">
-      <h2 class="text-base font-bold text-white">Historial de Tickets</h2>
-      <div class="flex gap-2">
-        <button onclick="filterHistory('all')" id="hist-all" class="px-3 py-1 rounded bg-brand-elevated border border-brand-border text-xs font-medium text-white hover:bg-slate-800 transition">Todos</button>
-        <button onclick="filterHistory('profit')" id="hist-profit" class="px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs font-medium text-brand-emerald hover:bg-emerald-500/20 transition">✔ Profit</button>
-        <button onclick="filterHistory('loss')" id="hist-loss" class="px-3 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-xs font-medium text-brand-danger hover:bg-rose-500/20 transition">✖ Loss</button>
-      </div>
-    </div>
-
-    <div id="history-container" class="space-y-3">
-      <!-- Tickets renderizados por JS -->
-    </div>
-  </section>
-
-  <!-- MI PERFIL Y ESTADÍSTICAS -->
-  <section id="perfil-seccion" class="max-w-5xl w-full mx-auto px-4 pt-6 space-y-6 hidden">
-    <div class="flex items-center justify-between">
-      <h2 class="text-base font-bold text-white">Mi Perfil</h2>
-      <button onclick="togglePerfil()" class="text-xs text-slate-400 hover:text-brand-emerald transition">Ocultar</button>
-    </div>
-
-    <!-- Tarjetas de stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Total Tickets</div>
-        <div id="stat-total" class="text-2xl font-mono font-bold text-white">0</div>
-      </div>
-      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Profit</div>
-        <div id="stat-profit" class="text-2xl font-mono font-bold text-brand-emerald">0</div>
-      </div>
-      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Loss</div>
-        <div id="stat-loss" class="text-2xl font-mono font-bold text-brand-danger">0</div>
-      </div>
-      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">🟡 Activos</div>
-        <div id="stat-active" class="text-2xl font-mono font-bold text-brand-amber">0</div>
-      </div>
-      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Win Rate</div>
-        <div id="stat-winrate" class="text-2xl font-mono font-bold text-white">0%</div>
-      </div>
-      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">Racha</div>
-        <div id="stat-streak" class="text-2xl font-mono font-bold text-white">0</div>
-      </div>
-    </div>
-
-    <!-- Gráfico de balance -->
-    <div class="bg-brand-card border border-brand-border rounded-2xl p-5">
-      <div class="flex items-center justify-between mb-4">
-        <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Balance Acumulado</div>
-        <select id="chart-period" class="bg-brand-elevated border border-brand-border rounded-xl px-2 py-1 text-xs text-white focus:outline-none focus:border-brand-emerald">
-          <option value="7">Últimos 7 días</option>
-          <option value="30">Últimos 30 días</option>
-          <option value="90">Últimos 90 días</option>
-        </select>
-      </div>
-      <div class="h-64 w-full">
-        <canvas id="balanceChart"></canvas>
-      </div>
-    </div>
-  </section>
-
-  <script src="js/api.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/history.js"></script>
-<script src="/socket.io/socket.io.js"></script>
-<script>
-    // ==========================================
-    // 0. API CLIENT (window.skillApi)
-    // Se define aquí porque js/api.js no existe en el proyecto; todo el JS vive inline.
-    // Consume los endpoints del backend: GET /api/health y GET /api/live-matches.
-    // ==========================================
-    window.skillApi = {
-      base: '',
-
-      async checkHealth() {
-        try {
-          const res = await fetch('/api/health', { headers: { Accept: 'application/json' } });
-          if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-          const data = await res.json();
-          return {
-            ok: data.status === 'ok',
-            hasToken: Boolean(data.hasSportmonksToken),
-            error: data.status === 'ok' ? null : 'Backend no disponible',
-          };
-        } catch (err) {
-          return { ok: false, error: err.message };
-        }
-      },
-
-      async fetchLiveMatches() {
-        try {
-          const res = await fetch('/api/live-matches', { headers: { Accept: 'application/json' } });
-          if (!res.ok) return { ok: false, error: `HTTP ${res.status}`, data: null };
-          const data = await res.json();
-          return { ok: true, error: null, data };
-        } catch (err) {
-          return { ok: false, error: err.message, data: null };
-        }
-      },
-
-      getApiStatus() {
-        return { connected: false, error: 'Sin inicializar' };
-      },
-    };
-</script>
-<script>
-    // ==========================================
-    // 1. DATA MODEL & MARKET DEFINITIONS
-    // ==========================================
+  <script>
     const MARKET_LABELS = {
       shots_total: 'Remates',
       shots_on_target: 'Remates al arco',
       fouls_committed: 'Faltas cometidas',
-      fouls_drawn: 'Faltas ganadas',
-      passes: 'Pases totales',
-      saves: 'Atajadas'
+      fouls_drawn: 'Faltas recibidas',
+      passes: 'Pases',
+      tackles: 'Entradas',
+      saves: 'Atajadas',
     };
 
-
-
-    // ==========================================
-    // 2. STATE & PERSISTENCE
-    // ==========================================
-    // Limpiar datos de prueba/demo antiguos de localStorage al arrancar
-    localStorage.removeItem('ss_matches');
-    let matches = [];
-    let tickets = JSON.parse(localStorage.getItem('ss_tickets')) || [];
-    let draftSelections = [];
-    let alertedKeys = new Set();
-    let leagueFilter = 'all';
-    let statusFilter = 'all';
-    let dayFilter = 'today';
-    let searchFilter = '';
-
-    // Mapeo de league_id de Sportmonks a categorías amigables
-    const LEAGUE_MAP = {
-      // Champions League
-      '2': 'champions',
-      // Premier League (aprox.)
-      '8': 'premier',
-      // Brasileirão (aprox.)
-      '83': 'brasileirao',
-      '139': 'brasileirao',
-      // Argentina (aprox.)
-      '88': 'argentina',
-      '172': 'argentina',
+    const state = {
+      matches: [],
+      selectedMatchId: '',
+      draftSelections: [],
+      activeTickets: [],
+      historyTickets: [],
+      historyFilter: 'ALL',
+      filters: {
+        league: 'ALL',
+        status: 'ALL',
+        dayRange: '7',
+        search: '',
+      },
     };
 
-    function detectLeagueCategory(fixture) {
-      const name = (fixture.league || '').toLowerCase();
-      const id = String(fixture.league_id || fixture.id || '');
+    function showToast(title, message, tone = 'emerald') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const borderClass =
+        tone === 'amber'
+          ? 'border-amber-500/50 text-amber-300'
+          : tone === 'rose'
+          ? 'border-rose-500/50 text-rose-300'
+          : 'border-emerald-500/50 text-emerald-300';
 
-      if (name.includes('champions') || name.includes('uefa')) return 'champions';
-      if (name.includes('premier')) return 'premier';
-      if (name.includes('brasileir') || name.includes('brazil') || name.includes('serie a')) return 'brasileirao';
-      if (name.includes('argentina') || name.includes('liga profesional') || name.includes('superliga')) return 'argentina';
-      if (LEAGUE_MAP[id]) return LEAGUE_MAP[id];
-      return 'otros';
+      const el = document.createElement('div');
+      el.className = `bg-brand-card border ${borderClass} rounded-xl px-4 py-3 shadow-xl text-xs space-y-1`;
+      el.innerHTML = `<div class="font-extrabold">${title}</div><div class="text-slate-300">${message}</div>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function normalizeLeagueName(name) {
+      const raw = String(name || '').trim().toLowerCase();
+      if (raw.includes('laliga') || raw.includes('la liga') || raw.includes('primera division') || raw.includes('spain')) {
+        return 'LaLiga';
+      }
+      if (raw.includes('premier league')) return 'Premier League';
+      if (raw.includes('bundesliga')) return 'Bundesliga';
+      if (raw.includes('serie a')) return 'Serie A';
+      if (raw.includes('liga profesional') || raw.includes('argentina')) return 'Liga Profesional';
+      return String(name || 'Liga');
+    }
+
+    function toLocalDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseMatchDateKey(match) {
+      if (!match.starting_at) {
+        return toLocalDateKey(new Date());
+      }
+      // Soporta 'YYYY-MM-DD HH:mm:ss' o ISO 'YYYY-MM-DDTHH:mm:ssZ'
+      const clean = String(match.starting_at).replace(' ', 'T');
+      const parsed = new Date(clean.endsWith('Z') || clean.includes('+') ? clean : `${clean}Z`);
+      if (!Number.isNaN(parsed.getTime())) {
+        return toLocalDateKey(parsed);
+      }
+      return String(match.starting_at).slice(0, 10);
+    }
+
+    function getMaxAllowedDateKey(dayRangeValue) {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+
+      if (dayRangeValue === '0') {
+        return toLocalDateKey(today);
+      }
+      if (dayRangeValue === '1') {
+        const d = new Date(today);
+        d.setDate(today.getDate() + 1);
+        return toLocalDateKey(d);
+      }
+      if (dayRangeValue === '7') {
+        const d = new Date(today);
+        d.setDate(today.getDate() + 6);
+        return toLocalDateKey(d);
+      }
+
+      // Días de la semana objetivo: WEDNESDAY=3, THURSDAY=4, FRIDAY=5, SATURDAY=6
+      const dayMap = {
+        WEDNESDAY: 3,
+        THURSDAY: 4,
+        FRIDAY: 5,
+        SATURDAY: 6,
+      };
+      const targetDow = dayMap[dayRangeValue];
+      if (typeof targetDow === 'number') {
+        const currentDow = today.getDay();
+        let diff = (targetDow - currentDow + 7) % 7;
+        const targetDate = new Date(today);
+        targetDate.setDate(today.getDate() + diff);
+        return toLocalDateKey(targetDate);
+      }
+
+      const fallback = new Date(today);
+      fallback.setDate(today.getDate() + 6);
+      return toLocalDateKey(fallback);
     }
 
     function getFilteredMatches() {
-      return matches.filter(m => {
-        const leagueOk = filterLeague(m);
-        const statusOk = filterStatus(m);
-        const dayOk = filterDay(m);
-        const searchOk = searchFilter === '' ||
-          m.home.toLowerCase().includes(searchFilter) ||
-          m.away.toLowerCase().includes(searchFilter) ||
-          m.league.toLowerCase().includes(searchFilter);
-        return leagueOk && statusOk && dayOk && searchOk;
+      const todayKey = toLocalDateKey(new Date());
+      const maxKey = getMaxAllowedDateKey(state.filters.dayRange);
+      const searchTerm = state.filters.search.trim().toLowerCase();
+
+      return state.matches.filter((m) => {
+        const isLive = m.status === 'LIVE';
+        const isUpcoming = !isLive && m.status !== 'FT';
+
+        if (state.filters.status === 'LIVE' && !isLive) return false;
+        if (state.filters.status === 'UPCOMING' && !isUpcoming) return false;
+
+        if (state.filters.league !== 'ALL') {
+          const normLeague = normalizeLeagueName(m.league);
+          if (normLeague !== state.filters.league && m.league !== state.filters.league) {
+            return false;
+          }
+        }
+
+        const matchDateKey = parseMatchDateKey(m);
+        if (!isLive && (matchDateKey < todayKey || matchDateKey > maxKey)) {
+          return false;
+        }
+
+        if (searchTerm) {
+          const haystack = `${m.home || ''} ${m.away || ''} ${m.league || ''}`.toLowerCase();
+          if (!haystack.includes(searchTerm)) return false;
+        }
+
+        return true;
       });
     }
 
-    function filterLeague(m) {
-      if (filterLeagueValue === 'all') return true;
-      const leagueCategories = {
-        'argentina': ['argentina'],
-        'brasileirao': ['brasileirao'],
-        'champions': ['champions'],
-        'premier': ['premier'],
-        'laliga': ['laliga'],
-        'bundesliga': ['bundesliga'],
-        'serie-a': ['serie-a'],
-        'liga-professional': ['liga-professional'],
-        'otros': ['otros']
-      };
-      const mCat = detectLeagueCategory(m);
-      return filterLeagueValue === 'all' || (leagueCategories[filterLeagueValue] && leagueCategories[filterLeagueValue].includes(mCat));
-    }
-
-    function filterStatus(m) {
-      if (filterStatusValue === 'all') return true;
-      if (filterStatusValue === 'live') return m.status === 'LIVE';
-      if (filterStatusValue === 'upcoming') return m.status === 'SCHEDULED';
-      return true;
-    }
-
-    function filterDay(m) {
-      if (filterDayValue === 'today' || filterDayValue === 'all') {
-        // Partidos con starting_at hoy o partidos en vivo (se tratan como del día de hoy)
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at).toISOString().split('T')[0];
-          const today = new Date().toISOString().split('T')[0];
-          return matchDate === today;
-        }
-        return false;
-      }
-      if (filterDayValue === 'today-tomorrow') {
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at).toISOString().split('T')[0];
-          const today = new Date().toISOString().split('T')[0];
-          const tomorrow = new Date(new Date().setDate(new Date().getDate() + 1)).toISOString().split('T')[0];
-          return matchDate === today || matchDate === tomorrow;
-        }
-        return false;
-      }
-      if (filterDayValue === 'wed') {
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at);
-          return matchDate.getDay() === 3; // Miércoles (0=domingo)
-        }
-        return false;
-      }
-      if (filterDayValue === 'thu') {
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at);
-          return matchDate.getDay() === 4; // Jueves
-        }
-        return false;
-      }
-      if (filterDayValue === 'fri') {
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at);
-          return matchDate.getDay() === 5; // Viernes
-        }
-        return false;
-      }
-      if (filterDayValue === 'sat') {
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at);
-          return matchDate.getDay() === 6; // Sábado
-        }
-        return false;
-      }
-      if (filterDayValue === 'week') {
-        if (m.status === 'LIVE') return true;
-        if (m.starting_at) {
-          const matchDate = new Date(m.starting_at);
-          const today = new Date();
-          const dayDiff = Math.floor((matchDate - today) / 86400000);
-          return dayDiff >= 0 && dayDiff <= 6;
-        }
-        return false;
-      }
-      return true;
-    }
-
-    function saveState() {
-      localStorage.setItem('ss_matches', JSON.stringify(matches));
-      localStorage.setItem('ss_tickets', JSON.stringify(tickets));
-    }
-
-    // ==========================================
-    // 3. AUDIO & VISUAL ALERTS (CASH OUT ENGINE)
-    // ==========================================
-    function playNotificationTone() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.45);
-      } catch (e) {}
-    }
-
-    async function triggerCashoutAlert(message, type = 'amber') {
-      playNotificationTone();
-
-      // Notificación nativa del navegador (Web Push / Notification API)
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('Stats Tracker - Alerta de Cash Out', {
-          body: message,
-          icon: 'https://cdn.jsdelivr.net/gh/tailwindlabs/tailwindcss@master/docs/_components/header/logo.svg',
-          badge: 'https://cdn.jsdelivr.net/gh/tailwindlabs/tailwindcss@master/docs/_components/header/logo.svg',
-        });
-      } else if ('Notification' in window && Notification.permission === 'default') {
-        // Pedir permiso una sola vez
-        try {
-          const perm = await Notification.requestPermission();
-          if (perm === 'granted') {
-            new Notification('Stats Tracker - Alerta de Cash Out', {
-              body: message,
-              icon: 'https://cdn.jsdelivr.net/gh/tailwindlabs/tailwindcss@master/docs/_components/header/logo.svg',
-            });
-          }
-        } catch (e) {}
-      }
-
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const borderColor = type === 'emerald' ? 'border-brand-emerald' : 'border-brand-amber';
-      const badgeColor = type === 'emerald' ? 'bg-brand-emerald text-slate-950' : 'bg-brand-amber text-slate-950';
-      const badgeText = type === 'emerald' ? 'TICKET VERDE' : 'AVISO CASH OUT';
-
-      toast.className = `pointer-events-auto bg-brand-card border-l-4 ${borderColor} border border-brand-border rounded-xl p-3.5 shadow-2xl flex items-start gap-3 transition-all duration-300`;
-      toast.innerHTML = `
-        <div class="flex-1">
-          <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${badgeColor} mb-1">${badgeText}</span>
-          <p class="text-xs font-semibold text-white leading-snug">${message}</p>
-        </div>
-        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-xs">âœ•</button>
-      `;
-      container.appendChild(toast);
-      setTimeout(() => {
-        if (toast.parentElement) toast.remove();
-      }, 6500);
-    }
-
-    function evaluateAlerts() {
-      tickets.forEach(ticket => {
-        if (!ticket.alertNear) return;
-        let allCompleted = true;
-
-        ticket.selections.forEach(sel => {
-          const match = matches.find(m => m.id === sel.matchId);
-          const player = match?.players.find(p => p.id === sel.playerId);
-          if (!match || !player) return;
-
-          const current = player.stats[sel.market] || 0;
-          if (current < sel.target) allCompleted = false;
-
-          const nearKey = `${ticket.id}-${sel.id}-near`;
-          if (sel.target - current === 1 && !alertedKeys.has(nearKey)) {
-            alertedKeys.add(nearKey);
-            triggerCashoutAlert(`${player.name} quedó a 1 de cumplir (${current}/${sel.target} ${MARKET_LABELS[sel.market]}). Revisá tu Cash Out.`, 'amber');
-          }
-        });
-
-        const winKey = `${ticket.id}-win`;
-        if (allCompleted && ticket.selections.length > 0 && !alertedKeys.has(winKey)) {
-          alertedKeys.add(winKey);
-          triggerCashoutAlert(`¡"${ticket.label}" completado al 100%! Todas las líneas en verde.`, 'emerald');
-        }
-      });
-    }
-
-    // ==========================================
-    // 4. RENDERING FUNCTIONS
-    // ==========================================
     function renderMatchesStrip() {
       const strip = document.getElementById('matches-strip');
+      const countBadge = document.getElementById('matches-count-badge');
+      if (!strip) return;
+
       const filtered = getFilteredMatches();
+      if (countBadge) countBadge.textContent = String(filtered.length);
+
+      if (state.matches.length === 0) {
+        strip.innerHTML = `
+          <div class="col-span-full bg-brand-card border border-brand-border rounded-xl p-6 text-center text-xs text-slate-400">
+            No hay partidos en vivo o próximos disponibles en el plan actual de Sportmonks en este momento.
+          </div>
+        `;
+        return;
+      }
 
       if (filtered.length === 0) {
         strip.innerHTML = `
-        <div class="bg-brand-card border border-brand-border rounded-xl p-6 text-center">
-          <p class="text-sm text-slate-400">No hay partidos en vivo o próximos disponibles en el plan actual de Sportmonks en este momento.</p>
-        </div>
-      `;
+          <div class="col-span-full bg-brand-card border border-brand-border rounded-xl p-6 text-center text-xs text-slate-400">
+            No hay partidos que coincidan con los filtros seleccionados. Probá cambiar el rango de días, estado o liga.
+          </div>
+        `;
         return;
       }
-      strip.innerHTML = filtered.map(m => `
-        <div onclick="quickSelectMatch('${m.id}')" class="cursor-pointer bg-brand-card hover:bg-brand-elevated border border-brand-border rounded-xl p-3.5 transition group">
-          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
-            <span class="truncate">${m.league}</span>
-            <span class="font-mono font-bold flex items-center gap-1">
-              ${m.status === 'LIVE'
-                ? `<span class="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-live-dot"></span><span>${m.minute}</span>`
-                : `<span class="w-1.5 h-1.5 rounded-full bg-brand-amber"></span><span>${m.starting_at ? m.starting_at.slice(11, 16) : 'PRÓXIMO'}</span>`
-              }
-            </span>
-          </div>
-          <div class="flex items-center justify-between text-sm font-bold text-white">
-            <span>${m.home}</span>
-            <span class="font-mono text-brand-emerald">${m.scoreHome}</span>
-          </div>
-          <div class="flex items-center justify-between text-sm font-bold text-white mt-1">
-            <span>${m.away}</span>
-            <span class="font-mono text-brand-emerald">${m.scoreAway}</span>
-          </div>
-        </div>
-      `).join('');
+
+      strip.innerHTML = filtered
+        .map((m) => {
+          const isLive = m.status === 'LIVE';
+          const timeLabel = isLive
+            ? `${m.minute || 0}'`
+            : m.starting_at
+            ? String(m.starting_at).slice(5, 16).replace('T', ' ')
+            : 'PRÓXIMO';
+          const selectedRing =
+            m.id === state.selectedMatchId ? 'ring-2 ring-emerald-500/80 border-emerald-500/60' : 'border-brand-border';
+
+          return `
+            <div onclick="quickSelectMatch('${m.id}')" class="cursor-pointer bg-brand-card hover:bg-brand-elevated border ${selectedRing} rounded-xl p-3.5 transition group">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2 gap-2">
+                <span class="truncate font-semibold text-slate-300">${normalizeLeagueName(m.league)}</span>
+                <span class="font-mono font-bold flex items-center gap-1 shrink-0">
+                  ${
+                    isLive
+                      ? `<span class="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-live-dot"></span><span class="text-emerald-400">${timeLabel}</span>`
+                      : `<span class="w-1.5 h-1.5 rounded-full bg-brand-amber"></span><span class="text-amber-300">${timeLabel}</span>`
+                  }
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-xs font-bold text-white gap-2">
+                <span class="truncate">${m.home}</span>
+                <span class="font-mono text-brand-emerald">${m.scoreHome ?? 0}</span>
+              </div>
+              <div class="flex items-center justify-between text-xs font-bold text-white mt-1 gap-2">
+                <span class="truncate">${m.away}</span>
+                <span class="font-mono text-brand-emerald">${m.scoreAway ?? 0}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
     }
 
     function populateMatchSelect() {
       const selectMatch = document.getElementById('select-match');
-      selectMatch.innerHTML = matches.map(m => {
-        const label = m.status === 'LIVE'
-          ? `${m.home} vs ${m.away} · EN VIVO ${m.minute}`
-          : `${m.home} vs ${m.away} · PRÓXIMO ${m.starting_at ? m.starting_at.slice(11, 16) : ''}`;
-        return `<option value="${m.id}">${label}</option>`;
-      }).join('');
+      const metaEl = document.getElementById('selected-match-meta');
+      if (!selectMatch) return;
+
+      const filtered = getFilteredMatches();
+
+      if (filtered.length === 0) {
+        selectMatch.innerHTML = `<option value="">-- Sin partidos para este filtro --</option>`;
+        state.selectedMatchId = '';
+        if (metaEl) metaEl.textContent = '';
+        populatePlayerSelect(null);
+        return;
+      }
+
+      if (!filtered.some((m) => m.id === state.selectedMatchId)) {
+        state.selectedMatchId = filtered[0].id;
+      }
+
+      selectMatch.innerHTML = filtered
+        .map((m) => {
+          const badge =
+            m.status === 'LIVE'
+              ? `EN VIVO ${m.minute || 0}'`
+              : `PRÓXIMO ${m.starting_at ? String(m.starting_at).slice(5, 16).replace('T', ' ') : ''}`;
+          return `<option value="${m.id}">${normalizeLeagueName(m.league)} · ${m.home} vs ${m.away} (${badge})</option>`;
+        })
+        .join('');
+
+      selectMatch.value = state.selectedMatchId;
       onMatchChange();
+    }
+
+    function populatePlayerSelect(match) {
+      const selectPlayer = document.getElementById('select-player');
+      if (!selectPlayer) return;
+
+      const players = Array.isArray(match?.players) ? match.players : [];
+      if (players.length === 0) {
+        selectPlayer.innerHTML = `<option value="">-- Alineaciones disponibles cerca del inicio o en vivo --</option>`;
+        return;
+      }
+
+      selectPlayer.innerHTML =
+        `<option value="">-- Seleccioná un jugador (${players.length}) --</option>` +
+        players
+          .map(
+            (p) =>
+              `<option value="${p.id}">${p.name} (${p.team || 'Equipo'}${p.pos ? ` · ${p.pos}` : ''})</option>`
+          )
+          .join('');
     }
 
     function onMatchChange() {
-      const matchId = document.getElementById('select-match').value;
-      const match = matches.find(m => m.id === matchId);
-      const selectPlayer = document.getElementById('select-player');
-      if (!match) return;
+      const selectMatch = document.getElementById('select-match');
+      const metaEl = document.getElementById('selected-match-meta');
+      state.selectedMatchId = selectMatch ? selectMatch.value : '';
 
-      selectPlayer.innerHTML = match.players.map(p => `
-        <option value="${p.id}">${p.name} (${p.team} · ${p.pos})</option>
-      `).join('');
+      const match = state.matches.find((m) => m.id === state.selectedMatchId) || null;
+      if (metaEl) {
+        if (match) {
+          const estadoTxt = match.status === 'LIVE' ? `En vivo (${match.minute || 0}')` : `Programado (${match.starting_at || 'Hora por confirmar'})`;
+          metaEl.textContent = `${normalizeLeagueName(match.league)} · ${estadoTxt} · Marcador: ${match.scoreHome ?? 0} - ${match.scoreAway ?? 0}`;
+        } else {
+          metaEl.textContent = '';
+        }
+      }
+
+      populatePlayerSelect(match);
+      renderMatchesStrip();
     }
 
     function quickSelectMatch(matchId) {
-      document.getElementById('select-match').value = matchId;
+      state.selectedMatchId = matchId;
+      const selectMatch = document.getElementById('select-match');
+      if (selectMatch) {
+        selectMatch.value = matchId;
+      }
       onMatchChange();
     }
 
-    function addSelectionToDraft(e) {
-      e.preventDefault();
-      const matchId = document.getElementById('select-match').value;
-      const playerId = document.getElementById('select-player').value;
-      const market = document.getElementById('select-market').value;
-      const target = parseInt(document.getElementById('input-target').value, 10);
-      const odds = parseFloat(document.getElementById('input-odds').value) || 1;
+    function renderDraftBox() {
+      const box = document.getElementById('draft-selections-box');
+      const list = document.getElementById('draft-selections-list');
+      const combinedOddsEl = document.getElementById('draft-combined-odds');
+      if (!box || !list) return;
 
-      if (!matchId || !playerId || !target || target < 1) return;
-
-      draftSelections.push({
-        id: 'sel-' + Date.now() + Math.random().toString(36).slice(2, 6),
-        matchId,
-        playerId,
-        market,
-        target,
-        odds
-      });
-
-      renderDraft();
-    }
-
-    function removeDraftItem(idx) {
-      draftSelections.splice(idx, 1);
-      renderDraft();
-    }
-
-    function clearDraft() {
-      draftSelections = [];
-      renderDraft();
-    }
-
-    function renderDraft() {
-      const box = document.getElementById('draft-box');
-      const list = document.getElementById('draft-list');
-      const count = document.getElementById('draft-count');
-
-      if (draftSelections.length === 0) {
+      if (state.draftSelections.length === 0) {
         box.classList.add('hidden');
         return;
       }
 
       box.classList.remove('hidden');
-      count.textContent = draftSelections.length;
+      const combined = state.draftSelections.reduce((acc, item) => acc * item.odds, 1);
+      if (combinedOddsEl) combinedOddsEl.textContent = `Cuota: ${combined.toFixed(2)}`;
 
-      list.innerHTML = draftSelections.map((sel, idx) => {
-        const match = matches.find(m => m.id === sel.matchId);
-        const player = match?.players.find(p => p.id === sel.playerId);
-        return `
-          <div class="flex items-center justify-between bg-brand-bg border border-brand-border rounded-lg px-3 py-2">
-            <div>
-              <div class="text-xs font-bold text-white">${player?.name || 'Jugador'} · <span class="text-brand-emerald">${sel.target}+ ${MARKET_LABELS[sel.market]}</span></div>
-              <div class="text-[11px] text-slate-400">${match?.home} vs ${match?.away} · Cuota ${sel.odds?.toFixed(2) || '1.00'}</div>
-            </div>
-            <button onclick="removeDraftItem(${idx})" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1.5">âœ•</button>
-          </div>
-        `;
-      }).join('');
+      list.innerHTML = state.draftSelections
+        .map(
+          (item, idx) => `
+            <li class="flex items-center justify-between bg-brand-elevated border border-brand-border rounded-lg px-3 py-2 gap-2">
+              <div class="truncate">
+                <span class="font-bold text-white">${item.playerName}</span>
+                <span class="text-slate-400">· ${MARKET_LABELS[item.market] || item.market} +${item.target}</span>
+                <span class="text-amber-400 font-mono ml-1">@${item.odds.toFixed(2)}</span>
+              </div>
+              <button onclick="removeDraftSelection(${idx})" class="text-rose-400 hover:text-rose-300 font-bold px-1.5 cursor-pointer">✕</button>
+            </li>
+          `
+        )
+        .join('');
     }
 
-    function saveMirrorTicket() {
-      if (draftSelections.length === 0) return;
-      const labelInput = document.getElementById('ticket-label');
-      const label = labelInput.value.trim() || `Ticket Espejo #${tickets.length + 1}`;
+    function removeDraftSelection(index) {
+      state.draftSelections.splice(index, 1);
+      renderDraftBox();
+    }
 
-      const newTicket = {
-        id: 't-' + Date.now(),
-        label,
-        createdAt: 'Recién',
-        status: 'active',
-        alertNear: true,
-        selections: [...draftSelections]
-      };
-      tickets.unshift(newTicket);
+    function addSelectionToDraft() {
+      const match = state.matches.find((m) => m.id === state.selectedMatchId);
+      const selectPlayer = document.getElementById('select-player');
+      const selectMarket = document.getElementById('select-market');
+      const inputTarget = document.getElementById('input-target');
+      const inputOdds = document.getElementById('input-odds');
 
-      const selectionsToSave = [...draftSelections].map(s => ({
-        ...s,
-        odds: s.odds || 1,
-      }));
-      const cuotaTotal = selectionsToSave.reduce((acc, s) => acc * (s.odds || 1), 1);
-      const stake = 100; // apuesta base de referencia
-      const gananciaPotencial = Math.round(stake * cuotaTotal * 100) / 100;
+      if (!match) {
+        showToast('Sin partido', 'Seleccioná un partido disponible antes de agregar una selección.', 'amber');
+        return;
+      }
 
-      Object.assign(newTicket, {
-        selections: selectionsToSave,
-        cuotaTotal: Math.round(cuotaTotal * 100) / 100,
-        gananciaPotencial,
-        stake,
+      const playerId = selectPlayer?.value || `manual-${Date.now()}`;
+      const selectedPlayerObj = Array.isArray(match.players)
+        ? match.players.find((p) => String(p.id) === String(playerId))
+        : null;
+
+      const playerName =
+        selectedPlayerObj?.name ||
+        (selectPlayer?.selectedOptions?.[0]?.textContent && !selectPlayer.value.startsWith('--')
+          ? selectPlayer.selectedOptions[0].textContent
+          : `${match.home} vs ${match.away} (General)`);
+
+      const market = selectMarket?.value || 'shots_total';
+      const target = Math.max(1, Number(inputTarget?.value || 1));
+      const odds = Math.max(1.01, Number(inputOdds?.value || 1.5));
+
+      state.draftSelections.push({
+        matchId: match.id,
+        matchLabel: `${match.home} vs ${match.away}`,
+        playerId,
+        playerName,
+        market,
+        target,
+        odds,
       });
 
-      draftSelections = [];
-      labelInput.value = '';
-      renderDraft();
-      saveState();
-      renderTickets();
-      renderHistory();
-      evaluateAlerts();
-
-      // Notificar por WebSocket a otros clientes
-      emitTicketCreated(newTicket);
-
-      // Guardar en backend si hay usuario autenticado
-      if (window.skillAuth.isAuthenticated()) {
-        fetch(`${API_BASE}/api/tickets`, {
-          method: 'POST',
-          headers: window.skillAuth.authHeaders(),
-          body: JSON.stringify({
-            label,
-            selections: selectionsToSave.map(s => ({
-              matchId: s.matchId,
-              playerId: s.playerId,
-              market: s.market,
-              target: s.target,
-              current: 0,
-              odds: s.odds || 1,
-            })),
-            alertNear: true,
-          }),
-        }).catch(err => {
-          console.warn('[ticket] No se pudo guardar en backend:', err.message);
-        });
-      }
-
-      // Persistir en backend si hay usuario autenticado
-      if (window.skillAuth.isAuthenticated()) {
-        fetch(`${API_BASE}/api/tickets`, {
-          method: 'POST',
-          headers: window.skillAuth.authHeaders(),
-          body: JSON.stringify({
-            label,
-            selections: selectionsToSave.map(s => ({
-              matchId: s.matchId,
-              playerId: s.playerId,
-              market: s.market,
-              target: s.target,
-              current: 0,
-            })),
-            alertNear: true,
-          }),
-        }).catch(err => {
-          console.warn('[ticket] No se pudo guardar en backend:', err.message);
-        });
-      }
+      renderDraftBox();
+      showToast('Selección agregada', `${playerName} · ${MARKET_LABELS[market] || market} +${target}`, 'emerald');
     }
 
-    function deleteTicket(ticketId) {
-      tickets = tickets.filter(t => t.id !== ticketId);
-      saveState();
-      renderTickets();
-      emitTicketDeleted(ticketId);
-    }
+    function renderActiveTickets() {
+      const list = document.getElementById('active-tickets-list');
+      const countEl = document.getElementById('active-tickets-count');
+      if (countEl) countEl.textContent = String(state.activeTickets.length);
+      if (!list) return;
 
-    function toggleTicketAlert(ticketId) {
-      const ticket = tickets.find(t => t.id === ticketId);
-      if (ticket) {
-        ticket.alertNear = !ticket.alertNear;
-        saveState();
-        renderTickets();
-      }
-    }
-
-    function buildSegmentedBar(current, target, onPitch) {
-      const isHit = current >= target;
-      const isFailedSub = !isHit && !onPitch;
-
-      // If target <= 10, render individual Bet365-style segments; otherwise render smooth bar
-      if (target <= 10) {
-        let segments = '';
-        for (let i = 1; i <= target; i++) {
-          const filled = current >= i;
-          let colorClass = 'bg-slate-800';
-          if (filled) {
-            colorClass = isHit ? 'bg-brand-emerald shadow-[0_0_8px_rgba(0,230,118,0.45)]' : (isFailedSub ? 'bg-brand-danger' : 'bg-brand-amber');
-          } else if (isFailedSub) {
-            colorClass = 'bg-rose-950/60';
-          }
-          segments += `<div class="h-2.5 flex-1 rounded-sm transition-all duration-300 ${colorClass}"></div>`;
-        }
-        return `<div class="flex gap-1.5 w-full mt-2.5">${segments}</div>`;
-      } else {
-        const pct = Math.min(100, Math.round((current / target) * 100));
-        const barColor = isHit ? 'bg-brand-emerald' : (isFailedSub ? 'bg-brand-danger' : 'bg-brand-amber');
-        return `
-          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-2.5">
-            <div class="h-full ${barColor} transition-all duration-300" style="width: ${pct}%"></div>
-          </div>
-        `;
-      }
-    }
-
-    function renderTickets() {
-      const container = document.getElementById('tickets-container');
-      const badge = document.getElementById('active-tickets-badge');
-      badge.textContent = tickets.length;
-
-      if (tickets.length === 0) {
-        container.innerHTML = `
-          <div class="bg-brand-card border border-dashed border-brand-border rounded-2xl p-8 text-center">
-            <p class="text-sm font-semibold text-slate-300">No tenés tickets activos en seguimiento</p>
-            <p class="text-xs text-slate-500 mt-1">Armá tu primer ticket espejo a la izquierda para seguir las estadísticas sin gastar minutos de sesión.</p>
-          </div>
+      if (state.activeTickets.length === 0) {
+        list.innerHTML = `
+          <p class="text-xs text-slate-500">
+            Seleccioná un partido y agregá selecciones para seguir el progreso en tiempo real.
+          </p>
         `;
         return;
       }
 
-      container.innerHTML = tickets.map(ticket => {
-        const totalLegs = ticket.selections.length;
-        let hitLegs = 0;
+      list.innerHTML = state.activeTickets
+        .map((ticket) => {
+          const itemsHtml = ticket.selections
+            .map((sel) => {
+              const liveMatch = state.matches.find((m) => m.id === sel.matchId);
+              const playerObj = liveMatch?.players?.find((p) => String(p.id) === String(sel.playerId));
+              const currentVal = playerObj?.stats?.[sel.market] ?? 0;
+              const pct = Math.min(100, Math.round((currentVal / sel.target) * 100));
 
-        const selectionsHtml = ticket.selections.map(sel => {
-          const match = matches.find(m => m.id === sel.matchId);
-          const player = match?.players.find(p => p.id === sel.playerId);
-          if (!match || !player) return '';
-
-          const current = player.stats[sel.market] || 0;
-          const isHit = current >= sel.target;
-          if (isHit) hitLegs++;
-
-          const isFailedSub = !isHit && !player.onPitch;
-          const remaining = Math.max(0, sel.target - current);
-
-          let statusBadge = '';
-          if (isHit) {
-            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/15 text-brand-emerald border border-emerald-500/30">CUMPLIDO</span>`;
-          } else if (isFailedSub) {
-            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/15 text-brand-danger border border-rose-500/30">SUSTITUIDO</span>`;
-          } else if (remaining === 1) {
-            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/15 text-brand-amber border border-amber-500/30">A 1 DE CUMPLIR</span>`;
-          } else {
-            statusBadge = `<span class="text-[11px] text-slate-400">Faltan ${remaining}</span>`;
-          }
-
-          const counterColor = isHit ? 'text-brand-emerald' : (isFailedSub ? 'text-brand-danger' : 'text-white');
+              return `
+                <div class="bg-brand-elevated/90 border border-brand-border rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between text-xs gap-2">
+                    <span class="font-bold text-white">${sel.playerName}</span>
+                    <span class="font-mono text-emerald-400 font-bold">${currentVal} / ${sel.target}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>${sel.matchLabel} · ${MARKET_LABELS[sel.market] || sel.market}</span>
+                    <span class="font-mono text-amber-400">@${sel.odds.toFixed(2)}</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full bg-emerald-500 transition-all" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
 
           return `
-            <div class="bg-brand-bg/80 border border-brand-border/80 rounded-xl p-3.5">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-sm text-white">${player.name}</span>
-                    ${player.onPitch
-                      ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-medium">En cancha</span>`
-                      : `<span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-400 font-medium">Salió</span>`
-                    }
-                  </div>
-                  <div class="text-xs text-slate-400 mt-0.5">
-                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> · ${match.home} vs ${match.away} ${match.status === 'LIVE' ? `· EN VIVO ${match.minute}'` : `· PRÓXIMO ${match.starting_at ? match.starting_at.slice(11, 16) : ''}`}
-                  </div>
-                </div>
-
-                <div class="text-right shrink-0">
-                  <div class="font-mono font-extrabold text-base tabular-nums ${counterColor}">
-                    ${current} <span class="text-slate-500 text-xs font-normal">/ ${sel.target}</span>
-                  </div>
-                  <div class="mt-0.5">${statusBadge}</div>
-                </div>
-              </div>
-
-              ${buildSegmentedBar(current, sel.target, player.onPitch)}
-            </div>
-          `;
-        }).join('');
-
-        const ticketComplete = hitLegs === totalLegs && totalLegs > 0;
-
-        return `
-          <article class="bg-brand-card border ${ticketComplete ? 'border-brand-emerald/60 shadow-lg shadow-emerald-500/10' : 'border-brand-border'} rounded-2xl p-4 sm:p-5 transition">
-            <div class="flex items-center justify-between gap-2 mb-3.5">
-              <div>
+            <div class="bg-brand-card border border-brand-border rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono font-bold text-amber-400">Cuota total: @${ticket.totalOdds.toFixed(2)}</span>
                 <div class="flex items-center gap-2">
-                  <h3 class="font-bold text-sm sm:text-base text-white">${ticket.label}</h3>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${ticketComplete ? 'bg-brand-emerald text-slate-950' : 'bg-brand-elevated text-slate-300'}">
-                    ${hitLegs}/${totalLegs} OK
-                  </span>
+                  <button onclick="closeTicket('${ticket.id}', 'PROFIT')" class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold cursor-pointer">
+                    ✓ Profit
+                  </button>
+                  <button onclick="closeTicket('${ticket.id}', 'LOSS')" class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold cursor-pointer">
+                    ✕ Loss
+                  </button>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Creado ${ticket.createdAt} · ${totalLegs > 1 ? 'Combinada' : 'Simple'}</p>
               </div>
-
-              <div class="flex items-center gap-1.5">
-                <button onclick="toggleTicketAlert('${ticket.id}')" title="Activar/Desactivar alerta sonora" class="p-2 rounded-lg border transition ${ticket.alertNear ? 'bg-amber-500/10 border-amber-500/30 text-brand-amber' : 'bg-brand-elevated border-brand-border text-slate-500'}">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-                  </svg>
-                </button>
-                <button onclick="deleteTicket('${ticket.id}')" title="Eliminar ticket" class="p-2 rounded-lg bg-brand-elevated hover:bg-rose-500/15 border border-brand-border hover:border-rose-500/30 text-slate-400 hover:text-rose-400 transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="space-y-2.5">
-              ${selectionsHtml}
-            </div>
-
-            <!-- Info de cuota y enlace compartido -->
-            ${ticket.cuotaTotal ? `
-            <div class="mt-3 pt-3 border-t border-brand-border flex items-center justify-between gap-3">
-              <div class="text-center flex-1">
-                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Cuota Total</div>
-                <div class="text-brand-emerald font-mono font-bold">${ticket.cuotaTotal.toFixed(2)}</div>
-              </div>
-              <div class="text-center flex-1">
-                <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Ganancia (u$100)</div>
-                <div class="text-brand-amber font-mono font-bold">u$${ticket.gananciaPotencial?.toFixed(2) || '0.00'}</div>
-              </div>
-              <button onclick="copiarEnlaceTicket('${ticket.id}', '${ticket.shareToken || ''}')" class="px-3 py-1.5 rounded-xl bg-brand-elevated border border-brand-border text-xs font-semibold text-slate-300 hover:text-white transition">
-                📋 Copiar enlace
-              </button>
-            </div>
-            ` : ''}
-            <!-- Botones Profit / Loss -->
-            <div class="mt-3 pt-3 border-t border-brand-border flex gap-2">
-              <button onclick="marcarTicketEstado('${ticket.id}', 'profit')" class="flex-1 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-brand-emerald text-xs font-bold border border-emerald-500/30 transition">
-                ✔ Profit
-              </button>
-              <button onclick="marcarTicketEstado('${ticket.id}', 'loss')" class="flex-1 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-brand-danger text-xs font-bold border border-rose-500/30 transition">
-                ✖ Loss
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-
-    // ==========================================
-    // 6. API CONFIG MODAL
-    // ==========================================
-    function openApiModal() {
-      const saved = localStorage.getItem('ss_sportmonks_token') || '';
-      document.getElementById('sportmonks-token-input').value = saved;
-      const modal = document.getElementById('api-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeApiModal() {
-      const modal = document.getElementById('api-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveApiToken() {
-      const val = document.getElementById('sportmonks-token-input').value.trim();
-      localStorage.setItem('ss_sportmonks_token', val);
-      updateApiIndicator();
-      closeApiModal();
-      if (val) {
-        triggerCashoutAlert('Token de Sportmonks guardado localmente. Listo para conectar al backend.', 'emerald');
-      }
-    }
-
-    function updateApiIndicator() {
-      const saved = localStorage.getItem('ss_sportmonks_token');
-      const dot = document.getElementById('api-status-dot');
-      if (saved) {
-        dot.classList.remove('bg-amber-400');
-        dot.classList.add('bg-brand-emerald');
-      } else {
-        dot.classList.remove('bg-brand-emerald');
-        dot.classList.add('bg-amber-400');
-      }
-    }
-
-    // ==========================================
-    // 7.5. TEMA OSCURO / CLARO
-    // ==========================================
-    function initTheme() {
-      const saved = localStorage.getItem('ss_theme');
-      const body = document.body;
-      const icon = document.getElementById('theme-icon');
-      const text = document.getElementById('theme-text');
-
-      if (saved === 'light') {
-        body.classList.remove('dark');
-        body.classList.add('light-theme');
-        if (icon) icon.textContent = '☀️';
-        if (text) text.textContent = 'Claro';
-      } else {
-        body.classList.add('dark');
-        body.classList.remove('light-theme');
-        if (icon) icon.textContent = '🌙';
-        if (text) text.textContent = 'Oscuro';
-      }
-    }
-
-    function toggleTheme() {
-      const body = document.body;
-      const icon = document.getElementById('theme-icon');
-      const text = document.getElementById('theme-text');
-
-      if (body.classList.contains('light-theme')) {
-        body.classList.remove('light-theme');
-        body.classList.add('dark');
-        localStorage.setItem('ss_theme', 'dark');
-        if (icon) icon.textContent = '🌙';
-        if (text) text.textContent = 'Oscuro';
-      } else {
-        body.classList.remove('dark');
-        body.classList.add('light-theme');
-        localStorage.setItem('ss_theme', 'light');
-        if (icon) icon.textContent = '☀️';
-        if (text) text.textContent = 'Claro';
-      }
-    }
-
-    // ==========================================
-    // 8. CONEXIÓN CON BACKEND (API)
-    // ==========================================
-    let useLiveApi = false;
-
-    /**
-     * Actualiza el punto de estado y el texto del navbar.
-     * Se usa tanto al arrancar como tras cada refresco de caché.
-     */
-    function actualizarIndicadorAPI() {
-      const dot = document.getElementById('api-status-dot');
-      const text = document.getElementById('api-status-text');
-      if (!dot || !text) return;
-
-      const status = window.skillApi.getApiStatus();
-
-      if (status.connected) {
-        dot.className = 'w-2 h-2 rounded-full bg-brand-emerald';
-        text.textContent = 'En línea';
-        text.className = 'text-[10px] text-brand-emerald ml-1';
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        text.textContent = status.error ? 'Sin conexión' : 'Desconectado';
-        text.className = 'text-[10px] text-slate-400 ml-1';
-      }
-    }
-
-    /**
-     * Mapea la respuesta del backend (/api/live-matches) al formato interno del frontend.
-     * El backend ya transforma Sportmonks v3 a nuestros campos, por lo que solo
-     * reestructuramos para que coincida con lo que espera renderMatchesStrip(),
-     * populateMatchSelect() y el simulador de tickets.
-     */
-    function mapSportmonksToInternal(apiData) {
-      const raw = apiData?.data?.matches || [];
-      return raw.map((fixture, idx) => {
-        // Jugadores: el backend ya entrega stats normalizadas (shots_total, shots_on_target, etc.)
-        const players = (fixture.players || []).map(p => ({
-          id: String(p.id || `p${idx}-${Math.random()}`),
-          name: p.name || 'Jugador',
-          team: p.team || '',
-          pos: p.pos || 'UNK',
-          onPitch: Boolean(p.onPitch),
-          stats: {
-            shots_total: p.stats?.shots_total ?? 0,
-            shots_on_target: p.stats?.shots_on_target ?? 0,
-            fouls_committed: p.stats?.fouls_committed ?? 0,
-            fouls_drawn: p.stats?.fouls_drawn ?? 0,
-            passes: p.stats?.passes ?? 0,
-            tackles: p.stats?.tackles ?? 0,
-            saves: p.stats?.saves ?? 0,
-          },
-        }));
-
-        return {
-          id: fixture.id || 'sm-' + (fixture.id || idx + 1),
-          league: fixture.league || 'Liga Desconocida',
-          league_id: fixture.league_id || null,
-          home: fixture.home || 'Local',
-          away: fixture.away || 'Visitante',
-          scoreHome: fixture.scoreHome ?? 0,
-          scoreAway: fixture.scoreAway ?? 0,
-          minute: fixture.minute ?? 0,
-          starting_at: fixture.starting_at || null,
-          status: fixture.status || 'LIVE',
-          players,
-        };
-      });
-    }
-
-    async function initApi() {
-      try {
-        console.log('[api] Consultando health check del backend...');
-        const health = await window.skillApi.checkHealth();
-        actualizarIndicadorAPI();
-
-        if (!health.ok) {
-          console.warn('[api] Health check falló:', health.error);
-          useLiveApi = false;
-          return;
-        }
-
-        if (!health.hasToken) {
-          console.warn('[api] Backend sin token configurado. Usando simulador manual.');
-          useLiveApi = false;
-          return;
-        }
-
-        console.log('[api] Solicitando partidos en vivo desde caché...');
-        const result = await window.skillApi.fetchLiveMatches();
-        actualizarIndicadorAPI();
-
-        if (!result.ok) {
-          console.warn('[api] No se pudieron traer partidos:', result.error);
-          useLiveApi = false;
-          return;
-        }
-
-        const mapped = mapSportmonksToInternal(result.data);
-        await syncLiveMatchesFromBackend(mapped);
-      } catch (err) {
-        console.warn('[api] Excepción al inicializar API:', err.message);
-        useLiveApi = false;
-      }
-    }
-
-    /**
-     * Sincroniza partidos desde el backend y renderiza la UI.
-     * Se usa tanto en el init como en el polling cada 15s.
-     * @param {Array} mapped - Partidos ya mapeados desde el backend
-     */
-    async function syncLiveMatchesFromBackend(mapped) {
-      matches = mapped;
-      if (mapped.length > 0) {
-        useLiveApi = true;
-        console.log('[api] Partidos cargados desde backend:', mapped.length);
-      } else {
-        console.warn('[api] Caché vacío. No hay partidos en vivo o próximos disponibles.');
-        useLiveApi = false;
-      }
-      renderMatchesStrip();
-      populateMatchSelect();
-      renderTickets();
-    }
-
-    // ==========================================
-    // 9. AUTENTICACIÓN (UI)
-    // ==========================================
-    function updateAuthUI() {
-      const btn = document.getElementById('auth-btn');
-      const icon = document.getElementById('auth-icon');
-      const text = document.getElementById('auth-text');
-      if (!btn) return;
-
-      if (window.skillAuth.isAuthenticated()) {
-        const user = window.skillAuth.getCurrentUser();
-        btn.className = 'px-3 py-1.5 rounded-lg bg-brand-emerald hover:bg-emerald-400 border border-brand-border text-xs font-semibold text-slate-950 flex items-center gap-2 transition';
-        if (icon) icon.textContent = '✔';
-        if (text) text.textContent = user?.username || 'Usuario';
-      } else {
-        btn.className = 'px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition';
-        if (icon) icon.textContent = '👤';
-        if (text) text.textContent = 'Conectar';
-      }
-    }
-
-    function toggleAuthModal() {
-      const modal = document.getElementById('auth-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.getElementById('auth-error').classList.add('hidden');
-    }
-
-    function closeAuthModal() {
-      const modal = document.getElementById('auth-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function switchAuthMode() {
-      const modeInput = document.getElementById('auth-mode');
-      const title = document.getElementById('auth-modal-title');
-      const emailField = document.getElementById('auth-email-field');
-      const toggleText = document.getElementById('auth-toggle-text');
-      const submitBtn = document.getElementById('auth-submit-btn');
-
-      if (modeInput.value === 'login') {
-        modeInput.value = 'register';
-        title.textContent = 'Crear cuenta';
-        emailField.classList.remove('hidden');
-        toggleText.innerHTML = '¿Ya tenés cuenta? <span onclick="switchAuthMode()">Iniciá sesión</span>';
-        submitBtn.textContent = 'Registrarse';
-      } else {
-        modeInput.value = 'login';
-        title.textContent = 'Iniciar sesión';
-        emailField.classList.add('hidden');
-        toggleText.innerHTML = '¿No tenés cuenta? <span onclick="switchAuthMode()">Regístrate aquí</span>';
-        submitBtn.textContent = 'Iniciar sesión';
-      }
-      document.getElementById('auth-error').classList.add('hidden');
-    }
-
-    document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const errorEl = document.getElementById('auth-error');
-      const mode = document.getElementById('auth-mode').value;
-      const username = document.getElementById('auth-username').value.trim();
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value;
-
-      try {
-        if (mode === 'register') {
-          await window.skillAuth.register(username, email, password);
-        } else {
-          await window.skillAuth.login(username, password);
-        }
-        closeAuthModal();
-        updateAuthUI();
-        renderHistory();
-      } catch (err) {
-        errorEl.textContent = err.message;
-        errorEl.classList.remove('hidden');
-      }
-    });
-    // Polling cada 15s para consultar partidos en vivo y próximos (independientemente del estado inicial)
-    setInterval(async () => {
-        try {
-          const result = await window.skillApi.fetchLiveMatches();
-          actualizarIndicadorAPI();
-          if (result.ok && result.data && result.data.data) {
-            const mapped = mapSportmonksToInternal(result.data);
-            await syncLiveMatchesFromBackend(mapped);
-          }
-        } catch (err) {
-          console.warn('[api] Error en refresco periódico:', err.message);
-          actualizarIndicadorAPI();
-        }
-      }, 15000); // 15 segundos, sincronizado con el caché del backend
-
-    // Event listeners de filtros de ligas
-    const leagueSelect = document.getElementById('filter-league');
-    const searchInput = document.getElementById('filter-search');
-
-    if (leagueSelect) {
-      leagueSelect.addEventListener('change', (e) => {
-        leagueFilter = e.target.value;
-        renderMatchesStrip();
-      });
-    }
-
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        searchFilter = e.target.value.toLowerCase().trim();
-        renderMatchesStrip();
-      });
-    }
-
-    const statusSelect = document.getElementById('filter-status');
-    if (statusSelect) {
-      statusSelect.addEventListener('change', (e) => {
-        filterStatusValue = e.target.value;
-        renderMatchesStrip();
-      });
-    }
-
-    const daySelect = document.getElementById('filter-day-range');
-    if (daySelect) {
-      daySelect.addEventListener('change', (e) => {
-        dayFilter = e.target.value;
-        renderMatchesStrip();
-      });
-    }
-
-    // Función para reiniciar todos los filtros
-function resetFilters() {
-    filterLeagueValue = 'all';
-    filterStatusValue = 'all';
-    dayFilter = 'today';
-    searchFilter = '';
-    renderMatchesStrip();
-    populateMatchSelect();
-    document.getElementById('filter-search').value = '';
-    updateLeagueBadge();
-}
-
-// Función para reiniciar todos los filtros
-function resetFilters() {
-    filterLeagueValue = 'all';
-    filterStatusValue = 'all';
-    dayFilter = 'today';
-    searchFilter = '';
-    renderMatchesStrip();
-    populateMatchSelect();
-    document.getElementById('filter-search').value = '';
-    updateLeagueBadge();
-}
-
-// Inicializar todo desde history.js (incluye bootstrap, renderHistory, filterHistory, marcarTicketEstado)
-
-    // ==========================================
-    // 10. SOCKET.IO - TIEMPO REAL
-    // ==========================================
-    let socket = null;
-    function initSocket() {
-      try {
-        socket = io();
-        socket.on('connect', () => {
-          console.log('[socket] Conectado al backend por WebSocket');
-          const dot = document.getElementById('api-status-dot');
-          const text = document.getElementById('api-status-text');
-          if (dot && text) {
-            dot.className = 'w-2 h-2 rounded-full bg-brand-emerald';
-            text.textContent = 'WS en línea';
-            text.className = 'text-[10px] text-brand-emerald ml-1';
-          }
-        });
-        socket.on('disconnect', () => {
-          console.warn('[socket] Desconectado del backend');
-          const dot = document.getElementById('api-status-dot');
-          const text = document.getElementById('api-status-text');
-          if (dot && text) {
-            dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-            text.textContent = 'WS desconectado';
-            text.className = 'text-[10px] text-slate-400 ml-1';
-          }
-        });
-        socket.on('ticket:created', (data) => {
-          console.log('[socket] Ticket creado por otro usuario:', data);
-          renderTickets();
-          renderHistory();
-        });
-        socket.on('ticket:updated', (data) => {
-          console.log('[socket] Ticket actualizado:', data);
-          renderTickets();
-          renderHistory();
-        });
-        socket.on('ticket:deleted', (data) => {
-          console.log('[socket] Ticket eliminado:', data);
-          renderTickets();
-          renderHistory();
-        });
-        socket.on('matches:updated', (data) => {
-          console.log('[socket] Partidos actualizados:', data);
-        });
-      } catch (e) {
-        console.warn('[socket] No se pudo conectar por WebSocket:', e.message);
-      }
-    }
-
-    // Emitir eventos locales cuando el usuario hace cambios
-    function emitTicketCreated(ticket) {
-      if (socket) socket.emit('ticket:created', ticket);
-    }
-    function emitTicketUpdated(ticketId, status) {
-      if (socket) socket.emit('ticket:updated', { ticketId, status });
-    }
-    function emitTicketDeleted(ticketId) {
-      if (socket) socket.emit('ticket:deleted', { ticketId });
-    }
-
-    window.skillSocket = {
-      init: initSocket,
-      emitTicketCreated,
-      emitTicketUpdated,
-      emitTicketDeleted,
-    };
-
-    // ==========================================
-    // 11. ENLACE COMPARTIDO / TICKET PÚBLICOS
-    // ==========================================
-    function copiarEnlaceTicket(ticketId, shareToken) {
-      const baseUrl = window.location.origin;
-      const url = shareToken ? `${baseUrl}/ticket-publico.html?token=${shareToken}` : `${baseUrl}#ticket-${ticketId}`;
-      navigator.clipboard.writeText(url).then(() => {
-        triggerCashoutAlert('Enlace del ticket copiado al portapapeles', 'emerald');
-      }).catch(() => {
-        // Fallback para navegadores antiguos
-        const textArea = document.createElement('textarea');
-        textArea.value = url;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        triggerCashoutAlert('Enlace del ticket copiado', 'emerald');
-      });
-    }
-
-    // Modal para ver ticket público (simulado en misma página)
-    function abrirTicketPublico(shareToken) {
-      if (!shareToken) return;
-      fetch(`${API_BASE}/api/tickets/public/${shareToken}`)
-        .then(res => res.json())
-        .then(data => {
-          const modal = document.getElementById('api-modal');
-          modal.querySelector('.bg-brand-card').innerHTML = `
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-lg font-bold text-white">Ticket Público</h3>
-              <button onclick="closeApiModal()" class="text-slate-400 hover:text-white">âœ•</button>
-            </div>
-            <div class="space-y-3">
-              <div>
-                <div class="text-xs font-bold text-slate-300 mb-1">${data.label}</div>
-                <div class="text-xs text-slate-400 mb-2">Estado: ${data.status === 'profit' ? '✔ Profit' : data.status === 'loss' ? '✖ Loss' : '🏈 Activo'}</div>
-              </div>
-              <div class="bg-brand-bg border border-brand-border rounded-xl p-3">
-                ${(data.selections || []).map(s => `
-                  <div class="flex justify-between text-sm mb-2 border-b border-brand-border/30 pb-1">
-                    <span class="text-slate-300">${s.playerId} · ${s.market}</span>
-                    <span class="font-mono text-brand-emerald">${s.current}/${s.target}</span>
-                  </div>
-                `).join('')}
-              </div>
-              <div class="text-xs text-slate-500 text-center">
-                Compartido desde Skill Score · ${data.createdAt}
-              </div>
-            </div>
-            <div class="flex gap-2 pt-4">
-              <button onclick="closeApiModal()" class="flex-1 py-2 rounded-xl bg-brand-elevated text-slate-300 hover:text-white transition">Cerrar</button>
+              <div class="space-y-2">${itemsHtml}</div>
             </div>
           `;
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
         })
-        .catch(() => {
-          triggerCashoutAlert('No se pudo cargar el ticket público', 'amber');
+        .join('');
+    }
+
+    function saveDraftAsTicket() {
+      if (state.draftSelections.length === 0) return;
+      const totalOdds = state.draftSelections.reduce((acc, s) => acc * s.odds, 1);
+      state.activeTickets.unshift({
+        id: `t-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        totalOdds,
+        selections: [...state.draftSelections],
+      });
+      state.draftSelections = [];
+      renderDraftBox();
+      renderActiveTickets();
+      showToast('Ticket en seguimiento', 'Ya podés ver el ticket activo en el panel derecho.', 'emerald');
+    }
+
+    function closeTicket(ticketId, outcome) {
+      const idx = state.activeTickets.findIndex((t) => t.id === ticketId);
+      if (idx === -1) return;
+      const [closed] = state.activeTickets.splice(idx, 1);
+      state.historyTickets.unshift({
+        ...closed,
+        outcome,
+        closedAt: new Date().toISOString(),
+      });
+      renderActiveTickets();
+      renderHistoryTickets();
+    }
+
+    function renderHistoryTickets() {
+      const list = document.getElementById('history-tickets-list');
+      if (!list) return;
+
+      const items = state.historyTickets.filter((t) =>
+        state.historyFilter === 'ALL' ? true : t.outcome === state.historyFilter
+      );
+
+      if (items.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500">No hay tickets cerrados para este filtro.</p>`;
+        return;
+      }
+
+      list.innerHTML = items
+        .map((t) => {
+          const isProfit = t.outcome === 'PROFIT';
+          const badge = isProfit
+            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">✓ PROFIT</span>`
+            : `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 font-bold">✕ LOSS</span>`;
+          const summary = t.selections.map((s) => `${s.playerName} (${s.market} +${s.target})`).join(' · ');
+          return `
+            <div class="bg-brand-card border border-brand-border rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
+              <div class="truncate text-slate-300">${summary}</div>
+              <div class="flex items-center gap-2 shrink-0 font-mono">
+                <span class="text-amber-400">@${t.totalOdds.toFixed(2)}</span>
+                ${badge}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function syncLiveMatchesFromBackend() {
+      const syncLabel = document.getElementById('feed-sync-label');
+      try {
+        const res = await fetch('/api/live-matches', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        state.matches = Array.isArray(data.matches) ? data.matches : [];
+
+        renderMatchesStrip();
+        populateMatchSelect();
+        renderActiveTickets();
+
+        const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
+        if (syncLabel) {
+          syncLabel.textContent = `Feed sincronizado (${nowTime}) · Delay ~15s`;
+        }
+      } catch (err) {
+        if (syncLabel) {
+          syncLabel.textContent = `Reintentando sincronización · Delay ~15s`;
+        }
+      }
+    }
+
+    function bindEvents() {
+      document.getElementById('filter-league')?.addEventListener('change', (e) => {
+        state.filters.league = e.target.value;
+        renderMatchesStrip();
+        populateMatchSelect();
+      });
+
+      document.getElementById('filter-status')?.addEventListener('change', (e) => {
+        state.filters.status = e.target.value;
+        renderMatchesStrip();
+        populateMatchSelect();
+      });
+
+      document.getElementById('filter-day-range')?.addEventListener('change', (e) => {
+        state.filters.dayRange = e.target.value;
+        renderMatchesStrip();
+        populateMatchSelect();
+      });
+
+      document.getElementById('filter-search')?.addEventListener('input', (e) => {
+        state.filters.search = e.target.value;
+        renderMatchesStrip();
+        populateMatchSelect();
+      });
+
+      document.getElementById('btn-clear-filters')?.addEventListener('click', () => {
+        state.filters = { league: 'ALL', status: 'ALL', dayRange: '7', search: '' };
+        const leagueEl = document.getElementById('filter-league');
+        const statusEl = document.getElementById('filter-status');
+        const dayEl = document.getElementById('filter-day-range');
+        const searchEl = document.getElementById('filter-search');
+        if (leagueEl) leagueEl.value = 'ALL';
+        if (statusEl) statusEl.value = 'ALL';
+        if (dayEl) dayEl.value = '7';
+        if (searchEl) searchEl.value = '';
+        renderMatchesStrip();
+        populateMatchSelect();
+      });
+
+      document.getElementById('select-match')?.addEventListener('change', onMatchChange);
+      document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
+      document.getElementById('btn-save-ticket')?.addEventListener('click', saveDraftAsTicket);
+
+      document.getElementById('btn-test-alert')?.addEventListener('click', () => {
+        showToast('Alerta de prueba', 'Las notificaciones visuales de seguimiento están funcionando.', 'emerald');
+      });
+
+      document.getElementById('btn-theme-toggle')?.addEventListener('click', (e) => {
+        const html = document.documentElement;
+        html.classList.toggle('dark');
+        e.target.textContent = html.classList.contains('dark') ? 'Oscuro' : 'Claro';
+      });
+
+      document.getElementById('btn-connect')?.addEventListener('click', () => {
+        syncLiveMatchesFromBackend();
+        showToast('Sincronizando', 'Consultando partidos actualizados desde el servidor...', 'emerald');
+      });
+
+      document.querySelectorAll('.history-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.historyFilter = btn.dataset.historyFilter || 'ALL';
+          renderHistoryTickets();
         });
-    }
-
-    // Escuchar si se abre con un token público en la URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const tokenFromUrl = urlParams.get('token');
-    if (tokenFromUrl) {
-      setTimeout(() => abrirTicketPublico(tokenFromUrl), 1000);
-    }
-
-    // Registrar Service Worker para notificaciones y caché
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').then(reg => {
-        console.log('[SW] Registrado:', reg.scope);
-      }).catch(err => {
-        console.warn('[SW] Error al registrar:', err);
       });
     }
 
-    // ==========================================
-    // 12. PERFIL Y ESTADÍSTICAS
-    // ==========================================
-    let balanceChart = null;
-
-    function togglePerfil() {
-      const seccion = document.getElementById('perfil-seccion');
-      if (seccion) seccion.classList.toggle('hidden');
-    }
-
-    async function renderStats() {
-      const totalEl = document.getElementById('stat-total');
-      const profitEl = document.getElementById('stat-profit');
-      const lossEl = document.getElementById('stat-loss');
-      const activeEl = document.getElementById('stat-active');
-      const winrateEl = document.getElementById('stat-winrate');
-      const streakEl = document.getElementById('stat-streak');
-      const seccion = document.getElementById('perfil-seccion');
-
-      // Intentar desde backend si está autenticado
-      if (window.skillAuth.isAuthenticated()) {
-        try {
-          const res = await fetch(`${API_BASE}/api/users/me/stats`, {
-            headers: window.skillAuth.authHeaders(),
-          });
-          if (res.ok) {
-            const stats = await res.json();
-            if (totalEl) totalEl.textContent = stats.totalTickets || 0;
-            if (profitEl) profitEl.textContent = stats.profit || 0;
-            if (lossEl) lossEl.textContent = stats.loss || 0;
-            if (activeEl) activeEl.textContent = stats.active || 0;
-            if (winrateEl) winrateEl.textContent = (stats.winRate || 0) + '%';
-            if (streakEl) streakEl.textContent = (stats.currentStreak || 0) + (stats.currentStreakType === 'profit' ? ' 📈' : stats.currentStreakType === 'loss' ? ' ⚠️' : '');
-            if (seccion) seccion.classList.remove('hidden');
-            renderBalanceChartFromBackend(stats);
-            return;
-          }
-        } catch (e) {
-          console.warn('[stats] Error backend:', e.message);
-        }
-      }
-
-      // Fallback: calcular desde localStorage
-      const total = tickets.length;
-      const profit = tickets.filter(t => t.status === 'profit').length;
-      const loss = tickets.filter(t => t.status === 'loss').length;
-      const active = tickets.filter(t => t.status === 'active').length;
-      const winRate = total > 0 ? Math.round((profit / total) * 100) : 0;
-
-      if (totalEl) totalEl.textContent = total;
-      if (profitEl) profitEl.textContent = profit;
-      if (lossEl) lossEl.textContent = loss;
-      if (activeEl) activeEl.textContent = active;
-      if (winrateEl) winrateEl.textContent = winRate + '%';
-      if (streakEl) streakEl.textContent = '0';
-      if (seccion) seccion.classList.remove('hidden');
-
-      renderBalanceChartLocal();
-    }
-
-    function renderBalanceChartLocal() {
-      const ctx = document.getElementById('balanceChart');
-      if (!ctx) return;
-      if (balanceChart) balanceChart.destroy();
-
-      const labels = [];
-      const data = [];
-      let balance = 0;
-      const resolved = [...tickets]
-        .filter(t => t.status !== 'active')
-        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-      resolved.forEach(t => {
-        const fecha = new Date(t.createdAt).toLocaleDateString();
-        balance += t.status === 'profit' ? 1 : -1;
-        labels.push(fecha);
-        data.push(balance);
-      });
-
-      balanceChart = new Chart(ctx.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Balance',
-            data,
-            borderColor: '#10B981',
-            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-            fill: true,
-            tension: 0.3,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } },
-        },
-      });
-    }
-
-    function renderBalanceChartFromBackend(stats) {
-      const ctx = document.getElementById('balanceChart');
-      if (!ctx) return;
-      if (balanceChart) balanceChart.destroy();
-
-      balanceChart = new Chart(ctx.getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels: ['Profit', 'Loss', 'Activos'],
-          datasets: [{
-            label: 'Tickets',
-            data: [stats.profit || 0, stats.loss || 0, stats.active || 0],
-            backgroundColor: ['#10B981', '#EF4444', '#F59E0B'],
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-        },
-      });
-    }
-
-    initSocket();
-    bootstrap();
-    renderStats();
-  </script>
-
-  <!-- Firebase Authentication -->
-  <script type="module">
-    // Initialize Firebase
-    const firebaseConfig = {
-      apiKey: "AIzaSyDVpPtJojNr3s-nXZJu3NH_YtGNkMa3ZCE",
-      authDomain: "stats-tracker-2026.firebaseapp.com",
-      projectId: "stats-tracker-2026",
-      storageBucket: "stats-tracker-2026.firebasestorage.app",
-      messagingSenderId: "658221342772",
-      appId: "1:658221342772:web:199d848c589da7de2a2a61",
-      measurementId: "G-HRSTW9NM4Q"
-    };
-
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-    import { getAuth, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-
-    // Handle sign-in form submission
-    const authForm = document.getElementById('auth-form');
-    const authSubmitBtn = document.getElementById('auth-submit-btn');
-    const authError = document.getElementById('auth-error');
-    const authModal = document.getElementById('auth-modal');
-    const authBtn = document.getElementById('auth-btn');
-
-    let isLoginMode = true;
-
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value.trim();
-
-      authError.classList.add('hidden');
-      authError.textContent = '';
-
-      try {
-        if (isLoginMode) {
-          // Sign in with email and password
-          await signInWithEmailAndPassword(auth, email, password);
-          // Sign-in successful - close modal and update UI
-          closeAuthModal();
-          authBtn.textContent = 'Cuenta';
-          authBtn.setAttribute('title', 'Cuenta conectada');
-        } else {
-          // Register mode - sign up with proper Spanish error messages
-          await createUserWithEmailAndPassword(auth, email, password);
-          closeAuthModal();
-          authBtn.textContent = 'Cuenta';
-          authBtn.setAttribute('title', 'Cuenta conectada');
-        }
-      } catch (error) {
-        const errorCode = error.code;
-        const errorMessage = error.message;
-
-        // Spanish error messages for auth errors
-        if (errorCode === 'auth/invalid-credential') {
-          authError.textContent = 'Usuario o contraseña incorrectos';
-        } else if (errorCode === 'auth/user-not-found') {
-          authError.textContent = 'No existe una cuenta con este usuario';
-        } else if (errorCode === 'auth/invalid-email') {
-          authError.textContent = 'Email inválido';
-        } else if (errorCode === 'auth/email-already-in-use') {
-          authError.textContent = 'El correo electrónico ya está en uso. ¿Probaste iniciar sesión?';
-        } else if (errorCode === 'auth/weak-password') {
-          authError.textContent = 'La contraseña es demasiado débil. Usa al menos 6 caracteres';
-        } else {
-          authError.textContent = `Error: ${errorMessage}`;
-        }
-        authError.classList.remove('hidden');
-      }
-    });
-
-    // Observe auth state changes
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        // User is signed in
-        const uid = user.uid;
-        console.log('Usuario autenticado:', uid);
-        // Hide auth modal and update button
-        closeAuthModal();
-        authBtn.textContent = 'Cuenta';
-        authBtn.setAttribute('title', 'Cuenta conectada');
-      } else {
-        // User is signed out - show "Conectar" button
-        authBtn.textContent = 'Conectar';
-        authBtn.setAttribute('title', 'Conectar cuenta');
-        // Ensure auth modal is hidden and form is reset
-        closeAuthModal();
-        console.log('Usuario desconectado');
-      }
-    });
-
-    function closeAuthModal() {
-      authModal.classList.add('hidden');
-      authForm.reset();
-      authError.classList.add('hidden');
-    }
-
-    // Sign out function - allows user to log out
-    window.signOutFirebase = async function() {
-      try {
-        await signOut(auth);
-        // Update UI after sign out
-        closeAuthModal();
-        authBtn.textContent = 'Conectar';
-        authBtn.setAttribute('title', 'Conectar cuenta');
-        console.log('Usuario desconectado');
-      } catch (error) {
-        console.error('Error al cerrar sesión:', error);
-      }
-    };
-
-    // Make functions available globally
-    window.closeAuthModal = closeAuthModal;
-    window.switchAuthMode = function() {
-      isLoginMode = !isLoginMode;
-      const modeText = isLoginMode ? 'Iniciar sesión' : 'Regístrate aquí';
-      const formTitle = isLoginMode ? 'Iniciar sesión' : 'Crear cuenta';
-      const emailField = document.getElementById('auth-email-field');
-      const submitText = isLoginMode ? 'Iniciar sesión' : 'Registrarse';
-
-      document.getElementById('auth-modal-title').textContent = formTitle;
-      document.getElementById('auth-toggle-text').innerHTML = `¿No tenés cuenta? <span onclick="switchAuthMode()" class="text-brand-emerald hover:text-emerald-400 transition ml-1">${modeText}</span>`;
-      document.getElementById('auth-submit-btn').textContent = submitText;
-
-      if (!isLoginMode) {
-        emailField.classList.remove('hidden');
-      } else {
-        emailField.classList.add('hidden');
-        document.getElementById('auth-email').value = '';
-      }
-    };
+    bindEvents();
+    syncLiveMatchesFromBackend();
+    setInterval(syncLiveMatchesFromBackend, 15000);
   </script>
 </body>
 </html>
-
