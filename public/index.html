@@ -246,11 +246,11 @@
     </section>
 
     <!-- ADVERTISEMENTS & TWO COLUMN LAYOUT: TICKET BUILDER & ACTIVE TRACKER TICKETS -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
 
-      <!-- LEFT COLUMN: MIRROR TICKET BUILDER (4 cols) -->
-      <section class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl">
+      <!-- LEFT COLUMN: MIRROR TICKET BUILDER -->
+      <section class="lg:col-span-6 bg-brand-card border border-brand-border rounded-2xl p-6 shadow-xl">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h1 class="text-base font-bold text-white">Armar Ticket Espejo</h1>
@@ -277,8 +277,8 @@
           </div>
 
           <!-- Step 3: Market & Target -->
-          <div class="grid grid-cols-4 gap-4">
-            <div class="col-span-2">
+          <div class="flex flex-wrap gap-4 items-end">
+            <div class="flex-1 min-w-[200px]">
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">3. Mercado Estadístico</label>
               <select id="select-market" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
                 <option value="shots_total">Remates</option>
@@ -289,13 +289,13 @@
                 <option value="passes">Pases totales</option>
               </select>
             </div>
-            <div class="min-w-[140px]">
+            <div class="min-w-[84px]">
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">Objetivo (+)</label>
-              <input id="input-target" type="number" min="1" max="150" value="5" required class="w-full min-w-[140px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-emerald focus:outline-none focus:border-brand-emerald transition" />
+              <input id="input-target" type="number" min="1" max="150" value="5" required class="w-full min-w-[84px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-emerald focus:outline-none focus:border-brand-emerald transition" />
             </div>
-            <div class="min-w-[140px]">
+            <div class="min-w-[84px]">
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">Cuota</label>
-              <input id="input-odds" type="number" min="1.01" step="0.01" value="1.90" required class="w-full min-w-[140px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-amber focus:outline-none focus:border-brand-emerald transition" />
+              <input id="input-odds" type="number" min="1.01" step="0.01" value="1.90" required class="w-full min-w-[84px] bg-brand-elevated border border-brand-border rounded-xl px-4 py-3 text-sm font-mono font-bold text-center text-brand-amber focus:outline-none focus:border-brand-emerald transition" />
             </div>
           </div>
 
