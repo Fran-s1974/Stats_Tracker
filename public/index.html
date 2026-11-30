@@ -710,20 +710,13 @@
     function renderMatchesStrip() {
       const strip = document.getElementById('matches-strip');
       const filtered = getFilteredMatches();
-
-      if (filtered.length === 0) {
-        strip.innerHTML = `\n        <div class="bg-brand-card border border-brand-border rounded-xl p-6 text-center">\n          <p class="text-sm text-slate-400">No hay partidos en vivo o próximos disponibles en el plan actual de Sportmonks en este momento.</p>\n        </div>\n      `;
-        return;
-      }
-
       strip.innerHTML = filtered.map(m => `
         <div onclick="quickSelectMatch('${m.id}')" class="cursor-pointer bg-brand-card hover:bg-brand-elevated border border-brand-border rounded-xl p-3.5 transition group">
           <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
             <span class="truncate">${m.league}</span>
-            <span class="font-mono font-bold flex items-center gap-1">
-              ${m.status === 'LIVE'
-                ? `<span class="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-live-dot"></span>${m.minute}'`
-                : `<span class="w-1.5 h-1.5 rounded-full bg-brand-amber"></span>${m.starting_at ? m.starting_at.slice(11, 16) : 'PRÓXIMO'}`}`
+            <span class="font-mono font-bold text-brand-emerald flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-live-dot"></span>
+              ${m.minute}'
             </span>
           </div>
           <div class="flex items-center justify-between text-sm font-bold text-white">
@@ -740,12 +733,9 @@
 
     function populateMatchSelect() {
       const selectMatch = document.getElementById('select-match');
-      selectMatch.innerHTML = matches.map(m => {
-        const label = m.status === 'LIVE'
-          ? `${m.home} vs ${m.away} · EN VIVO ${m.minute}'`
-          : `${m.home} vs ${m.away} · PRÓXIMO ${m.starting_at ? m.starting_at.slice(11, 16) : ''}`;
-        return `<option value="${m.id}">${label}</option>`;
-      }).join('');
+      selectMatch.innerHTML = matches.map(m => `
+        <option value="${m.id}">${m.home} vs ${m.away} (${m.minute}')</option>
+      `).join('');
       onMatchChange();
     }
 
@@ -1011,7 +1001,7 @@
                     }
                   </div>
                   <div class="text-xs text-slate-400 mt-0.5">
-                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> · ${match.home} vs ${match.away} ${match.status === 'LIVE' ? `· EN VIVO ${match.minute}'` : `· PRÓXIMO ${match.starting_at ? match.starting_at.slice(11, 16) : ''}`}
+                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> · ${match.home} vs ${match.away} (${match.minute}')
                   </div>
                 </div>
 
@@ -1272,20 +1262,30 @@
         }
 
         const mapped = mapSportmonksToInternal(result.data);
-        matches = mapped;
-        if (mapped.length > 0) {
-          useLiveApi = true;
-          console.log('[api] Partidos cargados desde backend:', mapped.length);
-        } else {
-          console.warn('[api] Caché vacío. No hay partidos en vivo o próximos disponibles.');
-          useLiveApi = false;
-        }
-        renderMatchesStrip();
-        populateMatchSelect();
+        await syncLiveMatchesFromBackend(mapped);
       } catch (err) {
         console.warn('[api] Excepción al inicializar API:', err.message);
         useLiveApi = false;
       }
+    }
+
+    /**
+     * Sincroniza partidos desde el backend y renderiza la UI.
+     * Se usa tanto en el init como en el polling cada 15s.
+     * @param {Array} mapped - Partidos ya mapeados desde el backend
+     */
+    async function syncLiveMatchesFromBackend(mapped) {
+      matches = mapped;
+      if (mapped.length > 0) {
+        useLiveApi = true;
+        console.log('[api] Partidos cargados desde backend:', mapped.length);
+      } else {
+        console.warn('[api] Caché vacío. No hay partidos en vivo o próximos disponibles.');
+        useLiveApi = false;
+      }
+      renderMatchesStrip();
+      populateMatchSelect();
+      renderTickets();
     }
 
     // ==========================================
@@ -1367,22 +1367,14 @@
         errorEl.classList.remove('hidden');
       }
     });
-    if (useLiveApi) {
-      setInterval(async () => {
+    // Polling cada 15s para consultar partidos en vivo y próximos (independientemente del estado inicial)
+    setInterval(async () => {
         try {
           const result = await window.skillApi.fetchLiveMatches();
           actualizarIndicadorAPI();
           if (result.ok && result.data && result.data.data) {
             const mapped = mapSportmonksToInternal(result.data);
-            matches = mapped;
-              if (mapped.length > 0) {
-                renderMatchesStrip();
-                populateMatchSelect();
-                renderTickets();
-              } else {
-                renderMatchesStrip();
-                populateMatchSelect();
-              }
+            await syncLiveMatchesFromBackend(mapped);
           }
         } catch (err) {
           console.warn('[api] Error en refresco periódico:', err.message);

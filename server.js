@@ -166,9 +166,11 @@ async function fetchSportmonksLivescores() {
 
   try {
     // 1) Partidos en vivo
+    // Ligas del plan Starter (trial): 648, 82, 564, 636, 8 — el filtro por league_id se aplica en Sportmonks
+    // vía parámetro 'filters' si el plan lo permite; por ahora se traen todos y el frontend filtra por nombre.
     const liveUrl = new URL('https://api.sportmonks.com/v3/football/livescores/inplay');
     liveUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
-    liveUrl.searchParams.set('include', 'participants;scores;periods;league;lineups.details');
+    liveUrl.searchParams.set('include', 'participants;scores;periods;league;lineups.details;state');
 
     const liveController = new AbortController();
     const liveTimeout = setTimeout(() => liveController.abort(), 10000);
@@ -183,6 +185,11 @@ async function fetchSportmonksLivescores() {
     if (liveRes.ok) {
       const liveJson = await liveRes.json();
       liveFixtures = liveJson.data || [];
+      if (liveFixtures.length === 0) {
+        console.log('[sportmonks] livescores/inplay devolvió 0 partidos en vivo. Revisá plan y type_ids.');
+      }
+    } else {
+      console.warn(`[sportmonks] livescores/inplay HTTP ${liveRes.status}. Posible token inválido o include no permitido.`);
     }
 
     // 2) Fixtures de hoy y mañana (próximos)
@@ -190,6 +197,9 @@ async function fetchSportmonksLivescores() {
     const manana = new Date();
     manana.setDate(hoy.getDate() + 1);
     const upcomingFixtures = await fetchSportmonksFixturesBetween(toISODate(hoy), toISODate(manana));
+    if (upcomingFixtures.length === 0) {
+      console.log('[sportmonks] fixtures/between devolvió 0 próximos para hoy/mañana.');
+    }
 
     // 3) Mapear y combinar: EN VIVO primero, luego PRÓXIMOS
     const liveMatches = liveFixtures.map(f => mapSportmonksFixtureToMatch(f, true));
@@ -200,6 +210,12 @@ async function fetchSportmonksLivescores() {
     const upcomingUnique = upcomingMatches.filter(m => !liveIds.has(m.id));
 
     const matches = [...liveMatches, ...upcomingUnique];
+
+    if (matches.length === 0) {
+      console.log('[sportmonks] Resultado combinado vacío: ni partidos en vivo ni próximos. El frontend mostrará el mensaje de "sin partidos disponibles".');
+    } else {
+      console.log(`[sportmonks] Partidos combinados: ${matches.length} (${liveMatches.length} en vivo, ${upcomingUnique.length} próximos).`);
+    }
 
     cache = { data: matches, timestamp: new Date(), stale: false };
 
@@ -220,6 +236,11 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/live-matches', async (_req, res) => {
+  const result = await fetchSportmonksLivescores();
+  res.json({ cached: result.cached, matches: result.matches || [], stale: result.stale || false, timestamp: new Date().toISOString() });
+});
+
+app.get('/api/matches', async (_req, res) => {
   const result = await fetchSportmonksLivescores();
   res.json({ cached: result.cached, matches: result.matches || [], stale: result.stale || false, timestamp: new Date().toISOString() });
 });
