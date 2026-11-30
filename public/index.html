@@ -1,11 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8970245442629758"
-       crossorigin="anonymous"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skill Score — Tracker Estadísticas en Vivo</title>
+  <title>Stats Tracker — Estadísticas en Vivo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,7 +171,7 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-extrabold tracking-tight text-lg text-white">SKILL<span class="text-brand-emerald">SCORE</span></span>
+            <span class="font-extrabold tracking-tight text-lg text-white">STATS<span class="text-brand-emerald">TRACKER</span></span>
             <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-brand-emerald border border-emerald-500/20">LIVE TRACKER</span>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">Espejo estadístico en tiempo real · Sin consumo de sesión</p>
@@ -205,7 +203,7 @@
   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 pt-6 space-y-6">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-6 space-y-6">
 
     <!-- LIVE MATCHES BAR -->
     <section>
@@ -243,16 +241,16 @@
     </section>
 
     <!-- ADVERTISEMENTS & TWO COLUMN LAYOUT: TICKET BUILDER & ACTIVE TRACKER TICKETS -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- LEFT ADVERTISEMENT -->
-      <div class="hidden lg:block lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
+      <div class="lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
         <div class="h-24 bg-gradient-to-b from-brand-emerald/10 to-transparent rounded-t-lg"></div>
         <p class="text-xs text-slate-400 text-center pt-2">Patronio</p>
       </div>
 
-      <!-- LEFT COLUMN: MIRROR TICKET BUILDER -->
-      <section class="lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl">
+      <!-- LEFT COLUMN: MIRROR TICKET BUILDER (4 cols) -->
+      <section class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h1 class="text-base font-bold text-white">Armar Ticket Espejo</h1>
@@ -285,8 +283,8 @@
               <select id="select-market" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
                 <option value="shots_total">Remates</option>
                 <option value="shots_on_target">Remates al arco</option>
-                <option value="fouls_drawn">Faltas ganadas</option>
-                <option value="fouls_committed">Faltas recibidas</option>
+                <option value="fouls_drawn">Cometera Faltas</option>
+                <option value="fouls_committed">Le Haran faltas</option>
                 <option value="saves">Atajadas</option>
                 <option value="passes">Pases totales</option>
               </select>
@@ -330,8 +328,8 @@
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: ACTIVE TRACKER TICKETS -->
-      <section class="lg:col-span-5 space-y-4">
+      <!-- RIGHT COLUMN: ACTIVE TRACKER TICKETS (6 cols) -->
+      <section class="lg:col-span-6 space-y-4">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <h2 class="text-base font-bold text-white">Tus Tickets en Seguimiento</h2>
@@ -346,7 +344,7 @@
       </section>
 
       <!-- RIGHT ADVERTISEMENT -->
-      <div class="hidden lg:block lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
+      <div class="lg:col-span-1 bg-brand-card/50 border border-brand-border/20 rounded-lg p-3">
         <div class="h-24 bg-gradient-to-b from-brand-rose/10 to-transparent rounded-t-lg"></div>
         <p class="text-xs text-slate-400 text-center pt-2">Patronio</p>
       </div>
@@ -770,7 +768,7 @@
 
       // Notificación nativa del navegador (Web Push / Notification API)
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('Skill Score - Alerta de Cash Out', {
+        new Notification('Stats Tracker - Alerta de Cash Out', {
           body: message,
           icon: 'https://cdn.jsdelivr.net/gh/tailwindlabs/tailwindcss@master/docs/_components/header/logo.svg',
           badge: 'https://cdn.jsdelivr.net/gh/tailwindlabs/tailwindcss@master/docs/_components/header/logo.svg',
@@ -780,7 +778,7 @@
         try {
           const perm = await Notification.requestPermission();
           if (perm === 'granted') {
-            new Notification('Skill Score - Alerta de Cash Out', {
+            new Notification('Stats Tracker - Alerta de Cash Out', {
               body: message,
               icon: 'https://cdn.jsdelivr.net/gh/tailwindlabs/tailwindcss@master/docs/_components/header/logo.svg',
             });
@@ -1957,7 +1955,7 @@
     window.closeAuthModal = closeAuthModal;
     window.switchAuthMode = function() {
       isLoginMode = !isLoginMode;
-      const modeText = isLoginMode ? 'Iniciar sesiÃn' : 'Regístrate aquí';
+      const modeText = isLoginMode ? 'Iniciar sesión' : 'Regístrate aquí';
       const formTitle = isLoginMode ? 'Iniciar sesión' : 'Crear cuenta';
       const emailField = document.getElementById('auth-email-field');
       const submitText = isLoginMode ? 'Iniciar sesión' : 'Registrarse';
