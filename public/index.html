@@ -1532,15 +1532,6 @@
       });
     }
 
-    const leagueSelect = document.getElementById('filter-league');
-    if (leagueSelect) {
-      leagueSelect.addEventListener('change', (e) => {
-        filterLeagueValue = e.target.value;
-        renderMatchesStrip();
-        updateLeagueBadge();
-      });
-    }
-
     const statusSelect = document.getElementById('filter-status');
     if (statusSelect) {
       statusSelect.addEventListener('change', (e) => {
