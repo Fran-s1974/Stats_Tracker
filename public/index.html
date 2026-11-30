@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skill Score â€” Tracker EstadÃ­stico en Vivo</title>
+  <title>Skill Score — Tracker EstadÉLultimos Vivo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -174,7 +174,7 @@
             <span class="font-extrabold tracking-tight text-lg text-white">SKILL<span class="text-brand-emerald">SCORE</span></span>
             <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-brand-emerald border border-emerald-500/20">LIVE TRACKER</span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Espejo estadÃ­stico en tiempo real Â· Sin consumo de sesiÃ³n</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Espejo estadístico en tiempo real · Sin consumo de sesión</p>
         </div>
       </div>
 
@@ -187,12 +187,12 @@
         </button>
 
         <button onclick="toggleTheme()" id="theme-toggle" class="ml-auto px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition" title="Cambiar tema">
-          <span id="theme-icon" class="w-4 h-4">ðŸŒ™</span>
+          <span id="theme-icon" class="w-4 h-4">🌙</span>
           <span id="theme-text" class="text-[10px]">Oscuro</span>
         </button>
 
         <button onclick="toggleAuthModal()" id="auth-btn" class="px-3 py-1.5 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-xs font-semibold text-white flex items-center gap-2 transition" title="Conectar cuenta">
-          <span id="auth-icon" class="w-4 h-4">ðŸ‘¤</span>
+          <span id="auth-icon" class="w-4 h-4">👤</span>
           <span id="auth-text" class="text-[10px]">Conectar</span>
         </button>
       </div>
@@ -212,7 +212,7 @@
           <span class="w-2 h-2 rounded-full bg-brand-emerald animate-live-dot"></span>
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Partidos Disponibles Hoy</h2>
         </div>
-        <span class="text-xs text-slate-500">Feed sincronizado Â· Delay ~15s</span>
+        <span class="text-xs text-slate-500">Feed sincronizado · Delay ~15s</span>
       </div>
 
       <!-- FILTRO DE LIGAS Y BÃšSQUEDA -->
@@ -254,15 +254,15 @@
         <div class="flex items-center justify-between mb-4">
           <div>
             <h1 class="text-base font-bold text-white">Armar Ticket Espejo</h1>
-            <p class="text-xs text-slate-400">ReplicÃ¡ tu jugada para seguirla sin entrar al casino</p>
+            <p class="text-xs text-slate-400">Replicá tu jugada para seguirla sin entrar al casino</p>
           </div>
-          <span class="px-2 py-1 rounded bg-brand-elevated text-[11px] font-mono text-slate-300 border border-brand-border">0% SesiÃ³n</span>
+          <span class="px-2 py-1 rounded bg-brand-elevated text-[11px] font-mono text-slate-300 border border-brand-border">0% Sesión</span>
         </div>
 
         <form id="builder-form" onsubmit="addSelectionToDraft(event)" class="space-y-4">
           <!-- Step 1: Match -->
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">1. SeleccionÃ¡ el Partido</label>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">1. Seleccioná el Partido</label>
             <select id="select-match" onchange="onMatchChange()" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
               <!-- Populated by JS -->
             </select>
@@ -279,7 +279,7 @@
           <!-- Step 3: Market & Target -->
           <div class="grid grid-cols-4 gap-3">
             <div class="col-span-2">
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">3. Mercado EstadÃ­stico</label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">3. Mercado Estadístico</label>
               <select id="select-market" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald transition">
                 <option value="shots_total">Remates</option>
                 <option value="shots_on_target">Remates al arco</option>
@@ -303,7 +303,7 @@
             <svg class="w-4 h-4 text-brand-emerald" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            <span>Agregar SelecciÃ³n al Espejo</span>
+            <span>Agregar Selección al Espejo</span>
           </button>
         </form>
 
@@ -357,7 +357,7 @@
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-brand-amber text-[11px] font-bold uppercase">Simulador en Vivo</span>
-        <span class="text-xs text-slate-400 hidden md:inline">ProbÃ¡ cÃ³mo reaccionan las barras y las alertas de Cash Out:</span>
+        <span class="text-xs text-slate-400 hidden md:inline">Probá cómo reaccionan las barras y las alertas de Cash Out:</span>
       </div>
 
       <div class="flex items-center gap-2 overflow-x-auto">
@@ -374,7 +374,7 @@
           +5 Minutos
         </button>
         <button onclick="toggleSubPlayer('suarez')" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-medium whitespace-nowrap transition">
-          Cambiar SuÃ¡rez
+          Cambiar Suárez
         </button>
       </div>
     </div>
@@ -384,7 +384,7 @@
   <div id="api-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-white">ConexiÃ³n Sportmonks API v3</h3>
+        <h3 class="text-lg font-bold text-white">Conexión Sportmonks API v3</h3>
         <button onclick="closeApiModal()" class="text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -393,13 +393,13 @@
       </div>
 
       <p class="text-xs text-slate-400 leading-relaxed mb-4">
-        IngresÃ¡ tu API Token de Sportmonks para preparar el entorno. En producciÃ³n, este token debe vivir en tu backend (Node.js/Python) para consultar <code class="text-emerald-400">livescores/inplay?include=lineups.details.type</code> cada 15 segundos y repartir los datos por cachÃ© a todos los usuarios.
+        Ingresá tu API Token de Sportmonks para preparar el entorno. En producciÃ³n, este token debe vivir en tu backend (Node.js/Python) para consultar <code class="text-emerald-400">livescores/inplay?include=lineups.details.type</code> cada 15 segundos y repartir los datos por cachÃ© a todos los usuarios.
       </p>
 
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Sportmonks API Token</label>
-          <input id="sportmonks-token-input" type="password" placeholder="PegÃ¡ tu token de Sportmonks acÃ¡..." class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
+          <input id="sportmonks-token-input" type="password" placeholder="Pegá tu token de Sportmonks acá..." class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-emerald" />
         </div>
 
         <div class="bg-brand-bg border border-brand-border rounded-xl p-3 text-[11px] font-mono text-slate-400 space-y-1">
@@ -412,7 +412,7 @@
 
         <div class="flex gap-2 pt-2">
           <button onclick="saveApiToken()" class="flex-1 py-2.5 rounded-xl bg-brand-emerald text-slate-950 font-bold text-sm hover:bg-emerald-400 transition">
-            Guardar ConfiguraciÃ³n
+            Guardar Configuración
           </button>
           <button onclick="closeApiModal()" class="px-4 py-2.5 rounded-xl bg-brand-elevated text-slate-300 text-sm font-medium hover:bg-slate-800 transition">
             Cerrar
@@ -426,7 +426,7 @@
   <div id="auth-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="auth-modal-title" class="text-lg font-bold text-white">Iniciar sesiÃ³n</h3>
+        <h3 id="auth-modal-title" class="text-lg font-bold text-white">Iniciar sesión</h3>
         <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -460,6 +460,7 @@
 
         <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-brand-emerald text-slate-950 font-bold text-sm hover:bg-emerald-400 transition">
           Iniciar sesiÃ³n
+        Iniciar sesión
         </button>
       </form>
     </div>
@@ -503,7 +504,7 @@
         <div id="stat-loss" class="text-2xl font-mono font-bold text-brand-danger">0</div>
       </div>
       <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
-        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">ðŸŸ¡ Activos</div>
+        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">🟡 Activos</div>
         <div id="stat-active" class="text-2xl font-mono font-bold text-brand-amber">0</div>
       </div>
       <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-center">
