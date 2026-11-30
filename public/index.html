@@ -712,7 +712,11 @@
       const filtered = getFilteredMatches();
 
       if (filtered.length === 0) {
-        strip.innerHTML = `\n        <div class="bg-brand-card border border-brand-border rounded-xl p-6 text-center">\n          <p class="text-sm text-slate-400">No hay partidos en vivo o próximos disponibles en el plan actual de Sportmonks en este momento.</p>\n        </div>\n      `;
+        strip.innerHTML = `
+        <div class="bg-brand-card border border-brand-border rounded-xl p-6 text-center">
+          <p class="text-sm text-slate-400">No hay partidos en vivo o próximos disponibles en el plan actual de Sportmonks en este momento.</p>
+        </div>
+      `;
         return;
       }
       strip.innerHTML = filtered.map(m => `
@@ -1010,7 +1014,7 @@
                     }
                   </div>
                   <div class="text-xs text-slate-400 mt-0.5">
-                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> · ${match.home} vs ${match.away} (${match.minute}')
+                    <span class="text-slate-200 font-medium">${sel.target}+ ${MARKET_LABELS[sel.market]}</span> · ${match.home} vs ${match.away} ${match.status === 'LIVE' ? `· EN VIVO ${match.minute}'` : `· PRÓXIMO ${match.starting_at ? match.starting_at.slice(11, 16) : ''}`}
                   </div>
                 </div>
 
