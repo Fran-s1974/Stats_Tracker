@@ -182,10 +182,10 @@
           </span>
         </div>
 
-        <!-- selecionar Jugador -->
+        <!-- Seleccionar Jugador -->
         <div class="space-y-1.5">
           <label for="select-player" class="block text-xs font-bold text-slate-200">
-            Seleccionar Jugador
+            Seleccionar jugador
           </label>
           <select
             id="select-player"
@@ -327,6 +327,7 @@
     const state = {
       matches: [],
       selectedMatchId: '',
+      selectedPlayerId: '',
       draftSelections: [],
       activeTickets: [],
       historyTickets: [],
@@ -379,7 +380,6 @@
       if (!match.starting_at) {
         return toLocalDateKey(new Date());
       }
-      // Soporta 'YYYY-MM-DD HH:mm:ss' o ISO 'YYYY-MM-DDTHH:mm:ssZ'
       const clean = String(match.starting_at).replace(' ', 'T');
       const parsed = new Date(clean.endsWith('Z') || clean.includes('+') ? clean : `${clean}Z`);
       if (!Number.isNaN(parsed.getTime())) {
@@ -406,7 +406,6 @@
         return toLocalDateKey(d);
       }
 
-      // Días de la semana objetivo: WEDNESDAY=3, THURSDAY=4, FRIDAY=5, SATURDAY=6
       const dayMap = {
         WEDNESDAY: 3,
         THURSDAY: 4,
@@ -416,7 +415,7 @@
       const targetDow = dayMap[dayRangeValue];
       if (typeof targetDow === 'number') {
         const currentDow = today.getDay();
-        let diff = (targetDow - currentDow + 7) % 7;
+        const diff = (targetDow - currentDow + 7) % 7;
         const targetDate = new Date(today);
         targetDate.setDate(today.getDate() + diff);
         return toLocalDateKey(targetDate);
@@ -495,7 +494,9 @@
             ? String(m.starting_at).slice(5, 16).replace('T', ' ')
             : 'PRÓXIMO';
           const selectedRing =
-            m.id === state.selectedMatchId ? 'ring-2 ring-emerald-500/80 border-emerald-500/60' : 'border-brand-border';
+            String(m.id) === String(state.selectedMatchId)
+              ? 'ring-2 ring-emerald-500/80 border-emerald-500/60'
+              : 'border-brand-border';
 
           return `
             <div onclick="quickSelectMatch('${m.id}')" class="cursor-pointer bg-brand-card hover:bg-brand-elevated border ${selectedRing} rounded-xl p-3.5 transition group">
@@ -509,110 +510,105 @@
                   }
                 </span>
               </div>
-             <div class="flex items-center justify-between text-xs font-bold text-white gap-2">
-  <div class="flex items-center gap-2 min-w-0">
-    ${
-      m.homeLogo
-        ? `<img src="${m.homeLogo}" alt="${m.home}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
-        : ''
-    }
-    <span class="truncate">${m.home}</span>
-  </div>
-  <span class="font-mono text-brand-emerald shrink-0">${m.scoreHome ?? 0}</span>
-</div>
-<div class="flex items-center justify-between text-xs font-bold text-white mt-1.5 gap-2">
-  <div class="flex items-center gap-2 min-w-0">
-    ${
-      m.awayLogo
-        ? `<img src="${m.awayLogo}" alt="${m.away}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
-        : ''
-    }
-    <span class="truncate">${m.away}</span>
-  </div>
-  <span class="font-mono text-brand-emerald shrink-0">${m.scoreAway ?? 0}</span>
-</div>
+              <div class="flex items-center justify-between text-xs font-bold text-white gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${
+                    m.homeLogo
+                      ? `<img src="${m.homeLogo}" alt="${m.home}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
+                      : ''
+                  }
+                  <span class="truncate">${m.home}</span>
+                </div>
+                <span class="font-mono text-brand-emerald shrink-0">${m.scoreHome ?? 0}</span>
+              </div>
+              <div class="flex items-center justify-between text-xs font-bold text-white mt-1.5 gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${
+                    m.awayLogo
+                      ? `<img src="${m.awayLogo}" alt="${m.away}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
+                      : ''
+                  }
+                  <span class="truncate">${m.away}</span>
+                </div>
+                <span class="font-mono text-brand-emerald shrink-0">${m.scoreAway ?? 0}</span>
+              </div>
             </div>
           `;
         })
         .join('');
     }
 
-function populateMatchSelect() {
-  const filtered = getFilteredMatches();
-  if (filtered.length === 0) {
-    state.selectedMatchId = '';
-    populatePlayerSelect(null);
-    return;
-  }
-  if (!filtered.some((m) => m.id === state.selectedMatchId)) {
-    state.selectedMatchId = filtered[0].id;
-  }
-  onMatchChange();
-}
+    function populatePlayerSelect(match) {
+      const selectPlayer = document.getElementById('select-player');
+      if (!selectPlayer) return;
 
-function onMatchChange() {
-  const match = state.matches.find((m) => m.id === state.selectedMatchId) || null;
-  populatePlayerSelect(match);
-  renderMatchesStrip();
-}
+      const prevPlayerId = state.selectedPlayerId || '';
+      const players = Array.isArray(match?.players) ? match.players : [];
 
-   function populatePlayerSelect(match) {
-  const selectPlayer = document.getElementById('select-player');
-  if (!selectPlayer) return;
-
-  const prevPlayerId = state.selectedPlayerId || selectPlayer.value;
-  const players = Array.isArray(match?.players) ? match.players : [];
-
-  if (players.length === 0) {
-    selectPlayer.innerHTML = `<option value="">-- Alineaciones disponibles cerca del inicio o en vivo --</option>`;
-    state.selectedPlayerId = '';
-    return;
-  }
-
-  selectPlayer.innerHTML =
-    `<option value="">-- Seleccioná un jugador (${players.length}) --</option>` +
-    players
-      .map(
-        (p) =>
-          `<option value="${p.id}">${p.name} (${p.team || 'Equipo'}${p.pos ? ` · ${p.pos}` : ''})</option>`
-      )
-      .join('');
-
-  if (prevPlayerId && players.some((p) => String(p.id) === String(prevPlayerId))) {
-    selectPlayer.value = prevPlayerId;
-    state.selectedPlayerId = prevPlayerId;
-  } else {
-    selectPlayer.value = '';
-    state.selectedPlayerId = '';
-  }
-
-}
-    function onMatchChange() {
-      const selectMatch = document.getElementById('select-match');
-      const metaEl = document.getElementById('selected-match-meta');
-      state.selectedMatchId = selectMatch ? selectMatch.value : '';
-
-      const match = state.matches.find((m) => m.id === state.selectedMatchId) || null;
-      if (metaEl) {
-        if (match) {
-          const estadoTxt = match.status === 'LIVE' ? `En vivo (${match.minute || 0}')` : `Programado (${match.starting_at || 'Hora por confirmar'})`;
-          metaEl.textContent = `${normalizeLeagueName(match.league)} · ${estadoTxt} · Marcador: ${match.scoreHome ?? 0} - ${match.scoreAway ?? 0}`;
-        } else {
-          metaEl.textContent = '';
-        }
+      if (!match) {
+        selectPlayer.innerHTML = `<option value="">-- Seleccioná un partido arriba --</option>`;
+        state.selectedPlayerId = '';
+        return;
       }
 
-      populatePlayerSelect(match);
+      if (players.length === 0) {
+        selectPlayer.innerHTML = `<option value="">-- Alineaciones disponibles cerca del inicio o en vivo --</option>`;
+        state.selectedPlayerId = '';
+        return;
+      }
+
+      selectPlayer.innerHTML =
+        `<option value="">-- Seleccioná un jugador (${players.length}) --</option>` +
+        players
+          .map(
+            (p) =>
+              `<option value="${p.id}">${p.name} (${p.team || 'Equipo'}${p.pos ? ` · ${p.pos}` : ''})</option>`
+          )
+          .join('');
+
+      if (prevPlayerId && players.some((p) => String(p.id) === String(prevPlayerId))) {
+        selectPlayer.value = prevPlayerId;
+        state.selectedPlayerId = prevPlayerId;
+      } else {
+        selectPlayer.value = '';
+        state.selectedPlayerId = '';
+      }
+    }
+
+    function populateMatchSelect() {
+      const filtered = getFilteredMatches();
+
+      if (filtered.length === 0) {
+        state.selectedMatchId = '';
+        populatePlayerSelect(null);
+        renderMatchesStrip();
+        return;
+      }
+
+      const stillExists = filtered.some((m) => String(m.id) === String(state.selectedMatchId));
+      if (!stillExists) {
+        state.selectedMatchId = filtered[0].id;
+        state.selectedPlayerId = '';
+      }
+
+      const currentMatch =
+        state.matches.find((m) => String(m.id) === String(state.selectedMatchId)) || filtered[0];
+      populatePlayerSelect(currentMatch);
       renderMatchesStrip();
     }
 
-   function quickSelectMatch(matchId) {
-  if (state.selectedMatchId !== matchId) {
-    state.selectedPlayerId = '';
-  }
-  state.selectedMatchId = matchId;
-  onMatchChange();
-}
+    function quickSelectMatch(matchId) {
+      const targetMatch = state.matches.find((m) => String(m.id) === String(matchId));
+      if (!targetMatch) return;
+
+      if (String(state.selectedMatchId) !== String(targetMatch.id)) {
+        state.selectedPlayerId = '';
+      }
+
+      state.selectedMatchId = targetMatch.id;
+      populatePlayerSelect(targetMatch);
+      renderMatchesStrip();
+    }
 
     function renderDraftBox() {
       const box = document.getElementById('draft-selections-box');
@@ -651,7 +647,7 @@ function onMatchChange() {
     }
 
     function addSelectionToDraft() {
-      const match = state.matches.find((m) => m.id === state.selectedMatchId);
+      const match = state.matches.find((m) => String(m.id) === String(state.selectedMatchId));
       const selectPlayer = document.getElementById('select-player');
       const selectMarket = document.getElementById('select-market');
       const inputTarget = document.getElementById('input-target');
@@ -710,7 +706,7 @@ function onMatchChange() {
         .map((ticket) => {
           const itemsHtml = ticket.selections
             .map((sel) => {
-              const liveMatch = state.matches.find((m) => m.id === sel.matchId);
+              const liveMatch = state.matches.find((m) => String(m.id) === String(sel.matchId));
               const playerObj = liveMatch?.players?.find((p) => String(p.id) === String(sel.playerId));
               const currentVal = playerObj?.stats?.[sel.market] ?? 0;
               const pct = Math.min(100, Math.round((currentVal / sel.target) * 100));
@@ -850,6 +846,10 @@ function onMatchChange() {
         populateMatchSelect();
       });
 
+      document.getElementById('select-player')?.addEventListener('change', (e) => {
+        state.selectedPlayerId = e.target.value;
+      });
+
       document.getElementById('filter-day-range')?.addEventListener('change', (e) => {
         state.filters.dayRange = e.target.value;
         renderMatchesStrip();
@@ -876,7 +876,6 @@ function onMatchChange() {
         populateMatchSelect();
       });
 
-      document.getElementById('select-match')?.addEventListener('change', onMatchChange);
       document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
       document.getElementById('btn-save-ticket')?.addEventListener('click', saveDraftAsTicket);
 
