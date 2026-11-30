@@ -570,26 +570,37 @@
       onMatchChange();
     }
 
-    function populatePlayerSelect(match) {
-      const selectPlayer = document.getElementById('select-player');
-      if (!selectPlayer) return;
+   function populatePlayerSelect(match) {
+  const selectPlayer = document.getElementById('select-player');
+  if (!selectPlayer) return;
 
-      const players = Array.isArray(match?.players) ? match.players : [];
-      if (players.length === 0) {
-        selectPlayer.innerHTML = `<option value="">-- Alineaciones disponibles cerca del inicio o en vivo --</option>`;
-        return;
-      }
+  const prevPlayerId = state.selectedPlayerId || selectPlayer.value;
+  const players = Array.isArray(match?.players) ? match.players : [];
 
-      selectPlayer.innerHTML =
-        `<option value="">-- Seleccioná un jugador (${players.length}) --</option>` +
-        players
-          .map(
-            (p) =>
-              `<option value="${p.id}">${p.name} (${p.team || 'Equipo'}${p.pos ? ` · ${p.pos}` : ''})</option>`
-          )
-          .join('');
-    }
+  if (players.length === 0) {
+    selectPlayer.innerHTML = `<option value="">-- Alineaciones disponibles cerca del inicio o en vivo --</option>`;
+    state.selectedPlayerId = '';
+    return;
+  }
 
+  selectPlayer.innerHTML =
+    `<option value="">-- Seleccioná un jugador (${players.length}) --</option>` +
+    players
+      .map(
+        (p) =>
+          `<option value="${p.id}">${p.name} (${p.team || 'Equipo'}${p.pos ? ` · ${p.pos}` : ''})</option>`
+      )
+      .join('');
+
+  if (prevPlayerId && players.some((p) => String(p.id) === String(prevPlayerId))) {
+    selectPlayer.value = prevPlayerId;
+    state.selectedPlayerId = prevPlayerId;
+  } else {
+    selectPlayer.value = '';
+    state.selectedPlayerId = '';
+  }
+  
+}
     function onMatchChange() {
       const selectMatch = document.getElementById('select-match');
       const metaEl = document.getElementById('selected-match-meta');
