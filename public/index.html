@@ -89,6 +89,9 @@
             <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">PRONTO</span>
           </button>
         </div>
+      </nav>
+    </div>
+
     <div class="text-[11px] text-slate-500 border-t border-brand-border pt-3">
       STATS TRACKER · v1.0
     </div>
@@ -123,7 +126,14 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+     <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btn-leaderboard"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
+        >
+          Leaderboard
+        </button>
         <button
           id="btn-test-alert"
           type="button"
@@ -1818,13 +1828,6 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
       document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
       document.getElementById('btn-save-ticket')?.addEventListener('click', saveDraftAsTicket);
 
-      <button
-          id="btn-leaderboard"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
-        >
-          Leaderboard
-        </button>
 
       document.getElementById('btn-test-alert')?.addEventListener('click', () => {
         showToast('Alerta de prueba', 'Las notificaciones visuales de seguimiento están funcionando.', 'emerald');
