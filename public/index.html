@@ -1335,7 +1335,7 @@
       awardLeaderboardPointsForTicket(closed, outcome);
     }
 
-    function getCurrentMonthKey() {
+function getCurrentMonthKey() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     }
@@ -1386,6 +1386,139 @@
       } catch (_err) {
         // Ignorar errores de storage
       }
+    }
+
+    function clearUserSessionDataFromUI() {
+      state.draftSelections = [];
+      state.activeTickets = [];
+      state.historyTickets = [];
+      state.confirmDeleteTicketId = '';
+      state.confirmClearAll = false;
+      state.leaderboard = {
+        userName: 'Vos',
+        userPoints: 0,
+        wins: 0,
+        losses: 0,
+        monthKey: getCurrentMonthKey(),
+      };
+      renderDraftBox();
+      renderActiveTickets();
+      renderHistoryTickets();
+      renderLeaderboardModal();
+    }
+
+    function applyUserCloudData(data = {}) {
+      const currentMonth = getCurrentMonthKey();
+      const lb = data.leaderboard || {};
+      const sameMonth = lb.monthKey === currentMonth;
+      const fallbackName =
+        state.user?.displayName ||
+        (state.user?.email ? state.user.email.split('@')[0] : 'Vos');
+
+      state.draftSelections = [];
+      state.activeTickets = Array.isArray(data.activeTickets) ? data.activeTickets : [];
+      state.historyTickets = Array.isArray(data.historyTickets) ? data.historyTickets : [];
+      state.leaderboard = {
+        userName: lb.userName || fallbackName,
+        userPoints: sameMonth ? Number(lb.userPoints || 0) : 0,
+        wins: sameMonth ? Number(lb.wins || 0) : 0,
+        losses: sameMonth ? Number(lb.losses || 0) : 0,
+        monthKey: currentMonth,
+      };
+
+      renderDraftBox();
+      renderActiveTickets();
+      renderHistoryTickets();
+      renderLeaderboardModal();
+    }
+
+    async function persistCurrentUserData() {
+      saveLeaderboardState();
+      if (!state.user || typeof window.saveUserDataToFirestore !== 'function') return;
+      try {
+        await window.saveUserDataToFirestore(state.user.uid, {
+          activeTickets: state.activeTickets,
+          historyTickets: state.historyTickets,
+          leaderboard: state.leaderboard,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (_err) {
+        showToast('Aviso de guardado', 'No se pudo sincronizar con la nube en este momento.', 'amber');
+      }
+    }
+
+    function saveDraftAsTicket() {
+      if (state.draftSelections.length === 0) return;
+      const totalOdds = state.draftSelections.reduce((acc, s) => acc * s.odds, 1);
+      state.activeTickets.unshift({
+        id: `t-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        totalOdds,
+        selections: [...state.draftSelections],
+      });
+      state.draftSelections = [];
+      renderDraftBox();
+      renderActiveTickets();
+      persistCurrentUserData();
+      showToast('Ticket en seguimiento', 'Ya podés ver el ticket activo en el panel derecho.', 'emerald');
+    }
+
+    function closeTicket(ticketId, outcome) {
+      const idx = state.activeTickets.findIndex((t) => t.id === ticketId);
+      if (idx === -1) return;
+      const [closed] = state.activeTickets.splice(idx, 1);
+      state.historyTickets.unshift({
+        ...closed,
+        outcome,
+        closedAt: new Date().toISOString(),
+      });
+      renderActiveTickets();
+      renderHistoryTickets();
+      awardLeaderboardPointsForTicket(closed, outcome);
+      persistCurrentUserData();
+    }
+
+    function handleClearAllHistoryClick() {
+      if (state.historyTickets.length === 0) return;
+
+      if (!state.confirmClearAll) {
+        state.confirmClearAll = true;
+        updateClearAllButtonUI();
+        clearTimeout(state.confirmClearAllTimeout);
+        state.confirmClearAllTimeout = setTimeout(() => {
+          state.confirmClearAll = false;
+          updateClearAllButtonUI();
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(state.confirmClearAllTimeout);
+      state.confirmClearAll = false;
+      state.confirmDeleteTicketId = '';
+      state.historyTickets = [];
+      renderHistoryTickets();
+      persistCurrentUserData();
+      showToast('Historial vaciado', 'Se eliminaron todos los tickets cerrados.', 'rose');
+    }
+
+    function handleDeleteHistoryTicketClick(ticketId) {
+      if (String(state.confirmDeleteTicketId) !== String(ticketId)) {
+        state.confirmDeleteTicketId = String(ticketId);
+        renderHistoryTickets();
+        clearTimeout(state.confirmDeleteTimeout);
+        state.confirmDeleteTimeout = setTimeout(() => {
+          state.confirmDeleteTicketId = '';
+          renderHistoryTickets();
+        }, 3500);
+        return;
+      }
+
+      clearTimeout(state.confirmDeleteTimeout);
+      state.confirmDeleteTicketId = '';
+      state.historyTickets = state.historyTickets.filter((t) => String(t.id) !== String(ticketId));
+      renderHistoryTickets();
+      persistCurrentUserData();
+      showToast('Ticket eliminado', 'El ticket fue borrado del historial.', 'rose');
     }
 
     function awardLeaderboardPointsForTicket(ticket, outcome) {
@@ -1616,12 +1749,13 @@
         if (e.target.id === 'leaderboard-modal') closeLeaderboardModal();
       });
 
-      document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
+   document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
         state.leaderboard.userPoints = 0;
         state.leaderboard.wins = 0;
         state.leaderboard.losses = 0;
         saveLeaderboardState();
         renderLeaderboardModal();
+        persistCurrentUserData();
         showToast('Puntos reiniciados', 'Tus puntos del mes volvieron a 0.', 'amber');
       });
 
@@ -1722,7 +1856,7 @@
     setInterval(syncLiveMatchesFromBackend, 15000);
   </script>
 
-  <script type="module">
+<script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAnalytics } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js';
     import {
@@ -1735,6 +1869,12 @@
       signOut,
       updateProfile,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     const firebaseConfig = {
       apiKey: 'AIzaSyDVpPtJojNr3s-mXZJu3NH_YtGNkMa3ZCE',
@@ -1754,10 +1894,52 @@
     }
 
     const auth = getAuth(app);
+    const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
 
-    onAuthStateChanged(auth, (user) => {
+    window.saveUserDataToFirestore = async (uid, payload) => {
+      if (!uid) return;
+      await setDoc(doc(db, 'users', uid), payload, { merge: true });
+    };
+
+    async function loadUserDataFromFirestore(user) {
+      if (!user) return;
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists()) {
+          applyUserCloudData(snap.data());
+        } else {
+          const defaultName = user.displayName || (user.email ? user.email.split('@')[0] : 'Vos');
+          const initialData = {
+            activeTickets: [],
+            historyTickets: [],
+            leaderboard: {
+              userName: defaultName,
+              userPoints: 0,
+              wins: 0,
+              losses: 0,
+              monthKey: getCurrentMonthKey(),
+            },
+          };
+          applyUserCloudData(initialData);
+          await window.saveUserDataToFirestore(user.uid, {
+            email: user.email || '',
+            ...initialData,
+            createdAt: new Date().toISOString(),
+          });
+        }
+      } catch (_err) {
+        showToast('Error al cargar cuenta', 'No se pudieron recuperar tus tickets guardados.', 'amber');
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
       updateAuthUI(user);
+      if (user) {
+        await loadUserDataFromFirestore(user);
+      } else {
+        clearUserSessionDataFromUI();
+      }
     });
 
     const authForm = document.getElementById('auth-email-form');
@@ -1827,8 +2009,11 @@
 
     document.getElementById('btn-auth-logout')?.addEventListener('click', async () => {
       try {
+        if (state.user) {
+          await persistCurrentUserData();
+        }
         await signOut(auth);
-        showToast('Sesión cerrada', 'Cerraste sesión correctamente.', 'amber');
+        showToast('Sesión cerrada', 'Tus tickets quedaron guardados en tu cuenta.', 'amber');
         closeAuthModal();
       } catch (_err) {
         showToast('Error', 'No se pudo cerrar la sesión.', 'rose');
