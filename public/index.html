@@ -1913,9 +1913,21 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
         e.target.textContent = html.classList.contains('dark') ? 'Oscuro' : 'Claro';
       });
 
-      document.getElementById('btn-connect')?.addEventListener('click', () => {
-        syncLiveMatchesFromBackend();
-        showToast('Sincronizando', 'Consultando partidos actualizados desde el servidor...', 'emerald');
+document.getElementById('btn-connect')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btn-connect');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Conectando...';
+        }
+        try {
+          await syncLiveMatchesFromBackend();
+          showToast('Sincronizado', 'Partidos actualizados desde el servidor.', 'emerald');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Conectar';
+          }
+        }
       });
 
       document.querySelectorAll('.history-filter-btn').forEach((btn) => {
