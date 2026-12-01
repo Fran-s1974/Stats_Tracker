@@ -92,61 +92,51 @@
       </nav>
     </div>
 
+
+    <div class="pt-3 border-t border-brand-border space-y-2">
+        <p class="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          Preferencias
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="btn-theme-toggle"
+            type="button"
+            class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-200 transition cursor-pointer"
+          >
+            Oscuro
+          </button>
+          <button
+            id="btn-activate-alert"
+            type="button"
+            class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-brand-elevated hover:bg-emerald-500/15 border border-brand-border hover:border-emerald-500/40 text-emerald-300 transition cursor-pointer"
+          >
+            Activar alerta
+          </button>
+        </div>
+        <p id="tab-alert-status" class="text-[11px] text-slate-400 px-1">
+          Alerta en otra pestaña: desactivada
+        </p>
+      </div>
+    </div>
+
+    <div class="text-[11px] text-slate-500 border-t border-brand-border pt-3">
+      STATS TRACKER · v1.0
+    </div>
+  </aside>
+
     <div class="text-[11px] text-slate-500 border-t border-brand-border pt-3">
       STATS TRACKER · v1.0
     </div>
   </aside>
 
   <!-- Barra superior -->
-  <header class="border-b border-brand-border bg-brand-card/90 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <button
-          id="btn-open-sidebar"
-          type="button"
-          class="w-9 h-9 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border flex items-center justify-center text-slate-200 transition cursor-pointer shrink-0"
-          aria-label="Abrir menú"
-          title="Menú"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-brand-emerald font-black text-sm shrink-0">
-          ST
-        </div>
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">STATS<span class="text-brand-emerald">TRACKER</span></span>
-          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-            Live Tracker
-          </span>
-          <span class="hidden md:inline text-xs text-slate-400">
-            Espejo estadístico en tiempo real · Sin consumo de sesión
-          </span>
-        </div>
-      </div>
-
-     <div class="flex items-center gap-2 shrink-0">
+<div class="flex items-center gap-2 shrink-0">
         <button
           id="btn-leaderboard"
           type="button"
           class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
         >
           Leaderboard
-        </button>
-        <button
-          id="btn-test-alert"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-200 transition cursor-pointer"
-        >
-          Probar Alerta
-        </button>
-        <button
-          id="btn-theme-toggle"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-200 transition cursor-pointer"
-        >
-          Oscuro
         </button>
         <button
           id="btn-connect"
@@ -156,8 +146,6 @@
           Conectar
         </button>
       </div>
-    </div>
-  </header>
 
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
     <div id="module-tracker" class="space-y-6">
@@ -622,6 +610,7 @@
       confirmDeleteTimeout: null,
       confirmClearAll: false,
       confirmClearAllTimeout: null,
+      tabAlertEnabled: false,
       filters: {
         league: 'ALL',
         status: 'ALL',
@@ -730,6 +719,70 @@
       const fallback = new Date(today);
       fallback.setDate(today.getDate() + 6);
       return toLocalDateKey(fallback);
+    }
+
+
+    function playAlertSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.22);
+      } catch (_err) {
+        // Ignorar si el navegador bloquea el audio
+      }
+    }
+
+    function triggerBackgroundTabAlert(title, body) {
+      if (!state.tabAlertEnabled) return;
+      if (document.hidden) {
+        playAlertSound();
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body });
+        }
+      }
+    }
+
+    async function handleActivateTabAlertClick() {
+      let permissionGranted = false;
+      if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+          permissionGranted = true;
+        } else if (Notification.permission !== 'denied') {
+          const perm = await Notification.requestPermission();
+          permissionGranted = perm === 'granted';
+        }
+      }
+
+      state.tabAlertEnabled = true;
+      playAlertSound();
+
+      const btn = document.getElementById('btn-activate-alert');
+      const statusEl = document.getElementById('tab-alert-status');
+      if (btn) {
+        btn.textContent = 'Alerta activa';
+        btn.className =
+          'px-2.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 transition cursor-pointer';
+      }
+      if (statusEl) {
+        statusEl.textContent = permissionGranted
+          ? 'Alerta en otra pestaña: activa (sonido + aviso)'
+          : 'Alerta en otra pestaña: activa (sonido al cambiar de pestaña)';
+      }
+
+      showToast(
+        'Alerta activada',
+        'Sonará y te avisará cuando estés en otra pestaña.',
+        'emerald'
+      );
     }
 
     function getFilteredMatches() {
@@ -1829,9 +1882,7 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
       document.getElementById('btn-save-ticket')?.addEventListener('click', saveDraftAsTicket);
 
 
-      document.getElementById('btn-test-alert')?.addEventListener('click', () => {
-        showToast('Alerta de prueba', 'Las notificaciones visuales de seguimiento están funcionando.', 'emerald');
-      });
+ document.getElementById('btn-activate-alert')?.addEventListener('click', handleActivateTabAlertClick);
 
       document.getElementById('btn-theme-toggle')?.addEventListener('click', (e) => {
         const html = document.documentElement;
@@ -1850,6 +1901,11 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
           renderHistoryTickets();
         });
       });
+
+
+
+
+
     }
 
     loadLeaderboardState();
