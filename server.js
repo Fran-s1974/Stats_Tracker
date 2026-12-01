@@ -69,6 +69,16 @@ function extractTeamName(participants, location, fallbackIndex) {
   );
 }
 
+function extractTeamLogo(participants, location, fallbackIndex) {
+  const list = Array.isArray(participants) ? participants : [];
+  const match =
+    list.find((p) => p?.meta?.location === location) ||
+    list[fallbackIndex] ||
+    {};
+
+  return match.image_path || match.participant?.image_path || null;
+}
+
 function extractScore(scores, location, fallbackScore = 0) {
   const list = Array.isArray(scores) ? scores : [];
   const current = list.find(
@@ -180,7 +190,7 @@ function transformSportmonksPayload(fixture, isLive) {
       ? extractScore(fixture.scores, 'away', fixture.away_score ?? 0)
       : 0;
 
-return {
+  return {
     id: `m${fixture.id}`,
     league: leagueName,
     league_id: leagueId,
@@ -195,16 +205,6 @@ return {
     status,
     players: extractPlayers(fixture, participants),
   };
-}
-
-function extractTeamLogo(participants, location, fallbackIndex) {
-  const list = Array.isArray(participants) ? participants : [];
-  const match =
-    list.find((p) => p?.meta?.location === location) ||
-    list[fallbackIndex] ||
-    {};
-
-  return match.image_path || match.participant?.image_path || null;
 }
 
 async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
@@ -417,7 +417,7 @@ app.get('/api/player-stats', async (req, res) => {
     const line = Math.max(0.5, Number(req.query.line || 2.5));
     const limit = Math.min(15, Math.max(1, Number(req.query.limit || 10)));
 
-    const payload = await getCachedOrFetchMatches();
+    const payload = await fetchSportmonksLivescores(false);
     const matches = Array.isArray(payload.matches) ? payload.matches : [];
     const match = matches.find((m) => String(m.id) === matchId) || matches[0] || null;
     const player =
@@ -428,7 +428,18 @@ app.get('/api/player-stats', async (req, res) => {
     if (!match || !player) {
       return res.json({
         player: null,
-        match: null,
+        match: match
+          ? {
+              id: match.id,
+              league: match.league,
+              home: match.home,
+              away: match.away,
+              homeLogo: match.homeLogo || null,
+              awayLogo: match.awayLogo || null,
+              starting_at: match.starting_at,
+              status: match.status,
+            }
+          : null,
         market,
         line,
         limit,
@@ -458,7 +469,10 @@ app.get('/api/player-stats', async (req, res) => {
       tackles: 2.1,
       saves: 3.2,
     };
-    const baseMean = currentLiveVal > 0 ? Math.max(currentLiveVal, baseByMarket[market] || 2) : (baseByMarket[market] || 2);
+    const baseMean =
+      currentLiveVal > 0
+        ? Math.max(currentLiveVal, baseByMarket[market] || 2)
+        : baseByMarket[market] || 2;
 
     const rivals = [
       'River Plate', 'Racing Club', 'Independiente', 'San Lorenzo',
@@ -523,10 +537,9 @@ app.get('/api/player-stats', async (req, res) => {
   }
 });
 
-
 app.listen(PORT, () => {
   console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
