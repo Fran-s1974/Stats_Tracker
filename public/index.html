@@ -356,9 +356,9 @@
                 <span class="text-emerald-400 font-bold">✓</span>
                 <span>Seguimiento en vivo (Ticket Espejo) con cupo base de tickets activos</span>
               </li>
-              <li class="flex items-start gap-2">
-                <span class="text-emerald-400 font-bold">✓</span>
-                <span>Hasta 2 alertas configurables activas (+1 por acción o campanita de minuto)</span>
+              <li class="flex items-start gap-2 text-slate-500">
+                <span class="font-bold">✕</span>
+                <span>Alertas por +1 acción y campanita de minutos (exclusivo Pro)</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="text-emerald-400 font-bold">✓</span>
@@ -598,18 +598,20 @@
             />
           </div>
 
-          <!-- Alerta configurable por +1 acción -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none">
+          <!-- Alerta configurable por +1 acción (Exclusivo PRO) -->
+          <div id="alert-every-action-wrapper" class="flex flex-wrap items-center justify-between gap-2 pt-1 transition">
+            <label id="label-alert-every-action" class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 cursor-not-allowed select-none">
               <input
                 id="checkbox-alert-every-action"
                 type="checkbox"
-                class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
+                disabled
+                class="w-4 h-4 rounded accent-emerald-500 cursor-not-allowed opacity-50"
               />
               <span>Avisar cada vez que sume +1 en este mercado</span>
+              <span id="badge-alert-pro" class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">PRO</span>
             </label>
-            <span id="alert-plan-hint" class="text-[11px] text-slate-400">
-              Free: hasta 2 alertas · Pro: ilimitadas
+            <span id="alert-plan-hint" class="text-[11px] text-slate-500">
+              Exclusivo Plan Pro ($1.99)
             </span>
           </div>
 
@@ -1393,20 +1395,17 @@
       const odds = Math.max(1.01, Number(inputOdds?.value || 1.5));
 
       const alertCheckbox = document.getElementById('checkbox-alert-every-action');
-      const alertEveryAction = Boolean(alertCheckbox?.checked);
-      const planCfg = getCurrentPlanConfig();
+      const isProPlan = getCurrentPlanConfig().id === 'pro';
+      const alertEveryAction = isProPlan && Boolean(alertCheckbox?.checked);
 
-      if (alertEveryAction) {
-        const draftAlerts = state.draftSelections.filter((s) => Boolean(s.alertEveryAction)).length;
-        const activeAlerts = countActiveTicketAlerts();
-        if (activeAlerts + draftAlerts >= planCfg.maxAlerts) {
-          showToast(
-            'Límite de alertas del Plan Free',
-            'Ya alcanzaste el límite de alertas en Free. Pasate a Pro ($1.99) para alertas ilimitadas.',
-            'amber'
-          );
-          return;
-        }
+      if (!isProPlan && alertCheckbox?.checked) {
+        alertCheckbox.checked = false;
+        showToast(
+          'Función exclusiva Plan Pro',
+          'Activá el Plan Pro ($1.99) para recibir alertas cada vez que sume +1.',
+          'amber'
+        );
+        return;
       }
 
       state.draftSelections.push({
@@ -1448,12 +1447,29 @@
     }
 
     function toggleTicketAlertMenu(ticketId) {
+      if (getCurrentPlanConfig().id !== 'pro') {
+        showToast(
+          'Función exclusiva Plan Pro',
+          'Activá el Plan Pro ($1.99) para configurar alertas por minuto en tus tickets.',
+          'amber'
+        );
+        return;
+      }
       openTicketBellMenuId.current =
         String(openTicketBellMenuId.current) === String(ticketId) ? null : String(ticketId);
       renderActiveTickets();
     }
 
     function toggleTicketMinuteAlert(ticketId, alertId) {
+      if (getCurrentPlanConfig().id !== 'pro') {
+        showToast(
+          'Función exclusiva Plan Pro',
+          'Activá el Plan Pro ($1.99) para configurar alertas por minuto.',
+          'amber'
+        );
+        return;
+      }
+
       const ticket = state.activeTickets.find((t) => String(t.id) === String(ticketId));
       if (!ticket) return;
 
@@ -1467,17 +1483,6 @@
         return;
       }
 
-      const planCfg = getCurrentPlanConfig();
-      const draftAlerts = state.draftSelections.filter((s) => Boolean(s.alertEveryAction)).length;
-      if (countActiveTicketAlerts() + draftAlerts >= planCfg.maxAlerts) {
-        showToast(
-          'Límite de alertas del Plan Free',
-          'Alcanzaste el tope de alertas del Plan Free. Pasate a Pro ($1.99) para alertas ilimitadas.',
-          'amber'
-        );
-        return;
-      }
-
       ticket.minuteAlerts.push(alertId);
       renderActiveTickets();
       persistCurrentUserData();
@@ -1486,6 +1491,22 @@
     }
 
     function renderTicketBellWidget(ticket) {
+      const isPro = getCurrentPlanConfig().id === 'pro';
+      if (!isPro) {
+        return `
+          <div class="relative">
+            <button
+              type="button"
+              disabled
+              title="Alertas de minuto disponibles solo en Plan Pro ($1.99)"
+              class="px-2 py-1 rounded-lg text-xs border bg-slate-900/70 border-slate-800 text-slate-600 opacity-50 grayscale cursor-not-allowed select-none"
+            >
+              🔔
+            </button>
+          </div>
+        `;
+      }
+
       const activeMinuteAlerts = Array.isArray(ticket.minuteAlerts) ? ticket.minuteAlerts : [];
       const isOpen = String(openTicketBellMenuId.current) === String(ticket.id);
       const hasAny = activeMinuteAlerts.length > 0;
@@ -1556,6 +1577,7 @@
     }
 
     function evaluateConfigurableAlerts() {
+      if (getCurrentPlanConfig().id !== 'pro') return;
       if (!Array.isArray(state.activeTickets) || state.activeTickets.length === 0) return;
 
       state.activeTickets.forEach((ticket) => {
@@ -1818,7 +1840,7 @@
         label: 'Free',
         price: 0,
         maxActiveTickets: 5,
-        maxAlerts: 2,
+        maxAlerts: 0,
         showAds: true,
       },
       pro: {
@@ -1863,6 +1885,42 @@
       }
       if (btnPro) {
         btnPro.textContent = isPro ? 'Plan Pro activo ($1.99)' : 'Activar Plan Pro · $1.99';
+      }
+
+      // Habilitar o poner en gris el checkbox de "+1 en este mercado" según el plan
+      const alertCheckbox = document.getElementById('checkbox-alert-every-action');
+      const alertLabel = document.getElementById('label-alert-every-action');
+      const alertBadge = document.getElementById('badge-alert-pro');
+      const alertHint = document.getElementById('alert-plan-hint');
+
+      if (alertCheckbox && alertLabel) {
+        alertCheckbox.disabled = !isPro;
+        if (isPro) {
+          alertCheckbox.className = 'w-4 h-4 rounded accent-emerald-500 cursor-pointer';
+          alertLabel.className = 'inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none';
+          if (alertBadge) {
+            alertBadge.className = 'text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          }
+          if (alertHint) {
+            alertHint.textContent = 'Activo en tu Plan Pro';
+            alertHint.className = 'text-[11px] text-emerald-400';
+          }
+        } else {
+          alertCheckbox.checked = false;
+          alertCheckbox.className = 'w-4 h-4 rounded accent-slate-600 cursor-not-allowed opacity-45';
+          alertLabel.className = 'inline-flex items-center gap-2 text-xs font-bold text-slate-500 cursor-not-allowed select-none';
+          if (alertBadge) {
+            alertBadge.className = 'text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-500 border border-slate-700/70';
+          }
+          if (alertHint) {
+            alertHint.textContent = 'Exclusivo Plan Pro ($1.99)';
+            alertHint.className = 'text-[11px] text-slate-500';
+          }
+        }
+      }
+
+      if (typeof renderActiveTickets === 'function') {
+        renderActiveTickets();
       }
     }
 
