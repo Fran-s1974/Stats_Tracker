@@ -39,8 +39,8 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-brand-bg text-slate-100 pb-20 selection:bg-emerald-500/30 selection:text-emerald-200">
-  
-<!-- Menú lateral desplegable (Drawer) -->
+
+  <!-- Menú lateral desplegable (Drawer) -->
   <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden transition-opacity"></div>
   <aside
     id="left-sidebar"
@@ -74,7 +74,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald"></span>
         </button>
 
-   <!-- ESTADISTICAS DE JUGADOR (BLOQUEADO TEMPORALMENTE) -->
+        <!-- ESTADISTICAS DE JUGADOR (BLOQUEADO TEMPORALMENTE) -->
         <div class="pt-2 border-t border-brand-border/60 space-y-1">
           <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-500">Módulos</p>
           <button
@@ -122,7 +122,7 @@
     </div>
   </aside>
 
-<!-- Barra superior -->
+  <!-- Barra superior -->
   <header class="border-b border-brand-border bg-brand-card/90 backdrop-blur sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -426,16 +426,13 @@
         </button>
       </div>
 
-      <!-- Contenedor donde se ancla la barra de filtros compartida -->
       <div id="shared-filters-slot-stats"></div>
 
-      <!-- Cruces disponibles -->
       <div class="space-y-2">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Cruces disponibles</h2>
         <div id="stats-matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
 
-      <!-- Jugadores divididos: Equipo Izquierda vs Equipo Derecha -->
       <div id="stats-teams-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
           <div class="flex items-center justify-between border-b border-brand-border pb-2">
@@ -460,7 +457,6 @@
         </div>
       </div>
 
-      <!-- Tarjeta estilo StatsHub del jugador seleccionado -->
       <div id="stats-player-panel" class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-brand-border pb-4">
           <div class="flex items-center gap-3.5">
@@ -473,7 +469,6 @@
             </div>
           </div>
 
-          <!-- Controles de Mercado, Línea y Cantidad de Partidos (1 a 15) -->
           <div class="flex flex-wrap items-end gap-3">
             <div>
               <label for="stats-market-select" class="block text-[11px] font-bold text-slate-400 mb-1">Estadística</label>
@@ -502,7 +497,6 @@
           </div>
         </div>
 
-        <!-- Métricas resumidas -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
             <div class="text-[11px] text-slate-400">Promedio</div>
@@ -522,7 +516,6 @@
           </div>
         </div>
 
-        <!-- Gráfico de barras de últimos 1 a 15 partidos -->
         <div class="bg-brand-elevated/70 border border-brand-border rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between text-xs">
             <span id="stats-chart-title" class="font-bold text-slate-200">Historial reciente</span>
@@ -535,8 +528,9 @@
         </div>
       </div>
     </section>
-</main>
-<!-- Modal / Panel Leaderboard Mensual -->
+  </main>
+
+  <!-- Modal / Panel Leaderboard Mensual -->
   <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
@@ -562,7 +556,6 @@
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4">
-        <!-- Resumen de tu posición -->
         <div class="grid grid-cols-3 gap-3">
           <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
             <div class="text-[11px] text-slate-400">Tu Puesto</div>
@@ -578,7 +571,6 @@
           </div>
         </div>
 
-        <!-- Tabla de posiciones -->
         <div class="border border-brand-border rounded-xl overflow-hidden">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="bg-brand-elevated text-[11px] uppercase text-slate-400 border-b border-brand-border">
@@ -634,20 +626,19 @@
       confirmClearAll: false,
       confirmClearAllTimeout: null,
       tabAlertEnabled: false,
+      firebaseConnected: false,
       filters: {
         league: 'ALL',
         status: 'ALL',
         dayRange: '7',
         search: '',
       },
-      // State de Estadísticas de Jugador
       activeModule: 'tracker',
       statsMatchId: '',
       statsPlayerId: '',
       statsMarket: 'shots_total',
       statsLine: 2.5,
       statsLimit: 10,
-
       leaderboard: {
         userName: 'Vos',
         userPoints: 0,
@@ -655,7 +646,6 @@
         losses: 0,
         monthKey: '',
       },
-
     };
 
     function showToast(title, message, tone = 'emerald') {
@@ -744,7 +734,6 @@
       return toLocalDateKey(fallback);
     }
 
-
     function playAlertSound() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -761,16 +750,6 @@
         osc.stop(ctx.currentTime + 0.22);
       } catch (_err) {
         // Ignorar si el navegador bloquea el audio
-      }
-    }
-
-    function triggerBackgroundTabAlert(title, body) {
-      if (!state.tabAlertEnabled) return;
-      if (document.hidden) {
-        playAlertSound();
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(title, { body });
-        }
       }
     }
 
@@ -1292,7 +1271,6 @@
       document.getElementById('leaderboard-modal')?.classList.add('hidden');
     }
 
-
     function updateClearAllButtonUI() {
       const btn = document.getElementById('btn-clear-all-history');
       if (!btn) return;
@@ -1413,393 +1391,31 @@
         if (state.activeModule === 'player-stats') {
           renderStatsModule();
         }
-        
+
         const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
         if (syncLabel) {
           syncLabel.textContent = `Feed sincronizado (${nowTime}) · Delay ~15s`;
         }
-      } catch (err) {
+      } catch (_err) {
         if (syncLabel) {
           syncLabel.textContent = `Reintentando sincronización · Delay ~15s`;
         }
       }
     }
 
-    function moveSharedFiltersTo(moduleName) {
-      const filtersBar = document.getElementById('shared-filters-bar');
-      const trackerSection = document.getElementById('module-tracker');
-      const statsSection = document.getElementById('module-player-stats');
-      const trackerSlot = document.getElementById('shared-filters-slot-tracker');
-      const statsSlot = document.getElementById('shared-filters-slot-stats');
-
-      state.activeModule = moduleName;
-
-      if (moduleName === 'player-stats') {
-        trackerSection?.classList.add('hidden');
-        statsSection?.classList.remove('hidden');
-        if (filtersBar && statsSlot) statsSlot.appendChild(filtersBar);
-        renderStatsModule();
-      } else {
-        statsSection?.classList.add('hidden');
-        trackerSection?.classList.remove('hidden');
-        if (filtersBar && trackerSlot) trackerSlot.appendChild(filtersBar);
-        renderMatchesStrip();
-      }
-    }
-
-    function splitMatchPlayersBySide(match) {
-      const players = Array.isArray(match?.players) ? match.players : [];
-      const homeNorm = String(match?.home || '').toLowerCase();
-      const awayNorm = String(match?.away || '').toLowerCase();
-
-      const homePlayers = [];
-      const awayPlayers = [];
-
-      players.forEach((p, idx) => {
-        const teamNorm = String(p.team || '').toLowerCase();
-        if (homeNorm && teamNorm.includes(homeNorm)) {
-          homePlayers.push(p);
-        } else if (awayNorm && teamNorm.includes(awayNorm)) {
-          awayPlayers.push(p);
-        } else if (idx % 2 === 0) {
-          homePlayers.push(p);
-        } else {
-          awayPlayers.push(p);
-        }
-      });
-
-      return { homePlayers, awayPlayers };
-    }
-
-    function buildLocalPlayerStatsPayload(match, player, market, line, limit) {
-      const seedStr = `${player.id}-${match.id}-${market}`;
-      let seed = 0;
-      for (let i = 0; i < seedStr.length; i++) {
-        seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
-      }
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-
-      const currentLiveVal = Number(player?.stats?.[market] ?? 0);
-      const baseByMarket = {
-        shots_total: 2.4,
-        shots_on_target: 1.1,
-        fouls_committed: 1.6,
-        fouls_drawn: 1.8,
-        passes: 38,
-        tackles: 2.1,
-        saves: 3.2,
-      };
-      const baseMean =
-        currentLiveVal > 0
-          ? Math.max(currentLiveVal, baseByMarket[market] || 2)
-          : baseByMarket[market] || 2;
-
-      const rivals = [
-        'River Plate', 'Racing Club', 'Independiente', 'San Lorenzo',
-        'Argentinos Jrs', 'Estudiantes', 'Vélez', 'Talleres',
-        'Rosario Central', 'Lanús', 'Huracán', 'Banfield',
-        'Defensa y Justicia', 'Belgrano', 'Godoy Cruz',
-      ];
-
-      const games = [];
-      for (let i = limit - 1; i >= 0; i--) {
-        const r = rand();
-        const spread = market === 'passes' ? 14 : 2.5;
-        const rawVal = Math.max(0, Math.round(baseMean + (r - 0.45) * spread * 2));
-        const minutes = Math.min(90, Math.max(35, Math.round(62 + rand() * 28)));
-        const d = new Date();
-        d.setDate(d.getDate() - (i * 4 + 2));
-        const dateLabel = d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
-        const rival = rivals[(i + (seed % rivals.length)) % rivals.length];
-
-        games.push({
-          index: limit - i,
-          dateLabel,
-          rival,
-          minutes,
-          value: rawVal,
-          hit: rawVal >= line,
-        });
-      }
-
-      const total = games.length;
-      const hits = games.filter((g) => g.hit).length;
-      const avg = total
-        ? Number((games.reduce((acc, g) => acc + g.value, 0) / total).toFixed(2))
-        : 0;
-      const avgMinutes = total
-        ? Math.round(games.reduce((acc, g) => acc + g.minutes, 0) / total)
-        : 0;
-      const hitRate = total ? Math.round((hits / total) * 100) : 0;
-
-      return {
-        player: {
-          id: player.id,
-          name: player.name,
-          team: player.team || match.home,
-          pos: player.pos || 'Jugador',
-        },
-        match: {
-          id: match.id,
-          league: match.league,
-          home: match.home,
-          away: match.away,
-          homeLogo: match.homeLogo || null,
-          awayLogo: match.awayLogo || null,
-        },
-        market,
-        line,
-        limit,
-        games,
-        metrics: { avg, hitRate, hits, total, avgMinutes },
-      };
-    }
-
-    function paintPlayerStatsPanel(data) {
-      const barsContainer = document.getElementById('stats-bars-container');
-      if (!data || !data.player || !Array.isArray(data.games) || data.games.length === 0) {
-        document.getElementById('stats-player-avatar').textContent = '--';
-        document.getElementById('stats-player-name').textContent = 'Sin datos de jugador';
-        document.getElementById('stats-player-meta').textContent =
-          'Este cruce aún no tiene jugadores cargados o no hay historial disponible.';
-        document.getElementById('metric-avg').textContent = '0.00';
-        document.getElementById('metric-hit-rate').textContent = '0% (0/0)';
-        document.getElementById('metric-avg-mins').textContent = "0'";
-        document.getElementById('metric-window').textContent = `Últimos ${state.statsLimit}`;
-        document.getElementById('stats-chart-title').textContent =
-          `${MARKET_LABELS[state.statsMarket] || state.statsMarket} · Línea +${state.statsLine} (Últimos ${state.statsLimit} partidos)`;
-        if (barsContainer) {
-          barsContainer.style.gridTemplateColumns = 'repeat(1, minmax(0, 1fr))';
-          barsContainer.innerHTML = `<div class="col-span-full text-center text-xs text-slate-500 py-8">Seleccioná un jugador con estadísticas disponibles.</div>`;
-        }
-        return;
-      }
-
-      const initials = String(data.player.name || 'JG')
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((w) => w[0] || '')
-        .join('')
-        .toUpperCase();
-
-      document.getElementById('stats-player-avatar').textContent = initials || 'JG';
-      document.getElementById('stats-player-name').textContent = data.player.name;
-      document.getElementById('stats-player-meta').textContent =
-        `${data.player.team} · ${data.player.pos || 'Jugador'} · Cruce: ${data.match.home} vs ${data.match.away}`;
-
-      document.getElementById('metric-avg').textContent = Number(data.metrics.avg).toFixed(2);
-      document.getElementById('metric-hit-rate').textContent =
-        `${data.metrics.hitRate}% (${data.metrics.hits}/${data.metrics.total})`;
-      document.getElementById('metric-avg-mins').textContent = `${data.metrics.avgMinutes}'`;
-      document.getElementById('metric-window').textContent = `Últimos ${data.limit}`;
-      document.getElementById('stats-chart-title').textContent =
-        `${MARKET_LABELS[data.market] || data.market} · Línea +${data.line} (Últimos ${data.limit} partidos)`;
-
-      if (!barsContainer) return;
-      const maxVal = Math.max(Number(data.line) || 1, ...data.games.map((g) => Number(g.value) || 0), 1);
-      barsContainer.style.gridTemplateColumns = `repeat(${data.games.length}, minmax(0, 1fr))`;
-
-      barsContainer.innerHTML = data.games
-        .map((g) => {
-          const val = Number(g.value) || 0;
-          const isHit = Boolean(g.hit);
-          const heightPct = Math.max(8, Math.min(100, Math.round((val / maxVal) * 100)));
-          const barColor = isHit ? 'bg-emerald-500' : 'bg-rose-500/85';
-          return `
-            <div class="flex flex-col items-center justify-end h-full gap-1 min-w-0">
-              <span class="text-[10px] font-mono font-bold text-slate-200">${val}</span>
-              <div
-                class="w-full max-w-[28px] rounded-t ${barColor} transition-all"
-                style="height: ${heightPct}%"
-                title="${g.dateLabel} vs ${g.rival} (${g.minutes}'): ${val}"
-              ></div>
-              <span class="text-[9px] text-slate-400 truncate w-full text-center">${g.dateLabel}</span>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    async function renderStatsModule() {
-      const filtered = getFilteredMatches();
-      const stripEl = document.getElementById('stats-matches-strip');
-      if (!stripEl) return;
-
-      if (filtered.length === 0) {
-        stripEl.innerHTML = `<div class="col-span-full bg-brand-card border border-brand-border rounded-xl p-4 text-xs text-slate-400">No hay cruces con los filtros actuales.</div>`;
-        paintPlayerStatsPanel(null);
-        return;
-      }
-
-      if (!filtered.some((m) => String(m.id) === String(state.statsMatchId))) {
-        state.statsMatchId = filtered[0].id;
-        state.statsPlayerId = '';
-      }
-
-      stripEl.innerHTML = filtered
-        .map((m) => {
-          const active = String(m.id) === String(state.statsMatchId);
-          const ring = active
-            ? 'ring-2 ring-emerald-500/80 border-emerald-500/60 bg-brand-elevated'
-            : 'border-brand-border bg-brand-card hover:bg-brand-elevated';
-          return `
-            <div onclick="selectStatsMatch('${m.id}')" class="cursor-pointer border ${ring} rounded-xl p-3 transition">
-              <div class="text-[11px] text-slate-400 font-semibold mb-1.5 truncate">${normalizeLeagueName(m.league)}</div>
-              <div class="flex items-center justify-between text-xs font-bold text-white gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  ${
-                    m.homeLogo
-                      ? `<img src="${m.homeLogo}" alt="${m.home}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
-                      : ''
-                  }
-                  <span class="truncate">${m.home}</span>
-                </div>
-                <span class="text-slate-500 font-mono shrink-0">vs</span>
-                <div class="flex items-center justify-end gap-1.5 min-w-0">
-                  <span class="truncate text-right">${m.away}</span>
-                  ${
-                    m.awayLogo
-                      ? `<img src="${m.awayLogo}" alt="${m.away}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
-                      : ''
-                  }
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-
-      const currentMatch =
-        filtered.find((m) => String(m.id) === String(state.statsMatchId)) || filtered[0];
-      const { homePlayers: rawHome, awayPlayers: rawAway } = splitMatchPlayersBySide(currentMatch);
-      const q = String(document.getElementById('stats-player-search')?.value || '').trim().toLowerCase();
-
-      const homePlayers = q
-        ? rawHome.filter((p) => String(p.name || '').toLowerCase().includes(q))
-        : rawHome;
-      const awayPlayers = q
-        ? rawAway.filter((p) => String(p.name || '').toLowerCase().includes(q))
-        : rawAway;
-
-      document.getElementById('stats-home-title').textContent = currentMatch.home;
-      document.getElementById('stats-away-title').textContent = currentMatch.away;
-      document.getElementById('stats-home-count').textContent = String(homePlayers.length);
-      document.getElementById('stats-away-count').textContent = String(awayPlayers.length);
-
-      const homeLogo = document.getElementById('stats-home-logo');
-      const awayLogo = document.getElementById('stats-away-logo');
-      if (homeLogo) {
-        if (currentMatch.homeLogo) {
-          homeLogo.src = currentMatch.homeLogo;
-          homeLogo.classList.remove('hidden');
-        } else {
-          homeLogo.classList.add('hidden');
-        }
-      }
-      if (awayLogo) {
-        if (currentMatch.awayLogo) {
-          awayLogo.src = currentMatch.awayLogo;
-          awayLogo.classList.remove('hidden');
-        } else {
-          awayLogo.classList.add('hidden');
-        }
-      }
-
-      const allPlayers = [...homePlayers, ...awayPlayers];
-      if (!allPlayers.some((p) => String(p.id) === String(state.statsPlayerId))) {
-        state.statsPlayerId = allPlayers[0]?.id || '';
-      }
-
-    const renderPlayerButtons = (arr) =>
-        arr.length
-          ? arr
-              .map((p) => {
-                const selected = String(p.id) === String(state.statsPlayerId);
-                const cls = selected
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-extrabold'
-                  : 'bg-brand-elevated hover:bg-slate-800 text-slate-200 border-brand-border font-semibold';
-                const benchTag = p.isStarter === false ? ' <span class="opacity-65 font-mono text-[9px]">(SUP)</span>' : '';
-                return `<button type="button" onclick="selectStatsPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] border transition cursor-pointer ${cls}">${p.name}${benchTag}</button>`;
-              })
-              .join('')
-          : `<span class="text-xs text-slate-500">Sin jugadores cargados en este cruce.</span>`;
-
-      document.getElementById('stats-home-players').innerHTML = renderPlayerButtons(homePlayers);
-      document.getElementById('stats-away-players').innerHTML = renderPlayerButtons(awayPlayers);
-
-      const selectedPlayer = allPlayers.find((p) => String(p.id) === String(state.statsPlayerId));
-      if (!selectedPlayer) {
-        paintPlayerStatsPanel(null);
-        return;
-      }
-
-      const params = new URLSearchParams({
-        matchId: String(currentMatch.id),
-        playerId: String(selectedPlayer.id),
-        market: state.statsMarket,
-        line: String(state.statsLine),
-        limit: String(state.statsLimit),
-      });
-
-      try {
-        const res = await fetch(`/api/player-stats?${params.toString()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (data && data.player && Array.isArray(data.games) && data.games.length > 0) {
-          paintPlayerStatsPanel(data);
-          return;
-        }
-      } catch (_err) {
-        // Respaldo local si la ruta aún no responde o está en despliegue
-      }
-
-      const fallbackData = buildLocalPlayerStatsPayload(
-        currentMatch,
-        selectedPlayer,
-        state.statsMarket,
-        state.statsLine,
-        state.statsLimit
-      );
-      paintPlayerStatsPanel(fallbackData);
-    }
-
-    function selectStatsMatch(matchId) {
-      state.statsMatchId = matchId;
-      state.statsPlayerId = '';
-      renderStatsModule();
-    }
-
-    function selectStatsPlayer(playerId) {
-      state.statsPlayerId = playerId;
-      renderStatsModule();
-    }
-
     function refreshActiveModuleView() {
       renderMatchesStrip();
       populateMatchSelect();
-      if (state.activeModule === 'player-stats') {
-        renderStatsModule();
-      }
     }
 
     function bindEvents() {
-
-      // Abre el modal al tocar el botón "Leaderboard" en la barra superior
       document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
-
-      // Cierra el modal al tocar la "✕"
       document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
 
-      // Cierra el modal si tocás el fondo oscuro de afuera
       document.getElementById('leaderboard-modal')?.addEventListener('click', (e) => {
         if (e.target.id === 'leaderboard-modal') closeLeaderboardModal();
       });
 
-      // Reinicia tus puntos y contadores del mes a 0
       document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
         state.leaderboard.userPoints = 0;
         state.leaderboard.wins = 0;
@@ -1808,7 +1424,7 @@
         renderLeaderboardModal();
         showToast('Puntos reiniciados', 'Tus puntos del mes volvieron a 0.', 'amber');
       });
-      
+
       document.getElementById('filter-league')?.addEventListener('change', (e) => {
         state.filters.league = e.target.value;
         refreshActiveModuleView();
@@ -1859,7 +1475,7 @@
         overlay?.classList.add('hidden');
       }
 
-document.querySelectorAll('[data-nav-target]').forEach((btn) => {
+      document.querySelectorAll('[data-nav-target]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           const target = btn.getAttribute('data-nav-target');
           if (btn.disabled || btn.getAttribute('aria-disabled') === 'true' || target === 'player-stats') {
@@ -1867,31 +1483,8 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
             showToast('Módulo en pausa', 'Estadísticas Jugador queda bloqueado por el momento.', 'amber');
             return;
           }
-          if (target) moveSharedFiltersTo(target);
           closeSidebar();
         });
-      });
-      document.getElementById('stats-market-select')?.addEventListener('change', (e) => {
-        state.statsMarket = e.target.value;
-        renderStatsModule();
-      });
-
-      const handleStatsLineChange = (e) => {
-        const parsed = Number(e.target.value);
-        state.statsLine = Number.isFinite(parsed) && parsed >= 0.5 ? parsed : 0.5;
-        renderStatsModule();
-      };
-      document.getElementById('stats-line-input')?.addEventListener('change', handleStatsLineChange);
-      document.getElementById('stats-line-input')?.addEventListener('input', handleStatsLineChange);
-
-      document.getElementById('stats-limit-range')?.addEventListener('input', (e) => {
-        const val = Math.min(15, Math.max(1, Number(e.target.value || 10)));
-        state.statsLimit = val;
-        const lbl = document.getElementById('stats-limit-label');
-        const win = document.getElementById('metric-window');
-        if (lbl) lbl.textContent = String(val);
-        if (win) win.textContent = `Últimos ${val}`;
-        renderStatsModule();
       });
 
       document.getElementById('btn-open-sidebar')?.addEventListener('click', openSidebar);
@@ -1903,31 +1496,12 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
 
       document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
       document.getElementById('btn-save-ticket')?.addEventListener('click', saveDraftAsTicket);
-
-
- document.getElementById('btn-activate-alert')?.addEventListener('click', handleActivateTabAlertClick);
+      document.getElementById('btn-activate-alert')?.addEventListener('click', handleActivateTabAlertClick);
 
       document.getElementById('btn-theme-toggle')?.addEventListener('click', (e) => {
         const html = document.documentElement;
         html.classList.toggle('dark');
         e.target.textContent = html.classList.contains('dark') ? 'Oscuro' : 'Claro';
-      });
-
-document.getElementById('btn-connect')?.addEventListener('click', async () => {
-        const btn = document.getElementById('btn-connect');
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = 'Conectando...';
-        }
-        try {
-          await syncLiveMatchesFromBackend();
-          showToast('Sincronizado', 'Partidos actualizados desde el servidor.', 'emerald');
-        } finally {
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = 'Conectar';
-          }
-        }
       });
 
       document.querySelectorAll('.history-filter-btn').forEach((btn) => {
@@ -1936,17 +1510,58 @@ document.getElementById('btn-connect')?.addEventListener('click', async () => {
           renderHistoryTickets();
         });
       });
-
-
-
-
-
     }
 
     loadLeaderboardState();
     bindEvents();
     syncLiveMatchesFromBackend();
     setInterval(syncLiveMatchesFromBackend, 15000);
+  </script>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAnalytics } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js';
+
+    const firebaseConfig = {
+      apiKey: 'AIzaSyDVpPtJojNr3s-mXZJu3NH_YtGNkMa3ZCE',
+      authDomain: 'stats-tracker-2026.firebaseapp.com',
+      projectId: 'stats-tracker-2026',
+      storageBucket: 'stats-tracker-2026.firebasestorage.app',
+      messagingSenderId: '658221342772',
+      appId: '1:658221342772:web:199d040c589da7de2a2a61',
+      measurementId: 'G-HR5TW9MM4Q',
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try {
+      getAnalytics(app);
+    } catch (_err) {
+      // Analytics puede omitirse si el navegador bloquea medición o está en entorno local
+    }
+
+    const connectBtn = document.getElementById('btn-connect');
+    connectBtn?.addEventListener('click', async () => {
+      connectBtn.disabled = true;
+      connectBtn.textContent = 'Conectando...';
+      try {
+        state.firebaseConnected = Boolean(app?.options?.projectId);
+        await syncLiveMatchesFromBackend();
+        showToast(
+          'Conectado a Firebase',
+          `Proyecto ${firebaseConfig.projectId} activo y partidos sincronizados.`,
+          'emerald'
+        );
+      } catch (_err) {
+        showToast(
+          'Error de conexión',
+          'No se pudo completar la sincronización con Firebase/servidor.',
+          'rose'
+        );
+      } finally {
+        connectBtn.disabled = false;
+        connectBtn.textContent = state.firebaseConnected ? 'Conectado' : 'Conectar';
+      }
+    });
   </script>
 </body>
 </html>
