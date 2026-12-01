@@ -1376,7 +1376,15 @@
 
       const currentMatch =
         filtered.find((m) => String(m.id) === String(state.statsMatchId)) || filtered[0];
-      const { homePlayers, awayPlayers } = splitMatchPlayersBySide(currentMatch);
+      const { homePlayers: rawHome, awayPlayers: rawAway } = splitMatchPlayersBySide(currentMatch);
+      const q = String(document.getElementById('stats-player-search')?.value || '').trim().toLowerCase();
+
+      const homePlayers = q
+        ? rawHome.filter((p) => String(p.name || '').toLowerCase().includes(q))
+        : rawHome;
+      const awayPlayers = q
+        ? rawAway.filter((p) => String(p.name || '').toLowerCase().includes(q))
+        : rawAway;
 
       document.getElementById('stats-home-title').textContent = currentMatch.home;
       document.getElementById('stats-away-title').textContent = currentMatch.away;
@@ -1407,7 +1415,7 @@
         state.statsPlayerId = allPlayers[0]?.id || '';
       }
 
-      const renderPlayerButtons = (arr) =>
+    const renderPlayerButtons = (arr) =>
         arr.length
           ? arr
               .map((p) => {
@@ -1415,7 +1423,8 @@
                 const cls = selected
                   ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-extrabold'
                   : 'bg-brand-elevated hover:bg-slate-800 text-slate-200 border-brand-border font-semibold';
-                return `<button type="button" onclick="selectStatsPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] border transition cursor-pointer ${cls}">${p.name}</button>`;
+                const benchTag = p.isStarter === false ? ' <span class="opacity-65 font-mono text-[9px]">(SUP)</span>' : '';
+                return `<button type="button" onclick="selectStatsPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] border transition cursor-pointer ${cls}">${p.name}${benchTag}</button>`;
               })
               .join('')
           : `<span class="text-xs text-slate-500">Sin jugadores cargados en este cruce.</span>`;

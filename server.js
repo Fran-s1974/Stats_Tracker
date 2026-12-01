@@ -117,7 +117,8 @@ function extractPlayers(fixture, participants) {
   const byPlayer = new Map();
 
   lineups.forEach((item) => {
-    const playerId = String(item.player_id || item.id || '');
+    const playerObj = item.player || item.data?.player || {};
+    const playerId = String(item.player_id || playerObj.id || item.id || '');
     if (!playerId) return;
 
     const stats = { ...DEFAULT_PLAYER_STATS };
@@ -136,34 +137,31 @@ function extractPlayers(fixture, participants) {
       ? participants.find((p) => String(p.id) === String(item.team_id))
       : null;
 
+    // En Sportmonks v3, los suplentes suelen tener formation_position null o type_id de bench (ej. 12)
+    const isStarter =
+      item.formation_position != null
+        ? Boolean(item.formation_position)
+        : item.type_id !== 12;
+
+    const realName =
+      item.player_name ||
+      playerObj.display_name ||
+      playerObj.common_name ||
+      playerObj.name ||
+      'Jugador';
+
     byPlayer.set(playerId, {
-      playerId,
-      name:
-        item.player_name ||
-        item.player?.display_name ||
-        item.player?.common_name ||
-        item.player?.name ||
-        'Jugador',
-      team: teamObj?.name || 'Equipo',
-      pos: item.position?.code || item.position?.name || 'JUG',
-      onPitch: item.type_id !== 12,
+      id: playerId,
+      name: realName,
+      team: teamObj?.name || item.team_name || 'Equipo',
+      pos: item.position?.code || item.position?.name || playerObj.position?.code || 'JUG',
+      isStarter,
+      onPitch: isStarter,
       stats,
     });
   });
 
-  const players = [];
-  byPlayer.forEach((entry) => {
-    players.push({
-      id: entry.playerId,
-      name: entry.name,
-      team: entry.team,
-      pos: entry.pos,
-      onPitch: entry.onPitch,
-      stats: entry.stats,
-    });
-  });
-
-  return players;
+  return Array.from(byPlayer.values());
 }
 
 function transformSportmonksPayload(fixture, isLive) {
@@ -231,8 +229,8 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
   );
   baseUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
   baseUrl.searchParams.set(
-    'include',
-    'participants;scores;periods;league;lineups.details;state'
+   'include',
+    'participants;scores;periods;league;lineups.details;lineups.player;state'
   );
   if (SPORTMONKS_LEAGUE_IDS.length > 0) {
     baseUrl.searchParams.set('filters', `fixtureLeagues:${SPORTMONKS_LEAGUE_IDS.join(',')}`);
@@ -295,7 +293,7 @@ async function fetchSportmonksLivescores(forceRefresh = false) {
     liveUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
     liveUrl.searchParams.set(
       'include',
-      'participants;scores;periods;league;lineups.details;state'
+    'participants;scores;periods;league;lineups.details;lineups.player;state'
     );
 
     let liveFixtures = [];
@@ -408,6 +406,9 @@ app.get('/api/matches', async (_req, res) => {
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+
+
 
 app.get('/api/player-stats', async (req, res) => {
   try {
