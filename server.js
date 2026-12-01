@@ -137,7 +137,6 @@ function extractPlayers(fixture, participants) {
       ? participants.find((p) => String(p.id) === String(item.team_id))
       : null;
 
-    // En Sportmonks v3, los suplentes suelen tener formation_position null o type_id de bench (ej. 12)
     const isStarter =
       item.formation_position != null
         ? Boolean(item.formation_position)
@@ -229,7 +228,7 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
   );
   baseUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
   baseUrl.searchParams.set(
-   'include',
+    'include',
     'participants;scores;periods;league;lineups.details;lineups.player;state'
   );
   if (SPORTMONKS_LEAGUE_IDS.length > 0) {
@@ -288,12 +287,11 @@ async function fetchSportmonksLivescores(forceRefresh = false) {
   }
 
   try {
-    // 1) Partidos en vivo
     const liveUrl = new URL('https://api.sportmonks.com/v3/football/livescores/inplay');
     liveUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
     liveUrl.searchParams.set(
       'include',
-    'participants;scores;periods;league;lineups.details;lineups.player;state'
+      'participants;scores;periods;league;lineups.details;lineups.player;state'
     );
 
     let liveFixtures = [];
@@ -317,7 +315,6 @@ async function fetchSportmonksLivescores(forceRefresh = false) {
       console.log(`[sportmonks] livescores/inplay crudos: ${liveFixtures.length}`);
     }
 
-    // 2) Próximos 7 días (hoy hasta +6 días) para cubrir filtros diarios y semanales
     const hoy = new Date();
     const hasta = new Date();
     hasta.setDate(hoy.getDate() + 6);
@@ -332,7 +329,6 @@ async function fetchSportmonksLivescores(forceRefresh = false) {
       console.warn(`[sportmonks] fixtures/between error: ${upcomingErr.message}`);
     }
 
-    // 3) Mapear y combinar (EN VIVO primero, luego PRÓXIMOS sin duplicados)
     const liveMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
     const upcomingMatches = upcomingFixtures.map((f) => transformSportmonksPayload(f, false));
 
@@ -361,52 +357,6 @@ async function fetchSportmonksLivescores(forceRefresh = false) {
   }
 }
 
-app.use(express.static(path.join(__dirname, 'public')));
-
-app.get('/api/health', (_req, res) => {
-  const ageSeconds = cache.timestamp
-    ? Number(((Date.now() - cache.timestamp.getTime()) / 1000).toFixed(1))
-    : null;
-
-  res.json({
-    status: 'ok',
-    serverTime: new Date().toISOString(),
-    port: PORT,
-    leagues: SPORTMONKS_LEAGUE_IDS,
-    hasSportmonksToken: hasValidToken(),
-    cache: {
-      dataCount: Array.isArray(cache.data) ? cache.data.length : 0,
-      timestamp: cache.timestamp ? cache.timestamp.toISOString() : null,
-      ageSeconds,
-      stale: Boolean(cache.stale),
-    },
-  });
-});
-
-app.get('/api/live-matches', async (_req, res) => {
-  const result = await fetchSportmonksLivescores(false);
-  res.json({
-    cached: result.cached,
-    matches: result.matches || [],
-    stale: result.stale || false,
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.get('/api/matches', async (_req, res) => {
-  const result = await fetchSportmonksLivescores(false);
-  res.json({
-    cached: result.cached,
-    matches: result.matches || [],
-    stale: result.stale || false,
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
 function extractStatValueFromLineupItem(lineupItem, targetMarket) {
   const details = Array.isArray(lineupItem?.details) ? lineupItem.details : [];
   for (const d of details) {
@@ -421,7 +371,6 @@ function extractStatValueFromLineupItem(lineupItem, targetMarket) {
 
 function extractMinutesFromLineupItem(lineupItem, fixture) {
   const details = Array.isArray(lineupItem?.details) ? lineupItem.details : [];
-  // En Sportmonks v3, minutos jugados suele venir en type_id 119 (Minutes Played)
   const minDetail = details.find((d) => (d.type_id ?? d.type?.id) === 119);
   const rawMin = minDetail?.data?.value ?? minDetail?.value;
   if (typeof rawMin === 'number') return rawMin;
@@ -435,7 +384,6 @@ async function fetchRealPlayerHistoryFromSportmonks(playerId, match, market, lim
   }
 
   try {
-    // Sportmonks v3: fixtures de un jugador ordenados por fecha descendente
     const url = new URL(`https://api.sportmonks.com/v3/football/fixtures/by-player/${playerId}`);
     url.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
     url.searchParams.set('include', 'participants;league;lineups.details;state');
@@ -481,20 +429,129 @@ async function fetchRealPlayerHistoryFromSportmonks(playerId, match, market, lim
           rivalLogo,
           minutes,
           value: val,
-          hit: false, // se calcula abajo contra la línea
+          hit: false,
         };
       })
       .filter(Boolean)
       .reverse();
 
-    if (games.length === 0) return null;
-    return games;
+    return games.length > 0 ? games : null;
   } catch (err) {
     console.warn(`[sportmonks] historial real jugador ${playerId}: ${err.message}`);
     return null;
   }
 }
 
+function buildFallbackPlayerGames(player, match, market, line, limit) {
+  const seedStr = `${player.id}-${match.id}-${market}`;
+  let seed = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+  }
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const currentLiveVal = Number(player?.stats?.[market] ?? 0);
+  const baseByMarket = {
+    shots_total: 2.4,
+    shots_on_target: 1.1,
+    fouls_committed: 1.6,
+    fouls_drawn: 1.8,
+    passes: 38,
+    tackles: 2.1,
+    saves: 3.2,
+  };
+  const baseMean =
+    currentLiveVal > 0
+      ? Math.max(currentLiveVal, baseByMarket[market] || 2)
+      : baseByMarket[market] || 2;
+
+  const rivals = [
+    'River Plate', 'Racing Club', 'Independiente', 'San Lorenzo',
+    'Argentinos Jrs', 'Estudiantes', 'Vélez', 'Talleres',
+    'Rosario Central', 'Lanús', 'Huracán', 'Banfield',
+    'Defensa y Justicia', 'Belgrano', 'Godoy Cruz',
+  ];
+
+  const games = [];
+  for (let i = limit - 1; i >= 0; i--) {
+    const r = rand();
+    const spread = market === 'passes' ? 14 : 2.5;
+    const rawVal = Math.max(0, Math.round(baseMean + (r - 0.45) * spread * 2));
+    const minutes = Math.min(90, Math.max(35, Math.round(62 + rand() * 28)));
+    const d = new Date();
+    d.setDate(d.getDate() - (i * 4 + 2));
+    const dateLabel = d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+    const rival = rivals[(i + (seed % rivals.length)) % rivals.length];
+
+    games.push({
+      index: limit - i,
+      dateLabel,
+      rival,
+      minutes,
+      value: rawVal,
+      hit: rawVal >= line,
+    });
+  }
+
+  return games;
+}
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/api/health', (_req, res) => {
+  const ageSeconds = cache.timestamp
+    ? Number(((Date.now() - cache.timestamp.getTime()) / 1000).toFixed(1))
+    : null;
+
+  res.json({
+    status: 'ok',
+    serverTime: new Date().toISOString(),
+    port: PORT,
+    leagues: SPORTMONKS_LEAGUE_IDS,
+    hasSportmonksToken: hasValidToken(),
+    cache: {
+      dataCount: Array.isArray(cache.data) ? cache.data.length : 0,
+      timestamp: cache.timestamp ? cache.timestamp.toISOString() : null,
+      ageSeconds,
+      stale: Boolean(cache.stale),
+    },
+  });
+});
+
+app.get('/api/firebase-config', (_req, res) => {
+  res.json({
+    apiKey: process.env.FIREBASE_API_KEY || '',
+    authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'stats-tracker-2026.firebaseapp.com',
+    projectId: process.env.FIREBASE_PROJECT_ID || 'stats-tracker-2026',
+    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'stats-tracker-2026.firebasestorage.app',
+    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || '658221342772',
+    appId: process.env.FIREBASE_APP_ID || '1:658221342772:web:199d040c589da7de2a2a61',
+    measurementId: process.env.FIREBASE_MEASUREMENT_ID || 'G-HR5TW9MM4Q',
+  });
+});
+
+app.get('/api/live-matches', async (_req, res) => {
+  const result = await fetchSportmonksLivescores(false);
+  res.json({
+    cached: result.cached,
+    matches: result.matches || [],
+    stale: result.stale || false,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/matches', async (_req, res) => {
+  const result = await fetchSportmonksLivescores(false);
+  res.json({
+    cached: result.cached,
+    matches: result.matches || [],
+    stale: result.stale || false,
+    timestamp: new Date().toISOString(),
+  });
+});
 
 app.get('/api/player-stats', async (req, res) => {
   try {
@@ -504,8 +561,13 @@ app.get('/api/player-stats', async (req, res) => {
     const line = Math.max(0.5, Number(req.query.line || 2.5));
     const limit = Math.min(15, Math.max(1, Number(req.query.limit || 10)));
 
-    const payload = await fetchSportmonksLivescores(false);
-    const matches = Array.isArray(payload.matches) ? payload.matches : [];
+    let payload = await fetchSportmonksLivescores(false);
+    let matches = Array.isArray(payload.matches) ? payload.matches : [];
+    if (matches.length === 0 && hasValidToken()) {
+      payload = await fetchSportmonksLivescores(true);
+      matches = Array.isArray(payload.matches) ? payload.matches : [];
+    }
+
     const match = matches.find((m) => String(m.id) === matchId) || matches[0] || null;
     const player =
       match?.players?.find((p) => String(p.id) === playerId) ||
@@ -514,6 +576,7 @@ app.get('/api/player-stats', async (req, res) => {
 
     if (!match || !player) {
       return res.json({
+        source: 'none',
         player: null,
         match: match
           ? {
@@ -535,67 +598,32 @@ app.get('/api/player-stats', async (req, res) => {
       });
     }
 
-    // Seed determinista por jugador + partido + mercado para mantener consistencia entre refrescos
-    const seedStr = `${player.id}-${match.id}-${market}`;
-    let seed = 0;
-    for (let i = 0; i < seedStr.length; i++) {
-      seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
-    }
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
+    let source = 'sportmonks_history';
+    let games = await fetchRealPlayerHistoryFromSportmonks(player.id, match, market, limit);
 
-    const currentLiveVal = Number(player?.stats?.[market] ?? 0);
-    const baseByMarket = {
-      shots_total: 2.4,
-      shots_on_target: 1.1,
-      fouls_committed: 1.6,
-      fouls_drawn: 1.8,
-      passes: 38,
-      tackles: 2.1,
-      saves: 3.2,
-    };
-    const baseMean =
-      currentLiveVal > 0
-        ? Math.max(currentLiveVal, baseByMarket[market] || 2)
-        : baseByMarket[market] || 2;
-
-    const rivals = [
-      'River Plate', 'Racing Club', 'Independiente', 'San Lorenzo',
-      'Argentinos Jrs', 'Estudiantes', 'Vélez', 'Talleres',
-      'Rosario Central', 'Lanús', 'Huracán', 'Banfield',
-      'Defensa y Justicia', 'Belgrano', 'Godoy Cruz',
-    ];
-
-    const games = [];
-    for (let i = limit - 1; i >= 0; i--) {
-      const r = rand();
-      const spread = market === 'passes' ? 14 : 2.5;
-      const rawVal = Math.max(0, Math.round(baseMean + (r - 0.45) * spread * 2));
-      const minutes = Math.min(90, Math.max(35, Math.round(62 + rand() * 28)));
-      const d = new Date();
-      d.setDate(d.getDate() - (i * 4 + 2));
-      const dateLabel = d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
-      const rival = rivals[(i + (seed % rivals.length)) % rivals.length];
-
-      games.push({
-        index: limit - i,
-        dateLabel,
-        rival,
-        minutes,
-        value: rawVal,
-        hit: rawVal >= line,
-      });
+    if (!Array.isArray(games) || games.length === 0) {
+      source = 'estimated_fallback';
+      games = buildFallbackPlayerGames(player, match, market, line, limit);
+    } else {
+      games = games.map((g, idx) => ({
+        ...g,
+        index: idx + 1,
+        hit: Number(g.value) >= line,
+      }));
     }
 
     const total = games.length;
     const hits = games.filter((g) => g.hit).length;
-    const avg = total ? Number((games.reduce((acc, g) => acc + g.value, 0) / total).toFixed(2)) : 0;
-    const avgMinutes = total ? Math.round(games.reduce((acc, g) => acc + g.minutes, 0) / total) : 0;
+    const avg = total
+      ? Number((games.reduce((acc, g) => acc + Number(g.value || 0), 0) / total).toFixed(2))
+      : 0;
+    const avgMinutes = total
+      ? Math.round(games.reduce((acc, g) => acc + Number(g.minutes || 0), 0) / total)
+      : 0;
     const hitRate = total ? Math.round((hits / total) * 100) : 0;
 
     res.json({
+      source,
       player: {
         id: player.id,
         name: player.name,
@@ -624,9 +652,13 @@ app.get('/api/player-stats', async (req, res) => {
   }
 });
 
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 app.listen(PORT, () => {
   console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
@@ -641,5 +673,3 @@ if (hasValidToken()) {
 }
 
 module.exports = app;
-
-// Fin de server.js
