@@ -74,21 +74,21 @@
           <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald"></span>
         </button>
 
-        <!-- ESTADISTICAS DE JUGADOR -->
+   <!-- ESTADISTICAS DE JUGADOR (BLOQUEADO TEMPORALMENTE) -->
         <div class="pt-2 border-t border-brand-border/60 space-y-1">
           <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-500">Módulos</p>
           <button
+            id="btn-nav-player-stats"
             type="button"
+            disabled
+            aria-disabled="true"
             data-nav-target="player-stats"
-            class="w-full flex items-center justify-between text-left px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-brand-elevated border border-brand-border transition cursor-pointer"
+            class="w-full flex items-center justify-between text-left px-3 py-2.5 rounded-xl text-slate-500 bg-brand-elevated/40 border border-brand-border/60 opacity-55 cursor-not-allowed select-none"
           >
             <span>Estadísticas Jugador</span>
-            <span class="text-[10px] font-mono text-emerald-400">1-15</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">PRONTO</span>
           </button>
         </div>
-      </nav>
-    </div>
-
     <div class="text-[11px] text-slate-500 border-t border-brand-border pt-3">
       STATS TRACKER · v1.0
     </div>
@@ -1538,14 +1538,18 @@
         overlay?.classList.add('hidden');
       }
 
-      document.querySelectorAll('[data-nav-target]').forEach((btn) => {
-        btn.addEventListener('click', () => {
+document.querySelectorAll('[data-nav-target]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
           const target = btn.getAttribute('data-nav-target');
+          if (btn.disabled || btn.getAttribute('aria-disabled') === 'true' || target === 'player-stats') {
+            e.preventDefault();
+            showToast('Módulo en pausa', 'Estadísticas Jugador queda bloqueado por el momento.', 'amber');
+            return;
+          }
           if (target) moveSharedFiltersTo(target);
           closeSidebar();
         });
       });
-
       document.getElementById('stats-market-select')?.addEventListener('change', (e) => {
         state.statsMarket = e.target.value;
         renderStatsModule();
