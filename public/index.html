@@ -289,6 +289,132 @@
     </div>
   </div>
 
+<!-- Modal Selección de Plan (Free vs Pro $1.99) -->
+<div id="plan-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
+    <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between gap-3">
+      <div>
+        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          Paso final de tu cuenta
+        </span>
+        <h2 class="text-lg font-extrabold text-white mt-1">Elegí tu plan en Stats Tracker</h2>
+        <p class="text-xs text-slate-400">
+          Arrancá gratis en un clic o activá el plan Pro por <strong class="text-amber-400">$1.99</strong>. Podés cambiarlo más adelante.
+        </p>
+      </div>
+      <button
+        id="btn-close-plan-modal"
+        type="button"
+        class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+        aria-label="Cerrar selector de planes"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Dos columnas lado a lado en escritorio -->
+    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- PLAN FREE -->
+      <div class="bg-brand-elevated/80 border border-brand-border rounded-2xl p-5 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Plan Inicial</span>
+              <h3 class="text-xl font-extrabold text-white">Free</h3>
+            </div>
+            <div class="text-right font-mono">
+              <span class="text-2xl font-black text-emerald-400">$0</span>
+              <span class="block text-[11px] text-slate-400">para siempre</span>
+            </div>
+          </div>
+
+          <ul class="space-y-2.5 text-xs text-slate-200 border-t border-brand-border pt-4">
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span>Seguimiento en vivo (Ticket Espejo) con cupo base de tickets activos</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span>Hasta 2 alertas configurables básicas (ej. falta 1 acción o minuto clave)</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span>Duplicado rápido de tickets recientes y participación en el Leaderboard</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span>Historial básico de tus últimos tickets cerrados</span>
+            </li>
+            <li class="flex items-start gap-2 text-slate-400">
+              <span class="text-slate-500 font-bold">•</span>
+              <span>Incluye banners publicitarios en los laterales</span>
+            </li>
+          </ul>
+        </div>
+
+        <button
+          id="btn-select-plan-free"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+        >
+          Elegir Plan Free ($0)
+        </button>
+      </div>
+
+      <!-- PLAN PRO ($1.99) -->
+      <div class="bg-brand-elevated border-2 border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 relative">
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Recomendado
+              </span>
+              <h3 class="text-xl font-extrabold text-white mt-1">Pro</h3>
+            </div>
+            <div class="text-right font-mono">
+              <span class="text-2xl font-black text-amber-400">$1.99</span>
+              <span class="block text-[11px] text-slate-400">por mes</span>
+            </div>
+          </div>
+
+          <ul class="space-y-2.5 text-xs text-slate-100 border-t border-brand-border pt-4">
+            <li class="flex items-start gap-2">
+              <span class="text-amber-400 font-bold">★</span>
+              <span><strong>Alertas configurables avanzadas:</strong> falta 1 acción, línea cumplida, minuto exacto o sustitución</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-amber-400 font-bold">★</span>
+              <span><strong>Plantillas y clonado rápido</strong> de combinadas para armar en segundos</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-amber-400 font-bold">★</span>
+              <span><strong>Hit Rate personal detallado:</strong> rendimiento por mercado (remates, faltas, entradas, etc.)</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-amber-400 font-bold">★</span>
+              <span>Mayor límite de tickets activos en seguimiento</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-amber-400 font-bold">★</span>
+              <span>Vista limpia sin anuncios laterales</span>
+            </li>
+          </ul>
+        </div>
+
+        <button
+          id="btn-select-plan-pro"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer"
+        >
+          Activar Plan Pro · $1.99
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
     <div id="module-tracker" class="space-y-6">
       <!-- Estado de sincronización y filtros -->
@@ -386,9 +512,6 @@
               <h2 class="text-base font-extrabold text-white">Armar Ticket Espejo</h2>
               <p class="text-xs text-slate-400">Replicá tu jugada para seguirla sin entrar al casino</p>
             </div>
-            <span id="session-badge" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-brand-elevated border border-brand-border text-slate-300">
-              0% Sesión
-            </span>
           </div>
 
           <!-- Seleccionar Jugador -->
@@ -1430,6 +1553,9 @@ function getCurrentMonthKey() {
       renderActiveTickets();
       renderHistoryTickets();
       renderLeaderboardModal();
+      state.plan = data.plan === 'pro' ? 'pro' : 'free';
+      state.planSelected = Boolean(data.planSelected);
+      applyPlanVisualState();
     }
 
     async function persistCurrentUserData() {
@@ -1440,12 +1566,86 @@ function getCurrentMonthKey() {
           activeTickets: state.activeTickets,
           historyTickets: state.historyTickets,
           leaderboard: state.leaderboard,
+          plan: state.plan || 'free',              
+          planSelected: Boolean(state.planSelected), 
           updatedAt: new Date().toISOString(),
         });
       } catch (_err) {
         showToast('Aviso de guardado', 'No se pudo sincronizar con la nube en este momento.', 'amber');
       }
     }
+
+    // Asegurate de tener `plan: 'free'` dentro de tu objeto `state`
+state.plan = state.plan || 'free';
+
+const PLAN_CONFIG = {
+  free: {
+    id: 'free',
+    label: 'Free',
+    price: 0,
+    maxActiveTickets: 5,
+    maxAlerts: 2,
+    showAds: true,
+  },
+  pro: {
+    id: 'pro',
+    label: 'Pro',
+    price: 1.99,
+    maxActiveTickets: 25,
+    maxAlerts: 999,
+    showAds: false,
+  },
+};
+
+function getCurrentPlanConfig() {
+  return PLAN_CONFIG[state.plan] || PLAN_CONFIG.free;
+}
+
+function applyPlanVisualState() {
+  const cfg = getCurrentPlanConfig();
+  // Ocultar/mostrar bloques de anuncios si existen en el DOM
+  document.querySelectorAll('[data-ad-banner]').forEach((banner) => {
+    banner.classList.toggle('hidden', !cfg.showAds);
+  });
+}
+
+function openPlanModal() {
+  const modal = document.getElementById('plan-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+}
+
+function closePlanModal() {
+  const modal = document.getElementById('plan-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+}
+
+async function selectUserPlan(planId) {
+  const chosen = PLAN_CONFIG[planId] ? planId : 'free';
+  state.plan = chosen;
+  state.planSelected = true;
+  applyPlanVisualState();
+  closePlanModal();
+
+  await persistCurrentUserData();
+
+  if (chosen === 'free') {
+    showToast('Plan Free activado', 'Tu cuenta ya está configurada en el plan gratuito ($0).', 'emerald');
+  } else {
+    // Punto listo para conectar tu pasarela de pago (Stripe / Mercado Pago / PayPal) más adelante
+    showToast(
+      'Plan Pro ($1.99) seleccionado',
+      'Quedó marcado como Pro en tu cuenta; conectá acá tu pasarela de pago cuando quieras cobrar.',
+      'amber'
+    );
+  }
+}
+
+// Exponer para el script type="module" de Firebase
+window.openPlanModal = openPlanModal;
+window.applyPlanVisualState = applyPlanVisualState;
+
 
     function saveDraftAsTicket() {
       if (state.draftSelections.length === 0) return;
@@ -1742,6 +1942,14 @@ function getCurrentMonthKey() {
       document.getElementById('tab-auth-login')?.addEventListener('click', () => setAuthMode('login'));
       document.getElementById('tab-auth-register')?.addEventListener('click', () => setAuthMode('register'));
 
+      document.getElementById('btn-close-plan-modal')?.addEventListener('click', closePlanModal);
+      document.getElementById('plan-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'plan-modal') closePlanModal();
+});
+      document.getElementById('btn-select-plan-free')?.addEventListener('click', () => selectUserPlan('free'));
+      document.getElementById('btn-select-plan-pro')?.addEventListener('click', () => selectUserPlan('pro'));
+
+
       document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
       document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
 
@@ -1962,20 +2170,23 @@ function getCurrentMonthKey() {
         submitBtn.textContent = mode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
       }
 
-      try {
-        if (mode === 'register') {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          if (displayName && cred.user) {
-            await updateProfile(cred.user, { displayName });
-            updateAuthUI({ ...cred.user, displayName });
-          }
-          showToast('Cuenta creada', 'Te registraste y ya iniciaste sesión.', 'emerald');
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-          showToast('Sesión iniciada', 'Bienvenido de nuevo a Stats Tracker.', 'emerald');
+try {
+      if (mode === 'register') {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        if (displayName && cred.user) {
+          await updateProfile(cred.user, { displayName });
+          updateAuthUI({ ...cred.user, displayName });
         }
+        // 👇 REEMPLAZÁ EL showToast Y closeAuthModal DE ESTA RAMA POR ESTO:
         closeAuthModal();
-      } catch (err) {
+        showToast('Cuenta creada', 'Elegí tu plan para comenzar.', 'emerald');
+        window.openPlanModal?.();
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+        showToast('Sesión iniciada', 'Bienvenido de nuevo a Stats Tracker.', 'emerald');
+        closeAuthModal();
+      }
+    } catch (err) {
         const msg =
           err?.code === 'auth/email-already-in-use'
             ? 'Ese correo ya está registrado. Probá iniciar sesión.'
