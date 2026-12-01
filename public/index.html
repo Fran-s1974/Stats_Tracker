@@ -152,6 +152,15 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+
+        <button
+          id="btn-plans"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer">
+          Planes · <span id="header-plan-label" class="font-mono">FREE</span>
+        </button>
+
+
         <button
           id="btn-leaderboard"
           type="button"
@@ -1603,10 +1612,33 @@ function getCurrentPlanConfig() {
 
 function applyPlanVisualState() {
   const cfg = getCurrentPlanConfig();
-  // Ocultar/mostrar bloques de anuncios si existen en el DOM
+  const isPro = cfg.id === 'pro';
+
   document.querySelectorAll('[data-ad-banner]').forEach((banner) => {
     banner.classList.toggle('hidden', !cfg.showAds);
   });
+
+  const headerLabel = document.getElementById('header-plan-label');
+  if (headerLabel) {
+    headerLabel.textContent = isPro ? 'PRO ($1.99)' : 'FREE';
+  }
+
+  const badge = document.getElementById('sidebar-plan-badge');
+  if (badge) {
+    badge.textContent = isPro ? 'PRO · $1.99' : 'FREE';
+    badge.className = isPro
+      ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
+      : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+  }
+
+  const btnFree = document.getElementById('btn-select-plan-free');
+  const btnPro = document.getElementById('btn-select-plan-pro');
+  if (btnFree) {
+    btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
+  }
+  if (btnPro) {
+    btnPro.textContent = isPro ? 'Plan Pro activo ($1.99)' : 'Activar Plan Pro · $1.99';
+  }
 }
 
 function openPlanModal() {
@@ -1942,13 +1974,15 @@ window.applyPlanVisualState = applyPlanVisualState;
       document.getElementById('tab-auth-login')?.addEventListener('click', () => setAuthMode('login'));
       document.getElementById('tab-auth-register')?.addEventListener('click', () => setAuthMode('register'));
 
+      
+      document.getElementById('btn-plans')?.addEventListener('click', openPlanModal);
       document.getElementById('btn-close-plan-modal')?.addEventListener('click', closePlanModal);
       document.getElementById('plan-modal')?.addEventListener('click', (e) => {
       if (e.target.id === 'plan-modal') closePlanModal();
 });
       document.getElementById('btn-select-plan-free')?.addEventListener('click', () => selectUserPlan('free'));
       document.getElementById('btn-select-plan-pro')?.addEventListener('click', () => selectUserPlan('pro'));
-
+document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => {closeSidebar();openPlanModal();});
 
       document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
       document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
