@@ -164,11 +164,130 @@
           type="button"
           class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border text-white transition cursor-pointer"
         >
-          Conectar
+          Iniciar sesión
         </button>
       </div>
     </div>
   </header>
+
+  <!-- Modal Iniciar sesión / Registrarse -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
+        <div>
+          <h2 id="auth-modal-title" class="text-base font-extrabold text-white">Iniciar sesión</h2>
+          <p id="auth-modal-subtitle" class="text-xs text-slate-400">
+            Ingresá o creá tu cuenta para guardar tu perfil y competir en el Leaderboard
+          </p>
+        </div>
+        <button
+          id="btn-close-auth-modal"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+          aria-label="Cerrar modal de acceso"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Vista cuando el usuario ya está autenticado -->
+        <div id="auth-logged-in-box" class="hidden space-y-4">
+          <div class="bg-brand-elevated border border-emerald-500/30 rounded-xl p-4 space-y-1">
+            <div class="text-[11px] font-bold uppercase text-emerald-400">Sesión iniciada</div>
+            <div id="auth-current-user-email" class="text-sm font-bold text-white break-all"></div>
+            <div id="auth-current-user-name" class="text-xs text-slate-400"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button
+              id="btn-auth-logout"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 transition cursor-pointer"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+
+        <!-- Vista de Login / Registro -->
+        <div id="auth-form-box" class="space-y-4">
+          <div class="grid grid-cols-2 gap-1.5 bg-brand-elevated p-1 rounded-xl border border-brand-border text-xs font-bold">
+            <button
+              id="tab-auth-login"
+              type="button"
+              class="py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer"
+            >
+              Iniciar sesión
+            </button>
+            <button
+              id="tab-auth-register"
+              type="button"
+              class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+            >
+              Registrarse
+            </button>
+          </div>
+
+          <form id="auth-email-form" class="space-y-3">
+            <div id="auth-name-group" class="hidden space-y-1">
+              <label for="auth-name-input" class="block text-xs font-bold text-slate-200">Nombre o apodo</label>
+              <input
+                id="auth-name-input"
+                type="text"
+                placeholder="Ej. Lucas_99"
+                class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <label for="auth-email-input" class="block text-xs font-bold text-slate-200">Correo electrónico</label>
+              <input
+                id="auth-email-input"
+                type="email"
+                required
+                placeholder="tu@correo.com"
+                class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <label for="auth-password-input" class="block text-xs font-bold text-slate-200">Contraseña</label>
+              <input
+                id="auth-password-input"
+                type="password"
+                required
+                minlength="6"
+                placeholder="Mínimo 6 caracteres"
+                class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <button
+              id="btn-auth-submit"
+              type="submit"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+            >
+              Iniciar sesión
+            </button>
+          </form>
+
+          <div class="relative py-1 flex items-center justify-center">
+            <div class="border-t border-brand-border w-full"></div>
+            <span class="px-2.5 text-[10px] uppercase text-slate-500 bg-brand-card shrink-0">o</span>
+            <div class="border-t border-brand-border w-full"></div>
+          </div>
+
+          <button
+            id="btn-auth-google"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-white transition cursor-pointer"
+          >
+            Continuar con Google
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
     <div id="module-tracker" class="space-y-6">
@@ -626,7 +745,7 @@
       confirmClearAll: false,
       confirmClearAllTimeout: null,
       tabAlertEnabled: false,
-      firebaseConnected: false,
+      user: null,
       filters: {
         league: 'ALL',
         status: 'ALL',
@@ -663,6 +782,83 @@
       el.innerHTML = `<div class="font-extrabold">${title}</div><div class="text-slate-300">${message}</div>`;
       container.appendChild(el);
       setTimeout(() => el.remove(), 4000);
+    }
+
+    function updateAuthUI(user) {
+      state.user = user || null;
+      const btn = document.getElementById('btn-connect');
+      const loggedBox = document.getElementById('auth-logged-in-box');
+      const formBox = document.getElementById('auth-form-box');
+      const emailEl = document.getElementById('auth-current-user-email');
+      const nameEl = document.getElementById('auth-current-user-name');
+
+      if (btn) {
+        if (user) {
+          const shortName = user.displayName || (user.email ? user.email.split('@')[0] : 'Conectado');
+          btn.textContent = `Conectado · ${shortName}`;
+          btn.className =
+            'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 transition cursor-pointer';
+        } else {
+          btn.textContent = 'Iniciar sesión';
+          btn.className =
+            'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border text-white transition cursor-pointer';
+        }
+      }
+
+      if (user) {
+        state.leaderboard.userName = user.displayName || (user.email ? user.email.split('@')[0] : 'Vos');
+        if (emailEl) emailEl.textContent = user.email || 'Cuenta activa';
+        if (nameEl) nameEl.textContent = user.displayName ? `Usuario: ${user.displayName}` : 'Autenticado con Firebase';
+        loggedBox?.classList.remove('hidden');
+        formBox?.classList.add('hidden');
+      } else {
+        state.leaderboard.userName = 'Vos';
+        loggedBox?.classList.add('hidden');
+        formBox?.classList.remove('hidden');
+      }
+
+      renderLeaderboardModal();
+    }
+
+    function openAuthModal(mode = 'login') {
+      const modal = document.getElementById('auth-modal');
+      setAuthMode(mode);
+      modal?.classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal')?.classList.add('hidden');
+    }
+
+    function setAuthMode(mode) {
+      const isRegister = mode === 'register';
+      const titleEl = document.getElementById('auth-modal-title');
+      const subtitleEl = document.getElementById('auth-modal-subtitle');
+      const nameGroup = document.getElementById('auth-name-group');
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const tabLogin = document.getElementById('tab-auth-login');
+      const tabRegister = document.getElementById('tab-auth-register');
+
+      document.getElementById('auth-email-form')?.setAttribute('data-mode', isRegister ? 'register' : 'login');
+
+      if (titleEl) titleEl.textContent = isRegister ? 'Registrarse' : 'Iniciar sesión';
+      if (subtitleEl) {
+        subtitleEl.textContent = isRegister
+          ? 'Creá tu cuenta gratuita con correo y contraseña'
+          : 'Ingresá con tu cuenta para gestionar tu perfil y ranking';
+      }
+      if (nameGroup) nameGroup.classList.toggle('hidden', !isRegister);
+      if (submitBtn) submitBtn.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
+
+      if (tabLogin && tabRegister) {
+        if (isRegister) {
+          tabRegister.className = 'py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer';
+          tabLogin.className = 'py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+        } else {
+          tabLogin.className = 'py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer';
+          tabRegister.className = 'py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+        }
+      }
     }
 
     function normalizeLeagueName(name) {
@@ -1388,10 +1584,6 @@
         populateMatchSelect();
         renderActiveTickets();
 
-        if (state.activeModule === 'player-stats') {
-          renderStatsModule();
-        }
-
         const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
         if (syncLabel) {
           syncLabel.textContent = `Feed sincronizado (${nowTime}) · Delay ~15s`;
@@ -1409,6 +1601,14 @@
     }
 
     function bindEvents() {
+      document.getElementById('btn-connect')?.addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('btn-close-auth-modal')?.addEventListener('click', closeAuthModal);
+      document.getElementById('auth-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'auth-modal') closeAuthModal();
+      });
+      document.getElementById('tab-auth-login')?.addEventListener('click', () => setAuthMode('login'));
+      document.getElementById('tab-auth-register')?.addEventListener('click', () => setAuthMode('register'));
+
       document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
       document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
 
@@ -1491,7 +1691,11 @@
       document.getElementById('btn-close-sidebar')?.addEventListener('click', closeSidebar);
       overlay?.addEventListener('click', closeSidebar);
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeSidebar();
+        if (e.key === 'Escape') {
+          closeSidebar();
+          closeAuthModal();
+          closeLeaderboardModal();
+        }
       });
 
       document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
@@ -1521,6 +1725,16 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAnalytics } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js';
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signOut,
+      updateProfile,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 
     const firebaseConfig = {
       apiKey: 'AIzaSyDVpPtJojNr3s-mXZJu3NH_YtGNkMa3ZCE',
@@ -1536,30 +1750,88 @@
     try {
       getAnalytics(app);
     } catch (_err) {
-      // Analytics puede omitirse si el navegador bloquea medición o está en entorno local
+      // Analytics opcional en entornos locales
     }
 
-    const connectBtn = document.getElementById('btn-connect');
-    connectBtn?.addEventListener('click', async () => {
-      connectBtn.disabled = true;
-      connectBtn.textContent = 'Conectando...';
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    onAuthStateChanged(auth, (user) => {
+      updateAuthUI(user);
+    });
+
+    const authForm = document.getElementById('auth-email-form');
+    authForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mode = authForm.getAttribute('data-mode') || 'login';
+      const nameInput = document.getElementById('auth-name-input');
+      const emailInput = document.getElementById('auth-email-input');
+      const passInput = document.getElementById('auth-password-input');
+      const submitBtn = document.getElementById('btn-auth-submit');
+
+      const email = String(emailInput?.value || '').trim();
+      const password = String(passInput?.value || '');
+      const displayName = String(nameInput?.value || '').trim();
+
+      if (!email || !password) return;
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = mode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
+      }
+
       try {
-        state.firebaseConnected = Boolean(app?.options?.projectId);
-        await syncLiveMatchesFromBackend();
-        showToast(
-          'Conectado a Firebase',
-          `Proyecto ${firebaseConfig.projectId} activo y partidos sincronizados.`,
-          'emerald'
-        );
-      } catch (_err) {
-        showToast(
-          'Error de conexión',
-          'No se pudo completar la sincronización con Firebase/servidor.',
-          'rose'
-        );
+        if (mode === 'register') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (displayName && cred.user) {
+            await updateProfile(cred.user, { displayName });
+            updateAuthUI({ ...cred.user, displayName });
+          }
+          showToast('Cuenta creada', 'Te registraste y ya iniciaste sesión.', 'emerald');
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast('Sesión iniciada', 'Bienvenido de nuevo a Stats Tracker.', 'emerald');
+        }
+        closeAuthModal();
+      } catch (err) {
+        const msg =
+          err?.code === 'auth/email-already-in-use'
+            ? 'Ese correo ya está registrado. Probá iniciar sesión.'
+            : err?.code === 'auth/invalid-credential'
+            ? 'Correo o contraseña incorrectos.'
+            : err?.code === 'auth/weak-password'
+            ? 'La contraseña debe tener al menos 6 caracteres.'
+            : err?.message || 'No se pudo completar la autenticación.';
+        showToast('Error de acceso', msg, 'rose');
       } finally {
-        connectBtn.disabled = false;
-        connectBtn.textContent = state.firebaseConnected ? 'Conectado' : 'Conectar';
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = mode === 'register' ? 'Crear cuenta' : 'Iniciar sesión';
+        }
+      }
+    });
+
+    document.getElementById('btn-auth-google')?.addEventListener('click', async () => {
+      try {
+        await signInWithPopup(auth, googleProvider);
+        showToast('Conectado con Google', 'Tu sesión quedó activa.', 'emerald');
+        closeAuthModal();
+      } catch (err) {
+        const msg =
+          err?.code === 'auth/popup-closed-by-user'
+            ? 'Cerraste la ventana de Google antes de terminar.'
+            : err?.message || 'No se pudo iniciar sesión con Google.';
+        showToast('Error con Google', msg, 'rose');
+      }
+    });
+
+    document.getElementById('btn-auth-logout')?.addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        showToast('Sesión cerrada', 'Cerraste sesión correctamente.', 'amber');
+        closeAuthModal();
+      } catch (_err) {
+        showToast('Error', 'No se pudo cerrar la sesión.', 'rose');
       }
     });
   </script>
