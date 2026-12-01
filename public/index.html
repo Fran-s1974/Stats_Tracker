@@ -74,15 +74,16 @@
           <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald"></span>
         </button>
 
-        <!-- Espacio listo para la próxima opción que agregues -->
-        <div class="pt-2 border-t border-brand-border/60">
+        <!-- ESTADISTICAS DE JUGADOR -->
+        <div class="pt-2 border-t border-brand-border/60 space-y-1">
           <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-500">Módulos</p>
           <button
             type="button"
-            disabled
-            class="w-full text-left px-3 py-2.5 rounded-xl text-slate-500 bg-brand-elevated/40 border border-dashed border-brand-border cursor-not-allowed"
+            data-nav-target="player-stats"
+            class="w-full flex items-center justify-between text-left px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-brand-elevated border border-brand-border transition cursor-pointer"
           >
-            + Próxima sección...
+            <span>Estadísticas Jugador</span>
+            <span class="text-[10px] font-mono text-emerald-400">1-15</span>
           </button>
         </div>
       </nav>
@@ -149,239 +150,371 @@
   </header>
 
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
-    <!-- Estado de sincronización y filtros -->
-    <section class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 font-bold tracking-wide uppercase text-emerald-400">
-          <span class="w-2 h-2 rounded-full bg-brand-emerald animate-live-dot"></span>
-          <span id="status-banner-title">PARTIDOS DISPONIBLES</span>
-          <span id="matches-count-badge" class="ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px]">0</span>
-        </div>
-        <div id="feed-sync-label" class="text-slate-400 font-mono">
-          Feed sincronizado · Delay ~15s
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5 bg-brand-card border border-brand-border rounded-xl p-3">
-        <!-- Filtro por Liga -->
-        <div class="flex items-center gap-1.5">
-          <label for="filter-league" class="text-[11px] font-bold uppercase text-slate-400">Liga:</label>
-          <select
-            id="filter-league"
-            class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
-          >
-            <option value="ALL">Todas las ligas</option>
-            <option value="LaLiga">LaLiga</option>
-            <option value="Premier League">Premier League</option>
-            <option value="Bundesliga">Bundesliga</option>
-            <option value="Serie A">Serie A</option>
-            <option value="Liga Profesional">Liga Profesional</option>
-          </select>
-        </div>
-
-        <!-- Filtro por Estado -->
-        <div class="flex items-center gap-1.5">
-          <label for="filter-status" class="text-[11px] font-bold uppercase text-slate-400">Estado:</label>
-          <select
-            id="filter-status"
-            class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
-          >
-            <option value="ALL">Todos (En vivo y Próximos)</option>
-            <option value="LIVE">Solo En vivo</option>
-            <option value="UPCOMING">Solo Próximos</option>
-          </select>
-        </div>
-
-        <!-- Filtro por Día / Rango de días -->
-        <div class="flex items-center gap-1.5">
-          <label for="filter-day-range" class="text-[11px] font-bold uppercase text-slate-400">Días:</label>
-          <select
-            id="filter-day-range"
-            class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
-          >
-            <option value="7">Toda la semana (7 días)</option>
-            <option value="0">Hoy</option>
-            <option value="1">Hoy y mañana</option>
-            <option value="WEDNESDAY">Hasta el miércoles</option>
-            <option value="THURSDAY">Hasta el jueves</option>
-            <option value="FRIDAY">Hasta el viernes</option>
-            <option value="SATURDAY">Hasta el sábado</option>
-          </select>
-        </div>
-
-        <!-- Buscador -->
-        <div class="flex items-center gap-1.5 flex-1 min-w-[180px]">
-          <label for="filter-search" class="text-[11px] font-bold uppercase text-slate-400">Buscar:</label>
-          <input
-            id="filter-search"
-            type="text"
-            placeholder="Equipo o liga..."
-            class="w-full bg-brand-elevated border border-brand-border rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-          />
-        </div>
-
-        <button
-          id="btn-clear-filters"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
-        >
-          Limpiar filtros
-        </button>
-      </div>
-
-      <!-- Tira de partidos filtrados -->
-      <div id="matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-    </section>
-
-    <!-- Zona principal: Ticket Espejo + Seguimiento -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Armar Ticket Espejo -->
-      <div class="lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <h2 class="text-base font-extrabold text-white">Armar Ticket Espejo</h2>
-            <p class="text-xs text-slate-400">Replicá tu jugada para seguirla sin entrar al casino</p>
+    <div id="module-tracker" class="space-y-6">
+      <!-- Estado de sincronización y filtros -->
+      <section class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 font-bold tracking-wide uppercase text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-brand-emerald animate-live-dot"></span>
+            <span id="status-banner-title">PARTIDOS DISPONIBLES</span>
+            <span id="matches-count-badge" class="ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px]">0</span>
           </div>
-          <span id="session-badge" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-brand-elevated border border-brand-border text-slate-300">
-            0% Sesión
-          </span>
+          <div id="feed-sync-label" class="text-slate-400 font-mono">
+            Feed sincronizado · Delay ~15s
+          </div>
         </div>
 
-        <!-- Seleccionar Jugador -->
-        <div class="space-y-1.5">
-          <label for="select-player" class="block text-xs font-bold text-slate-200">
-            Seleccionar jugador
-          </label>
-          <select
-            id="select-player"
-            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
-          >
-            <option value="">-- Seleccioná un jugador --</option>
-          </select>
+        <div id="shared-filters-slot-tracker">
+          <div id="shared-filters-bar" class="flex flex-wrap items-center gap-2.5 bg-brand-card border border-brand-border rounded-xl p-3">
+            <!-- Filtro por Liga -->
+            <div class="flex items-center gap-1.5">
+              <label for="filter-league" class="text-[11px] font-bold uppercase text-slate-400">Liga:</label>
+              <select
+                id="filter-league"
+                class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+              >
+                <option value="ALL">Todas las ligas</option>
+                <option value="LaLiga">LaLiga</option>
+                <option value="Premier League">Premier League</option>
+                <option value="Bundesliga">Bundesliga</option>
+                <option value="Serie A">Serie A</option>
+                <option value="Liga Profesional">Liga Profesional</option>
+              </select>
+            </div>
+
+            <!-- Filtro por Estado -->
+            <div class="flex items-center gap-1.5">
+              <label for="filter-status" class="text-[11px] font-bold uppercase text-slate-400">Estado:</label>
+              <select
+                id="filter-status"
+                class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+              >
+                <option value="ALL">Todos (En vivo y Próximos)</option>
+                <option value="LIVE">Solo En vivo</option>
+                <option value="UPCOMING">Solo Próximos</option>
+              </select>
+            </div>
+
+            <!-- Filtro por Día / Rango de días -->
+            <div class="flex items-center gap-1.5">
+              <label for="filter-day-range" class="text-[11px] font-bold uppercase text-slate-400">Días:</label>
+              <select
+                id="filter-day-range"
+                class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+              >
+                <option value="7">Toda la semana (7 días)</option>
+                <option value="0">Hoy</option>
+                <option value="1">Hoy y mañana</option>
+                <option value="WEDNESDAY">Hasta el miércoles</option>
+                <option value="THURSDAY">Hasta el jueves</option>
+                <option value="FRIDAY">Hasta el viernes</option>
+                <option value="SATURDAY">Hasta el sábado</option>
+              </select>
+            </div>
+
+            <!-- Buscador -->
+            <div class="flex items-center gap-1.5 flex-1 min-w-[180px]">
+              <label for="filter-search" class="text-[11px] font-bold uppercase text-slate-400">Buscar:</label>
+              <input
+                id="filter-search"
+                type="text"
+                placeholder="Equipo o liga..."
+                class="w-full bg-brand-elevated border border-brand-border rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <button
+              id="btn-clear-filters"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+            >
+              Limpiar filtros
+            </button>
+          </div>
         </div>
 
-        <!-- Mercado y Objetivo -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2 space-y-1.5">
-            <label for="select-market" class="block text-xs font-bold text-slate-200">
-              Mercado Estadístico
+        <!-- Tira de partidos filtrados -->
+        <div id="matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- Zona principal: Ticket Espejo + Seguimiento -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Armar Ticket Espejo -->
+        <div class="lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Armar Ticket Espejo</h2>
+              <p class="text-xs text-slate-400">Replicá tu jugada para seguirla sin entrar al casino</p>
+            </div>
+            <span id="session-badge" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-brand-elevated border border-brand-border text-slate-300">
+              0% Sesión
+            </span>
+          </div>
+
+          <!-- Seleccionar Jugador -->
+          <div class="space-y-1.5">
+            <label for="select-player" class="block text-xs font-bold text-slate-200">
+              Seleccionar jugador
             </label>
             <select
-              id="select-market"
+              id="select-player"
               class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="shots_total">Remates</option>
-              <option value="shots_on_target">Remates al arco</option>
-              <option value="fouls_committed">Faltas cometidas</option>
-              <option value="fouls_drawn">Faltas recibidas</option>
-              <option value="passes">Pases</option>
-              <option value="tackles">Entradas</option>
-              <option value="saves">Atajadas</option>
+              <option value="">-- Seleccioná un jugador --</option>
             </select>
           </div>
 
-          <div class="space-y-1.5">
-            <label for="input-target" class="block text-xs font-bold text-slate-200">
-              Objetivo (+)
+          <!-- Mercado y Objetivo -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2 space-y-1.5">
+              <label for="select-market" class="block text-xs font-bold text-slate-200">
+                Mercado Estadístico
+              </label>
+              <select
+                id="select-market"
+                class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+              >
+                <option value="shots_total">Remates</option>
+                <option value="shots_on_target">Remates al arco</option>
+                <option value="fouls_committed">Faltas cometidas</option>
+                <option value="fouls_drawn">Faltas recibidas</option>
+                <option value="passes">Pases</option>
+                <option value="tackles">Entradas</option>
+                <option value="saves">Atajadas</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="input-target" class="block text-xs font-bold text-slate-200">
+                Objetivo (+)
+              </label>
+              <input
+                id="input-target"
+                type="number"
+                min="1"
+                step="1"
+                value="5"
+                class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+          </div>
+
+          <!-- Cuota -->
+          <div class="space-y-1.5 max-w-[200px]">
+            <label for="input-odds" class="block text-xs font-bold text-slate-200">
+              Cuota
             </label>
             <input
-              id="input-target"
+              id="input-odds"
               type="number"
-              min="1"
-              step="1"
-              value="5"
-              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500"
+              min="1.01"
+              step="0.01"
+              value="1.90"
+              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
             />
           </div>
-        </div>
 
-        <!-- Cuota -->
-        <div class="space-y-1.5 max-w-[200px]">
-          <label for="input-odds" class="block text-xs font-bold text-slate-200">
-            Cuota
-          </label>
-          <input
-            id="input-odds"
-            type="number"
-            min="1.01"
-            step="0.01"
-            value="1.90"
-            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
-          />
-        </div>
-
-        <button
-          id="btn-add-selection"
-          type="button"
-          class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border hover:border-emerald-500/50 text-emerald-300 transition cursor-pointer"
-        >
-          + Agregar Selección al Espejo
-        </button>
-
-        <!-- Borrador del ticket -->
-        <div id="draft-selections-box" class="space-y-2 pt-2 border-t border-brand-border/70 hidden">
-          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase">
-            <span>Selecciones cargadas</span>
-            <span id="draft-combined-odds" class="text-amber-400 font-mono">Cuota: 1.00</span>
-          </div>
-          <ul id="draft-selections-list" class="space-y-1.5 text-xs"></ul>
           <button
-            id="btn-save-ticket"
+            id="btn-add-selection"
             type="button"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border hover:border-emerald-500/50 text-emerald-300 transition cursor-pointer"
           >
-            Iniciar Seguimiento del Ticket
+            + Agregar Selección al Espejo
           </button>
-        </div>
-      </div>
 
-      <!-- Tus Tickets en Seguimiento -->
-      <div class="lg:col-span-7 bg-brand-card/60 border border-brand-border/80 rounded-2xl p-5 min-h-[260px] space-y-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm font-extrabold text-white">Tus Tickets en Seguimiento</h2>
-            <span id="active-tickets-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brand-elevated border border-brand-border text-emerald-400">
-              0
-            </span>
+          <!-- Borrador del ticket -->
+          <div id="draft-selections-box" class="space-y-2 pt-2 border-t border-brand-border/70 hidden">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase">
+              <span>Selecciones cargadas</span>
+              <span id="draft-combined-odds" class="text-amber-400 font-mono">Cuota: 1.00</span>
+            </div>
+            <ul id="draft-selections-list" class="space-y-1.5 text-xs"></ul>
+            <button
+              id="btn-save-ticket"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+            >
+              Iniciar Seguimiento del Ticket
+            </button>
           </div>
         </div>
-        <div id="active-tickets-list" class="space-y-3">
-          <p class="text-xs text-slate-500">
-            Seleccioná un partido y agregá selecciones para seguir el progreso en tiempo real.
+
+        <!-- Tus Tickets en Seguimiento -->
+        <div class="lg:col-span-7 bg-brand-card/60 border border-brand-border/80 rounded-2xl p-5 min-h-[260px] space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-extrabold text-white">Tus Tickets en Seguimiento</h2>
+              <span id="active-tickets-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brand-elevated border border-brand-border text-emerald-400">
+                0
+              </span>
+            </div>
+          </div>
+          <div id="active-tickets-list" class="space-y-3">
+            <p class="text-xs text-slate-500">
+              Seleccioná un partido y agregá selecciones para seguir el progreso en tiempo real.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Historial de Tickets -->
+      <section class="pt-4 border-t border-brand-border/60 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-white">Historial de Tickets</h2>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+            <button data-history-filter="ALL" class="history-filter-btn px-3 py-1 rounded-lg bg-brand-elevated border border-brand-border text-white cursor-pointer">
+              Todos
+            </button>
+            <button data-history-filter="PROFIT" class="history-filter-btn px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 cursor-pointer">
+              ✓ Profit
+            </button>
+            <button data-history-filter="LOSS" class="history-filter-btn px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 cursor-pointer">
+              ✕ Loss
+            </button>
+            <button
+              id="btn-clear-all-history"
+              type="button"
+              onclick="handleClearAllHistoryClick()"
+              class="hidden px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer"
+            >
+              Borrar historial
+            </button>
+          </div>
+        </div>
+        <div id="history-tickets-list" class="space-y-2 text-xs text-slate-400">
+          No hay tickets cerrados todavía.
+        </div>
+      </section>
+    </div>
+
+    <!-- Módulo 2: Estadísticas de Jugador (1 a 15 partidos) -->
+    <section id="module-player-stats" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-extrabold text-white">Estadísticas de Jugador · Últimos Partidos</h1>
+          <p class="text-xs text-slate-400">
+            Elegí un cruce, seleccioná un jugador de cada lado y ajustá de 1 a 15 partidos (sin efecto Super Sub)
           </p>
         </div>
+        <button
+          type="button"
+          data-nav-target="tracker"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-emerald-300 transition cursor-pointer"
+        >
+          ← Volver a Live Tracker
+        </button>
       </div>
-    </section>
 
-  <!-- Historial de Tickets -->
-    <section class="pt-4 border-t border-brand-border/60 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-extrabold text-white">Historial de Tickets</h2>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          <button data-history-filter="ALL" class="history-filter-btn px-3 py-1 rounded-lg bg-brand-elevated border border-brand-border text-white cursor-pointer">
-            Todos
-          </button>
-          <button data-history-filter="PROFIT" class="history-filter-btn px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 cursor-pointer">
-            ✓ Profit
-          </button>
-          <button data-history-filter="LOSS" class="history-filter-btn px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 cursor-pointer">
-            ✕ Loss
-          </button>
-          <button
-            id="btn-clear-all-history"
-            type="button"
-            onclick="handleClearAllHistoryClick()"
-            class="hidden px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer"
-          >
-            Borrar historial
-          </button>
+      <!-- Contenedor donde se ancla la barra de filtros compartida -->
+      <div id="shared-filters-slot-stats"></div>
+
+      <!-- Cruces disponibles -->
+      <div class="space-y-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Cruces disponibles</h2>
+        <div id="stats-matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Jugadores divididos: Equipo Izquierda vs Equipo Derecha -->
+      <div id="stats-teams-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-brand-border pb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img id="stats-home-logo" src="" alt="" class="w-5 h-5 object-contain hidden" />
+              <span id="stats-home-title" class="text-xs font-extrabold text-white truncate">Equipo Local</span>
+            </div>
+            <span id="stats-home-count" class="text-[11px] font-mono text-slate-400">0</span>
+          </div>
+          <div id="stats-home-players" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-brand-border pb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img id="stats-away-logo" src="" alt="" class="w-5 h-5 object-contain hidden" />
+              <span id="stats-away-title" class="text-xs font-extrabold text-white truncate">Equipo Visitante</span>
+            </div>
+            <span id="stats-away-count" class="text-[11px] font-mono text-slate-400">0</span>
+          </div>
+          <div id="stats-away-players" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
         </div>
       </div>
-      <div id="history-tickets-list" class="space-y-2 text-xs text-slate-400">
-        No hay tickets cerrados todavía.
+
+      <!-- Tarjeta estilo StatsHub del jugador seleccionado -->
+      <div id="stats-player-panel" class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-brand-border pb-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-full bg-brand-elevated border border-brand-border flex items-center justify-center text-lg font-black text-emerald-400" id="stats-player-avatar">
+              --
+            </div>
+            <div>
+              <h3 id="stats-player-name" class="text-lg font-extrabold text-white">Seleccioná un jugador</h3>
+              <p id="stats-player-meta" class="text-xs text-slate-400">Elegí un cruce y tocá un jugador de la izquierda o la derecha</p>
+            </div>
+          </div>
+
+          <!-- Controles de Mercado, Línea y Cantidad de Partidos (1 a 15) -->
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label for="stats-market-select" class="block text-[11px] font-bold text-slate-400 mb-1">Estadística</label>
+              <select id="stats-market-select" class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white">
+                <option value="shots_total">Remates</option>
+                <option value="shots_on_target">Remates al arco</option>
+                <option value="fouls_committed">Faltas cometidas</option>
+                <option value="fouls_drawn">Faltas recibidas</option>
+                <option value="passes">Pases</option>
+                <option value="tackles">Entradas</option>
+                <option value="saves">Atajadas</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="stats-line-input" class="block text-[11px] font-bold text-slate-400 mb-1">Línea (+)</label>
+              <input id="stats-line-input" type="number" step="0.5" min="0.5" max="100" value="2.5" class="w-20 bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-emerald-400 text-center" />
+            </div>
+
+            <div>
+              <label for="stats-limit-range" class="block text-[11px] font-bold text-slate-400 mb-1">
+                Partidos: <span id="stats-limit-label" class="text-emerald-400 font-mono">10</span> / 15
+              </label>
+              <input id="stats-limit-range" type="range" min="1" max="15" value="10" class="w-32 accent-emerald-500 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Métricas resumidas -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Promedio</div>
+            <div id="metric-avg" class="text-base font-mono font-extrabold text-white mt-0.5">0.00</div>
+          </div>
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Hit Rate</div>
+            <div id="metric-hit-rate" class="text-base font-mono font-extrabold text-emerald-400 mt-0.5">0% (0/0)</div>
+          </div>
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Promedio Mins</div>
+            <div id="metric-avg-mins" class="text-base font-mono font-extrabold text-white mt-0.5">0'</div>
+          </div>
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Ventana activa</div>
+            <div id="metric-window" class="text-base font-mono font-extrabold text-amber-400 mt-0.5">Últimos 10</div>
+          </div>
+        </div>
+
+        <!-- Gráfico de barras de últimos 1 a 15 partidos -->
+        <div class="bg-brand-elevated/70 border border-brand-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span id="stats-chart-title" class="font-bold text-slate-200">Historial reciente</span>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Supera línea</span>
+              <span class="flex items-center gap-1 text-rose-400"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> Debajo</span>
+            </div>
+          </div>
+          <div id="stats-bars-container" class="grid gap-2 items-end h-44 pt-4 border-b border-brand-border/70 pb-2"></div>
+        </div>
       </div>
     </section>
-  </main>
+</main>
 
   <!-- Toast de alerta -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm"></div>
@@ -415,6 +548,13 @@
         dayRange: '7',
         search: '',
       },
+      // En state de Estadísticas de Jugador:
+      activeModule: 'tracker',
+      statsMatchId: '',
+      statsPlayerId: '',
+      statsMarket: 'shots_total',
+      statsLine: 2.5,
+      statsLimit: 10,
     };
 
     function showToast(title, message, tone = 'emerald') {
@@ -971,6 +1111,10 @@ function updateClearAllButtonUI() {
         populateMatchSelect();
         renderActiveTickets();
 
+        if (state.activeModule === 'player-stats') {
+          renderStatsModule();
+        }
+        
         const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
         if (syncLabel) {
           syncLabel.textContent = `Feed sincronizado (${nowTime}) · Delay ~15s`;
@@ -981,6 +1125,187 @@ function updateClearAllButtonUI() {
         }
       }
     }
+
+    function moveSharedFiltersTo(moduleName) {
+      const filtersBar = document.getElementById('shared-filters-bar');
+      const trackerSection = document.getElementById('module-tracker');
+      const statsSection = document.getElementById('module-player-stats');
+      const trackerSlot = document.getElementById('shared-filters-slot-tracker');
+      const statsSlot = document.getElementById('shared-filters-slot-stats');
+
+      state.activeModule = moduleName;
+
+      if (moduleName === 'player-stats') {
+        trackerSection?.classList.add('hidden');
+        statsSection?.classList.remove('hidden');
+        if (filtersBar && statsSlot) statsSlot.appendChild(filtersBar);
+        renderStatsModule();
+      } else {
+        statsSection?.classList.add('hidden');
+        trackerSection?.classList.remove('hidden');
+        if (filtersBar && trackerSlot) trackerSlot.appendChild(filtersBar);
+        renderMatchesStrip();
+      }
+    }
+
+    function splitMatchPlayersBySide(match) {
+      const players = Array.isArray(match?.players) ? match.players : [];
+      const homeNorm = String(match?.home || '').toLowerCase();
+      const awayNorm = String(match?.away || '').toLowerCase();
+
+      const homePlayers = [];
+      const awayPlayers = [];
+
+      players.forEach((p, idx) => {
+        const teamNorm = String(p.team || '').toLowerCase();
+        if (homeNorm && teamNorm.includes(homeNorm)) {
+          homePlayers.push(p);
+        } else if (awayNorm && teamNorm.includes(awayNorm)) {
+          awayPlayers.push(p);
+        } else if (idx % 2 === 0) {
+          homePlayers.push(p);
+        } else {
+          awayPlayers.push(p);
+        }
+      });
+
+      return { homePlayers, awayPlayers };
+    }
+
+    async function renderStatsModule() {
+      const filtered = getFilteredMatches();
+      const stripEl = document.getElementById('stats-matches-strip');
+      if (!stripEl) return;
+
+      if (filtered.length === 0) {
+        stripEl.innerHTML = `<div class="col-span-full bg-brand-card border border-brand-border rounded-xl p-4 text-xs text-slate-400">No hay cruces con los filtros actuales.</div>`;
+        return;
+      }
+
+      if (!filtered.some((m) => String(m.id) === String(state.statsMatchId))) {
+        state.statsMatchId = filtered[0].id;
+        state.statsPlayerId = '';
+      }
+
+      stripEl.innerHTML = filtered
+        .map((m) => {
+          const active = String(m.id) === String(state.statsMatchId);
+          const ring = active ? 'ring-2 ring-emerald-500/80 border-emerald-500/60 bg-brand-elevated' : 'border-brand-border bg-brand-card hover:bg-brand-elevated';
+          return `
+            <div onclick="selectStatsMatch('${m.id}')" class="cursor-pointer border ${ring} rounded-xl p-3 transition">
+              <div class="text-[11px] text-slate-400 font-semibold mb-1.5 truncate">${normalizeLeagueName(m.league)}</div>
+              <div class="flex items-center justify-between text-xs font-bold text-white gap-2">
+                <span class="truncate">${m.home}</span>
+                <span class="text-slate-500 font-mono">vs</span>
+                <span class="truncate text-right">${m.away}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const currentMatch = filtered.find((m) => String(m.id) === String(state.statsMatchId)) || filtered[0];
+      const { homePlayers, awayPlayers } = splitMatchPlayersBySide(currentMatch);
+
+      document.getElementById('stats-home-title').textContent = currentMatch.home;
+      document.getElementById('stats-away-title').textContent = currentMatch.away;
+      document.getElementById('stats-home-count').textContent = String(homePlayers.length);
+      document.getElementById('stats-away-count').textContent = String(awayPlayers.length);
+
+      const homeLogo = document.getElementById('stats-home-logo');
+      const awayLogo = document.getElementById('stats-away-logo');
+      if (homeLogo) {
+        if (currentMatch.homeLogo) { homeLogo.src = currentMatch.homeLogo; homeLogo.classList.remove('hidden'); }
+        else { homeLogo.classList.add('hidden'); }
+      }
+      if (awayLogo) {
+        if (currentMatch.awayLogo) { awayLogo.src = currentMatch.awayLogo; awayLogo.classList.remove('hidden'); }
+        else { awayLogo.classList.add('hidden'); }
+      }
+
+      const allPlayers = [...homePlayers, ...awayPlayers];
+      if (!allPlayers.some((p) => String(p.id) === String(state.statsPlayerId))) {
+        state.statsPlayerId = allPlayers[0]?.id || '';
+      }
+
+      const renderPlayerButtons = (arr) =>
+        arr.length
+          ? arr
+              .map((p) => {
+                const selected = String(p.id) === String(state.statsPlayerId);
+                const cls = selected
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-extrabold'
+                  : 'bg-brand-elevated hover:bg-slate-800 text-slate-200 border-brand-border font-semibold';
+                return `<button type="button" onclick="selectStatsPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] border transition cursor-pointer ${cls}">${p.name}</button>`;
+              })
+              .join('')
+          : `<span class="text-xs text-slate-500">Sin jugadores cargados en este cruce.</span>`;
+
+      document.getElementById('stats-home-players').innerHTML = renderPlayerButtons(homePlayers);
+      document.getElementById('stats-away-players').innerHTML = renderPlayerButtons(awayPlayers);
+
+      if (!state.statsPlayerId) return;
+
+      const params = new URLSearchParams({
+        matchId: String(currentMatch.id),
+        playerId: String(state.statsPlayerId),
+        market: state.statsMarket,
+        line: String(state.statsLine),
+        limit: String(state.statsLimit),
+      });
+
+      const res = await fetch(`/api/player-stats?${params.toString()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.player) return;
+
+      const initials = String(data.player.name || 'JG')
+        .split(' ')
+        .slice(0, 2)
+        .map((w) => w[0] || '')
+        .join('')
+        .toUpperCase();
+
+      document.getElementById('stats-player-avatar').textContent = initials || 'JG';
+      document.getElementById('stats-player-name').textContent = data.player.name;
+      document.getElementById('stats-player-meta').textContent = `${data.player.team} · ${data.player.pos} · Cruce: ${data.match.home} vs ${data.match.away}`;
+
+      document.getElementById('metric-avg').textContent = String(data.metrics.avg);
+      document.getElementById('metric-hit-rate').textContent = `${data.metrics.hitRate}% (${data.metrics.hits}/${data.metrics.total})`;
+      document.getElementById('metric-avg-mins').textContent = `${data.metrics.avgMinutes}'`;
+      document.getElementById('metric-window').textContent = `Últimos ${data.limit}`;
+      document.getElementById('stats-chart-title').textContent = `${MARKET_LABELS[data.market] || data.market} · Línea +${data.line} (Últimos ${data.limit} partidos)`;
+
+      const barsContainer = document.getElementById('stats-bars-container');
+      const maxVal = Math.max(data.line, ...data.games.map((g) => g.value), 1);
+      barsContainer.style.gridTemplateColumns = `repeat(${data.games.length}, minmax(0, 1fr))`;
+
+      barsContainer.innerHTML = data.games
+        .map((g) => {
+          const heightPct = Math.max(8, Math.min(100, Math.round((g.value / maxVal) * 100)));
+          const barColor = g.hit ? 'bg-emerald-500' : 'bg-rose-500/85';
+          return `
+            <div class="flex flex-col items-center justify-end h-full gap-1 min-w-0">
+              <span class="text-[10px] font-mono font-bold text-slate-200">${g.value}</span>
+              <div class="w-full max-w-[28px] rounded-t ${barColor} transition-all" style="height: ${heightPct}%" title="${g.dateLabel} vs ${g.rival} (${g.minutes}'): ${g.value}"></div>
+              <span class="text-[9px] text-slate-400 truncate w-full text-center">${g.dateLabel}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function selectStatsMatch(matchId) {
+      state.statsMatchId = matchId;
+      state.statsPlayerId = '';
+      renderStatsModule();
+    }
+
+    function selectStatsPlayer(playerId) {
+      state.statsPlayerId = playerId;
+      renderStatsModule();
+    }
+
 
     function bindEvents() {
       document.getElementById('filter-league')?.addEventListener('change', (e) => {
@@ -1038,6 +1363,34 @@ function updateClearAllButtonUI() {
         sidebar?.classList.add('-translate-x-full');
         overlay?.classList.add('hidden');
       }
+
+      document.querySelectorAll('[data-nav-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-nav-target');
+          if (target) moveSharedFiltersTo(target);
+          closeSidebar();
+        });
+      });
+
+      document.getElementById('stats-market-select')?.addEventListener('change', (e) => {
+        state.statsMarket = e.target.value;
+        renderStatsModule();
+      });
+
+      document.getElementById('stats-line-input')?.addEventListener('change', (e) => {
+        state.statsLine = Math.max(0.5, Number(e.target.value || 2.5));
+        renderStatsModule();
+      });
+
+      document.getElementById('stats-limit-range')?.addEventListener('input', (e) => {
+        const val = Math.min(15, Math.max(1, Number(e.target.value || 10)));
+        state.statsLimit = val;
+        const lbl = document.getElementById('stats-limit-label');
+        const win = document.getElementById('metric-window');
+        if (lbl) lbl.textContent = String(val);
+        if (win) win.textContent = `Últimos ${val}`;
+        renderStatsModule();
+      });
 
       document.getElementById('btn-open-sidebar')?.addEventListener('click', openSidebar);
       document.getElementById('btn-close-sidebar')?.addEventListener('click', closeSidebar);
