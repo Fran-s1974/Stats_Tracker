@@ -407,7 +407,93 @@ app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+function extractStatValueFromLineupItem(lineupItem, targetMarket) {
+  const details = Array.isArray(lineupItem?.details) ? lineupItem.details : [];
+  for (const d of details) {
+    const typeId = d.type_id ?? d.type?.id;
+    if (TYPE_IDS[typeId] === targetMarket) {
+      const val = d.data?.value ?? d.value ?? 0;
+      return typeof val === 'number' ? val : Number(val) || 0;
+    }
+  }
+  return 0;
+}
 
+function extractMinutesFromLineupItem(lineupItem, fixture) {
+  const details = Array.isArray(lineupItem?.details) ? lineupItem.details : [];
+  // En Sportmonks v3, minutos jugados suele venir en type_id 119 (Minutes Played)
+  const minDetail = details.find((d) => (d.type_id ?? d.type?.id) === 119);
+  const rawMin = minDetail?.data?.value ?? minDetail?.value;
+  if (typeof rawMin === 'number') return rawMin;
+  if (fixture?.time?.minute) return Number(fixture.time.minute) || 90;
+  return 90;
+}
+
+async function fetchRealPlayerHistoryFromSportmonks(playerId, match, market, limit) {
+  if (!hasValidToken() || !playerId || String(playerId).startsWith('squad-')) {
+    return null;
+  }
+
+  try {
+    // Sportmonks v3: fixtures de un jugador ordenados por fecha descendente
+    const url = new URL(`https://api.sportmonks.com/v3/football/fixtures/by-player/${playerId}`);
+    url.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
+    url.searchParams.set('include', 'participants;league;lineups.details;state');
+    url.searchParams.set('per_page', String(Math.max(limit * 2, 20)));
+    url.searchParams.set('order', 'desc');
+
+    const json = await fetchJsonWithTimeout(url, 8000);
+    const fixtures = Array.isArray(json?.data) ? json.data : [];
+
+    const finished = fixtures
+      .filter((f) => {
+        const st = extractStatus(f, false);
+        const isSameMatch = `m${f.id}` === String(match.id);
+        return !isSameMatch && (st === 'FT' || Boolean(f.result_info));
+      })
+      .slice(0, limit);
+
+    if (finished.length === 0) return null;
+
+    const games = finished
+      .map((f, idx) => {
+        const lineups = Array.isArray(f.lineups) ? f.lineups : [];
+        const pLineup = lineups.find((l) => String(l.player_id) === String(playerId));
+        if (!pLineup) return null;
+
+        const participants = Array.isArray(f.participants) ? f.participants : [];
+        const playerTeamId = pLineup.team_id;
+        const rivalParticipant = participants.find((p) => String(p.id) !== String(playerTeamId));
+        const rival = rivalParticipant?.name || 'Rival';
+        const rivalLogo = rivalParticipant?.image_path || null;
+
+        const val = extractStatValueFromLineupItem(pLineup, market);
+        const minutes = extractMinutesFromLineupItem(pLineup, f);
+        const dateObj = f.starting_at ? new Date(String(f.starting_at).replace(' ', 'T')) : new Date();
+        const dateLabel = Number.isNaN(dateObj.getTime())
+          ? 'Partido'
+          : dateObj.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+
+        return {
+          index: idx + 1,
+          dateLabel,
+          rival,
+          rivalLogo,
+          minutes,
+          value: val,
+          hit: false, // se calcula abajo contra la línea
+        };
+      })
+      .filter(Boolean)
+      .reverse();
+
+    if (games.length === 0) return null;
+    return games;
+  } catch (err) {
+    console.warn(`[sportmonks] historial real jugador ${playerId}: ${err.message}`);
+    return null;
+  }
+}
 
 
 app.get('/api/player-stats', async (req, res) => {
