@@ -515,6 +515,76 @@
       </div>
     </section>
 </main>
+<!-- Modal / Panel Leaderboard Mensual -->
+  <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-white">Leaderboard Mensual · Fútbol</h2>
+            <span id="leaderboard-month-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              MES ACTUAL
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Competí sumando puntos con tus tickets cerrados en Profit (+100 pts base × cuota) y cuidando tus Loss (-40 pts).
+          </p>
+        </div>
+        <button
+          id="btn-close-leaderboard"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+          aria-label="Cerrar leaderboard"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Resumen de tu posición -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Tu Puesto</div>
+            <div id="lb-user-rank" class="text-base font-mono font-extrabold text-amber-400 mt-0.5">#1</div>
+          </div>
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Tus Puntos</div>
+            <div id="lb-user-points" class="text-base font-mono font-extrabold text-emerald-400 mt-0.5">0 pts</div>
+          </div>
+          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Tickets Cerrados</div>
+            <div id="lb-user-closed" class="text-base font-mono font-extrabold text-white mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Tabla de posiciones -->
+        <div class="border border-brand-border rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-brand-elevated text-[11px] uppercase text-slate-400 border-b border-brand-border">
+              <tr>
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Jugador / Tipster</th>
+                <th class="py-2.5 px-3 text-center">W / L</th>
+                <th class="py-2.5 px-3 text-right">Puntos</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-table-body" class="divide-y divide-brand-border/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-brand-border bg-brand-elevated/50 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>Ranking mensual de fútbol · Preparado para premios futuros</span>
+        <button
+          id="btn-reset-monthly-lb"
+          type="button"
+          class="px-2.5 py-1 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-300 font-semibold transition cursor-pointer"
+        >
+          Reiniciar mis puntos
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast de alerta -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm"></div>
@@ -555,6 +625,15 @@
       statsMarket: 'shots_total',
       statsLine: 2.5,
       statsLimit: 10,
+
+      leaderboard: {
+        userName: 'Vos',
+        userPoints: 0,
+        wins: 0,
+        losses: 0,
+        monthKey: '',
+      },
+
     };
 
     function showToast(title, message, tone = 'emerald') {
@@ -992,7 +1071,141 @@
       });
       renderActiveTickets();
       renderHistoryTickets();
+      awardLeaderboardPointsForTicket(closed, outcome);
     }
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getCurrentMonthLabel() {
+      const label = new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    }
+
+    function loadLeaderboardState() {
+      const currentMonth = getCurrentMonthKey();
+      const badge = document.getElementById('leaderboard-month-badge');
+      if (badge) badge.textContent = getCurrentMonthLabel();
+
+      try {
+        const raw = localStorage.getItem('stats_tracker_monthly_lb');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.monthKey === currentMonth) {
+            state.leaderboard = {
+              userName: parsed.userName || 'Vos',
+              userPoints: Number(parsed.userPoints || 0),
+              wins: Number(parsed.wins || 0),
+              losses: Number(parsed.losses || 0),
+              monthKey: currentMonth,
+            };
+            return;
+          }
+        }
+      } catch (_err) {
+        // Ignorar errores de storage
+      }
+
+      state.leaderboard = {
+        userName: 'Vos',
+        userPoints: 0,
+        wins: 0,
+        losses: 0,
+        monthKey: currentMonth,
+      };
+      saveLeaderboardState();
+    }
+
+    function saveLeaderboardState() {
+      state.leaderboard.monthKey = getCurrentMonthKey();
+      try {
+        localStorage.setItem('stats_tracker_monthly_lb', JSON.stringify(state.leaderboard));
+      } catch (_err) {
+        // Ignorar errores de storage
+      }
+    }
+
+    function awardLeaderboardPointsForTicket(ticket, outcome) {
+      loadLeaderboardState();
+      const odds = Math.max(1.01, Number(ticket?.totalOdds || 1.5));
+      if (outcome === 'PROFIT') {
+        const earned = Math.round(100 * odds);
+        state.leaderboard.userPoints += earned;
+        state.leaderboard.wins += 1;
+        saveLeaderboardState();
+        showToast('Leaderboard Mensual', `¡Sumaste +${earned} pts por tu ticket en Profit!`, 'emerald');
+      } else {
+        const penalty = 40;
+        state.leaderboard.userPoints = Math.max(0, state.leaderboard.userPoints - penalty);
+        state.leaderboard.losses += 1;
+        saveLeaderboardState();
+        showToast('Leaderboard Mensual', `Ticket en Loss: -${penalty} pts en el ranking mensual.`, 'amber');
+      }
+      renderLeaderboardModal();
+    }
+
+    function renderLeaderboardModal() {
+      loadLeaderboardState();
+      const tbody = document.getElementById('leaderboard-table-body');
+      const rankEl = document.getElementById('lb-user-rank');
+      const ptsEl = document.getElementById('lb-user-points');
+      const closedEl = document.getElementById('lb-user-closed');
+      if (!tbody) return;
+
+      const rivals = [
+        { id: 'r1', name: 'Matías_Fútbol99', wins: 14, losses: 5, points: 2480 },
+        { id: 'r2', name: 'CanchaPro_AR', wins: 12, losses: 6, points: 2110 },
+        { id: 'r3', name: 'GolazoStats', wins: 10, losses: 5, points: 1790 },
+        { id: 'r4', name: 'TácticaLive', wins: 8, losses: 6, points: 1340 },
+        { id: 'r5', name: 'PibeDelÁrea', wins: 6, losses: 7, points: 920 },
+      ];
+
+      const userRow = {
+        id: 'current-user',
+        name: `${state.leaderboard.userName} (Tú)`,
+        wins: state.leaderboard.wins,
+        losses: state.leaderboard.losses,
+        points: state.leaderboard.userPoints,
+        isUser: true,
+      };
+
+      const standings = [...rivals, userRow].sort((a, b) => b.points - a.points);
+      const userPos = standings.findIndex((item) => item.isUser) + 1;
+
+      if (rankEl) rankEl.textContent = `#${userPos}`;
+      if (ptsEl) ptsEl.textContent = `${state.leaderboard.userPoints} pts`;
+      if (closedEl) closedEl.textContent = String(state.leaderboard.wins + state.leaderboard.losses);
+
+      tbody.innerHTML = standings
+        .map((row, idx) => {
+          const pos = idx + 1;
+          const medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : `${pos}`;
+          const rowCls = row.isUser
+            ? 'bg-emerald-500/10 text-emerald-200 font-bold'
+            : 'text-slate-200';
+          return `
+            <tr class="${rowCls}">
+              <td class="py-2.5 px-3 font-mono">${medal}</td>
+              <td class="py-2.5 px-3">${row.name}</td>
+              <td class="py-2.5 px-3 text-center font-mono text-slate-400">${row.wins}W / ${row.losses}L</td>
+              <td class="py-2.5 px-3 text-right font-mono font-extrabold text-amber-400">${row.points} pts</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function openLeaderboardModal() {
+      renderLeaderboardModal();
+      document.getElementById('leaderboard-modal')?.classList.remove('hidden');
+    }
+
+    function closeLeaderboardModal() {
+      document.getElementById('leaderboard-modal')?.classList.add('hidden');
+    }
+
 
     function updateClearAllButtonUI() {
       const btn = document.getElementById('btn-clear-all-history');
@@ -1488,6 +1701,28 @@
     }
 
     function bindEvents() {
+
+      // Abre el modal al tocar el botón "Leaderboard" en la barra superior
+      document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
+
+      // Cierra el modal al tocar la "✕"
+      document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
+
+      // Cierra el modal si tocás el fondo oscuro de afuera
+      document.getElementById('leaderboard-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'leaderboard-modal') closeLeaderboardModal();
+      });
+
+      // Reinicia tus puntos y contadores del mes a 0
+      document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
+        state.leaderboard.userPoints = 0;
+        state.leaderboard.wins = 0;
+        state.leaderboard.losses = 0;
+        saveLeaderboardState();
+        renderLeaderboardModal();
+        showToast('Puntos reiniciados', 'Tus puntos del mes volvieron a 0.', 'amber');
+      });
+      
       document.getElementById('filter-league')?.addEventListener('change', (e) => {
         state.filters.league = e.target.value;
         refreshActiveModuleView();
@@ -1583,6 +1818,14 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
       document.getElementById('btn-add-selection')?.addEventListener('click', addSelectionToDraft);
       document.getElementById('btn-save-ticket')?.addEventListener('click', saveDraftAsTicket);
 
+      <button
+          id="btn-leaderboard"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
+        >
+          Leaderboard
+        </button>
+
       document.getElementById('btn-test-alert')?.addEventListener('click', () => {
         showToast('Alerta de prueba', 'Las notificaciones visuales de seguimiento están funcionando.', 'emerald');
       });
@@ -1606,6 +1849,7 @@ document.querySelectorAll('[data-nav-target]').forEach((btn) => {
       });
     }
 
+    loadLeaderboardState();
     bindEvents();
     syncLiveMatchesFromBackend();
     setInterval(syncLiveMatchesFromBackend, 15000);
