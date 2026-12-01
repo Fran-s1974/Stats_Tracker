@@ -115,6 +115,22 @@
           Alerta en otra pestaña: desactivada
         </p>
       </div>
+
+      <div class="pt-3 border-t border-brand-border space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tu plan</span>
+          <span id="sidebar-plan-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            FREE
+          </span>
+        </div>
+        <button
+          id="btn-open-plan-modal"
+          type="button"
+          class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
+        >
+          Ver planes (Free / Pro)
+        </button>
+      </div>
     </div>
 
     <div class="text-[11px] text-slate-500 border-t border-brand-border pt-3">
@@ -152,15 +168,13 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-
         <button
           id="btn-plans"
           type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer">
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer"
+        >
           Planes · <span id="header-plan-label" class="font-mono">FREE</span>
         </button>
-
-
         <button
           id="btn-leaderboard"
           type="button"
@@ -298,131 +312,129 @@
     </div>
   </div>
 
-<!-- Modal Selección de Plan (Free vs Pro $1.99) -->
-<div id="plan-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-  <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
-    <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between gap-3">
-      <div>
-        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-          Paso final de tu cuenta
-        </span>
-        <h2 class="text-lg font-extrabold text-white mt-1">Elegí tu plan en Stats Tracker</h2>
-        <p class="text-xs text-slate-400">
-          Arrancá gratis en un clic o activá el plan Pro por <strong class="text-amber-400">$1.99</strong>. Podés cambiarlo más adelante.
-        </p>
-      </div>
-      <button
-        id="btn-close-plan-modal"
-        type="button"
-        class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
-        aria-label="Cerrar selector de planes"
-      >
-        ✕
-      </button>
-    </div>
-
-    <!-- Dos columnas lado a lado en escritorio -->
-    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-      <!-- PLAN FREE -->
-      <div class="bg-brand-elevated/80 border border-brand-border rounded-2xl p-5 flex flex-col justify-between space-y-5">
-        <div class="space-y-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Plan Inicial</span>
-              <h3 class="text-xl font-extrabold text-white">Free</h3>
-            </div>
-            <div class="text-right font-mono">
-              <span class="text-2xl font-black text-emerald-400">$0</span>
-              <span class="block text-[11px] text-slate-400">para siempre</span>
-            </div>
-          </div>
-
-          <ul class="space-y-2.5 text-xs text-slate-200 border-t border-brand-border pt-4">
-            <li class="flex items-start gap-2">
-              <span class="text-emerald-400 font-bold">✓</span>
-              <span>Seguimiento en vivo (Ticket Espejo) con cupo base de tickets activos</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-emerald-400 font-bold">✓</span>
-              <span>Hasta 2 alertas configurables básicas (ej. falta 1 acción o minuto clave)</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-emerald-400 font-bold">✓</span>
-              <span>Duplicado rápido de tickets recientes y participación en el Leaderboard</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-emerald-400 font-bold">✓</span>
-              <span>Historial básico de tus últimos tickets cerrados</span>
-            </li>
-            <li class="flex items-start gap-2 text-slate-400">
-              <span class="text-slate-500 font-bold">•</span>
-              <span>Incluye banners publicitarios en los laterales</span>
-            </li>
-          </ul>
+  <!-- Modal Selección de Plan (Free vs Pro $1.99) -->
+  <div id="plan-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
+      <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Paso final de tu cuenta
+          </span>
+          <h2 class="text-lg font-extrabold text-white mt-1">Elegí tu plan en Stats Tracker</h2>
+          <p class="text-xs text-slate-400">
+            Arrancá gratis en un clic o activá el plan Pro por <strong class="text-amber-400">$1.99</strong>. Podés cambiarlo más adelante.
+          </p>
         </div>
-
         <button
-          id="btn-select-plan-free"
+          id="btn-close-plan-modal"
           type="button"
-          class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+          aria-label="Cerrar selector de planes"
         >
-          Elegir Plan Free ($0)
+          ✕
         </button>
       </div>
 
-      <!-- PLAN PRO ($1.99) -->
-      <div class="bg-brand-elevated border-2 border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 relative">
-        <div class="space-y-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                Recomendado
-              </span>
-              <h3 class="text-xl font-extrabold text-white mt-1">Pro</h3>
+      <!-- Dos columnas lado a lado en escritorio -->
+      <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- PLAN FREE -->
+        <div class="bg-brand-elevated/80 border border-brand-border rounded-2xl p-5 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Plan Inicial</span>
+                <h3 class="text-xl font-extrabold text-white">Free</h3>
+              </div>
+              <div class="text-right font-mono">
+                <span class="text-2xl font-black text-emerald-400">$0</span>
+                <span class="block text-[11px] text-slate-400">para siempre</span>
+              </div>
             </div>
-            <div class="text-right font-mono">
-              <span class="text-2xl font-black text-amber-400">$1.99</span>
-              <span class="block text-[11px] text-slate-400">por mes</span>
-            </div>
+
+            <ul class="space-y-2.5 text-xs text-slate-200 border-t border-brand-border pt-4">
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>Seguimiento en vivo (Ticket Espejo) con cupo base de tickets activos</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>Hasta 2 alertas configurables activas (+1 por acción o campanita de minuto)</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>Duplicado rápido de tickets recientes y participación en el Leaderboard</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>Historial básico de tus últimos tickets cerrados</span>
+              </li>
+              <li class="flex items-start gap-2 text-slate-400">
+                <span class="text-slate-500 font-bold">•</span>
+                <span>Incluye banners publicitarios en los laterales</span>
+              </li>
+            </ul>
           </div>
 
-          <ul class="space-y-2.5 text-xs text-slate-100 border-t border-brand-border pt-4">
-            <li class="flex items-start gap-2">
-              <span class="text-amber-400 font-bold">★</span>
-              <span><strong>Alertas configurables avanzadas:</strong> falta 1 acción, línea cumplida, minuto exacto o sustitución</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-amber-400 font-bold">★</span>
-              <span><strong>Plantillas y clonado rápido</strong> de combinadas para armar en segundos</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-amber-400 font-bold">★</span>
-              <span><strong>Hit Rate personal detallado:</strong> rendimiento por mercado (remates, faltas, entradas, etc.)</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-amber-400 font-bold">★</span>
-              <span>Mayor límite de tickets activos en seguimiento</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-amber-400 font-bold">★</span>
-              <span>Vista limpia sin anuncios laterales</span>
-            </li>
-          </ul>
+          <button
+            id="btn-select-plan-free"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+          >
+            Elegir Plan Free ($0)
+          </button>
         </div>
 
-        <button
-          id="btn-select-plan-pro"
-          type="button"
-          class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer"
-        >
-          Activar Plan Pro · $1.99
-        </button>
+        <!-- PLAN PRO ($1.99) -->
+        <div class="bg-brand-elevated border-2 border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 relative">
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  Recomendado
+                </span>
+                <h3 class="text-xl font-extrabold text-white mt-1">Pro</h3>
+              </div>
+              <div class="text-right font-mono">
+                <span class="text-2xl font-black text-amber-400">$1.99</span>
+                <span class="block text-[11px] text-slate-400">por mes</span>
+              </div>
+            </div>
+
+            <ul class="space-y-2.5 text-xs text-slate-100 border-t border-brand-border pt-4">
+              <li class="flex items-start gap-2">
+                <span class="text-amber-400 font-bold">★</span>
+                <span><strong>Alertas configurables ilimitadas:</strong> aviso cada +1 acción y campanita de minutos en cada ticket</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-amber-400 font-bold">★</span>
+                <span><strong>Plantillas y clonado rápido</strong> de combinadas para armar en segundos</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-amber-400 font-bold">★</span>
+                <span><strong>Hit Rate personal detallado:</strong> rendimiento por mercado (remates, faltas, entradas, etc.)</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-amber-400 font-bold">★</span>
+                <span>Mayor límite de tickets activos en seguimiento</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-amber-400 font-bold">★</span>
+                <span>Vista limpia sin anuncios laterales</span>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            id="btn-select-plan-pro"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer"
+          >
+            Activar Plan Pro · $1.99
+          </button>
+        </div>
       </div>
     </div>
   </div>
-</div>
-
-
 
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
     <div id="module-tracker" class="space-y-6">
@@ -571,51 +583,42 @@
             </div>
           </div>
 
-<!-- Cuota -->
-      <div class="space-y-1.5 max-w-[200px]">
-        <label for="input-odds" class="block text-xs font-bold text-slate-200">
-          Cuota
-        </label>
-        <input
-          id="input-odds"
-          type="number"
-          min="1.01"
-          step="0.01"
-          value="1.90"
-          class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
-        />
-      </div>
+          <!-- Cuota -->
+          <div class="space-y-1.5 max-w-[200px]">
+            <label for="input-odds" class="block text-xs font-bold text-slate-200">
+              Cuota
+            </label>
+            <input
+              id="input-odds"
+              type="number"
+              min="1.01"
+              step="0.01"
+              value="1.90"
+              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
+            />
+          </div>
 
-      <!-- 🔥SELECTOR DE ALERTA CONFIGURABLE: -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-        <div class="space-y-1.5">
-          <label for="select-alert-rule" class="block text-xs font-bold text-slate-200">
-            Alerta para esta selección
-          </label>
-          <select
-            id="select-alert-rule"
-            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
-          >
-            <option value="NONE">Sin alerta</option>
-            <option value="ONE_AWAY">Falta 1 acción para cumplir</option>
-            <option value="TARGET_REACHED">Objetivo cumplido (evaluar cierre)</option>
-            <option value="MINUTE_65">Llegó al minuto 65+</option>
-            <option value="MINUTE_75">Llegó al minuto 75+</option>
-          </select>
-        </div>
-        <div class="flex items-end">
-          <p id="alert-plan-hint" class="text-[11px] text-slate-400 pb-2">
-            Free: hasta 2 alertas activas · Pro: ilimitadas
-          </p>
-        </div>
-      </div>
+          <!-- Alerta configurable por +1 acción -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none">
+              <input
+                id="checkbox-alert-every-action"
+                type="checkbox"
+                class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
+              />
+              <span>Avisar cada vez que sume +1 en este mercado</span>
+            </label>
+            <span id="alert-plan-hint" class="text-[11px] text-slate-400">
+              Free: hasta 2 alertas · Pro: ilimitadas
+            </span>
+          </div>
 
           <button
             id="btn-add-selection"
             type="button"
             class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border hover:border-emerald-500/50 text-emerald-300 transition cursor-pointer"
           >
-            + Agregar Selección 
+            + Agregar Selección al Espejo
           </button>
 
           <!-- Borrador del ticket -->
@@ -902,6 +905,8 @@
       confirmClearAllTimeout: null,
       tabAlertEnabled: false,
       user: null,
+      plan: 'free',
+      planSelected: false,
       filters: {
         league: 'ALL',
         status: 'ALL',
@@ -1346,6 +1351,7 @@
                 <span class="font-bold text-white">${item.playerName}</span>
                 <span class="text-slate-400">· ${MARKET_LABELS[item.market] || item.market} +${item.target}</span>
                 <span class="text-amber-400 font-mono ml-1">@${item.odds.toFixed(2)}</span>
+                ${item.alertEveryAction ? `<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+1 Alerta</span>` : ''}
               </div>
               <button onclick="removeDraftSelection(${idx})" class="text-rose-400 hover:text-rose-300 font-bold px-1.5 cursor-pointer">✕</button>
             </li>
@@ -1365,9 +1371,6 @@
       const selectMarket = document.getElementById('select-market');
       const inputTarget = document.getElementById('input-target');
       const inputOdds = document.getElementById('input-odds');
-
-      
-
 
       if (!match) {
         showToast('Sin partido', 'Seleccioná un partido disponible antes de agregar una selección.', 'amber');
@@ -1389,26 +1392,22 @@
       const target = Math.max(1, Number(inputTarget?.value || 1));
       const odds = Math.max(1.01, Number(inputOdds?.value || 1.5));
 
+      const alertCheckbox = document.getElementById('checkbox-alert-every-action');
+      const alertEveryAction = Boolean(alertCheckbox?.checked);
+      const planCfg = getCurrentPlanConfig();
 
-      // Dentro de addSelectionToDraft(), justo antes de hacer push a state.draftSelections:
-      const alertSelect = document.getElementById('select-alert-rule');
-      const alertRule = alertSelect ? alertSelect.value : 'NONE';
-      const planCfg = typeof getCurrentPlanConfig === 'function' ? getCurrentPlanConfig() : { maxAlerts: 2 };
-
-        if (alertRule !== 'NONE') {
-        const draftAlerts = state.draftSelections.filter((s) => s.alertRule && s.alertRule !== 'NONE').length;
-        const activeAlerts = typeof countActiveTicketAlerts === 'function' ? countActiveTicketAlerts() : 0;
+      if (alertEveryAction) {
+        const draftAlerts = state.draftSelections.filter((s) => Boolean(s.alertEveryAction)).length;
+        const activeAlerts = countActiveTicketAlerts();
         if (activeAlerts + draftAlerts >= planCfg.maxAlerts) {
-      showToast(
-      'Límite de alertas del Plan Free',
-      'Ya alcanzaste el límite de alertas activas en Free. Pasate a Pro ($1.99) para alertas ilimitadas.',
-      'amber'
-    );
-    return;
-  }
-}
-
-
+          showToast(
+            'Límite de alertas del Plan Free',
+            'Ya alcanzaste el límite de alertas en Free. Pasate a Pro ($1.99) para alertas ilimitadas.',
+            'amber'
+          );
+          return;
+        }
+      }
 
       state.draftSelections.push({
         matchId: match.id,
@@ -1418,10 +1417,212 @@
         market,
         target,
         odds,
+        alertEveryAction,
       });
 
+      if (alertCheckbox) alertCheckbox.checked = false;
       renderDraftBox();
       showToast('Selección agregada', `${playerName} · ${MARKET_LABELS[market] || market} +${target}`, 'emerald');
+    }
+
+    // Motor de alertas configurables (+1 por acción + campanita por ticket)
+    const TICKET_MINUTE_ALERTS = [
+      { id: 'MIN_25', label: "Minuto 25+", min: 25 },
+      { id: 'MIN_45', label: "Minuto 45+ (PT)", min: 45 },
+      { id: 'MIN_65', label: "Minuto 65+", min: 65 },
+      { id: 'MIN_75', label: "Minuto 75+", min: 75 },
+      { id: 'FT', label: "Partido finalizado (FT)", isFT: true },
+    ];
+
+    const openTicketBellMenuId = { current: null };
+    const lastNotifiedActionCount = new Map();
+    const triggeredTicketMinuteKeys = new Set();
+
+    function countActiveTicketAlerts() {
+      return state.activeTickets.reduce((total, ticket) => {
+        const sels = Array.isArray(ticket.selections) ? ticket.selections : [];
+        const perActionCount = sels.filter((s) => Boolean(s.alertEveryAction)).length;
+        const minuteCount = Array.isArray(ticket.minuteAlerts) ? ticket.minuteAlerts.length : 0;
+        return total + perActionCount + minuteCount;
+      }, 0);
+    }
+
+    function toggleTicketAlertMenu(ticketId) {
+      openTicketBellMenuId.current =
+        String(openTicketBellMenuId.current) === String(ticketId) ? null : String(ticketId);
+      renderActiveTickets();
+    }
+
+    function toggleTicketMinuteAlert(ticketId, alertId) {
+      const ticket = state.activeTickets.find((t) => String(t.id) === String(ticketId));
+      if (!ticket) return;
+
+      ticket.minuteAlerts = Array.isArray(ticket.minuteAlerts) ? ticket.minuteAlerts : [];
+      const exists = ticket.minuteAlerts.includes(alertId);
+
+      if (exists) {
+        ticket.minuteAlerts = ticket.minuteAlerts.filter((item) => item !== alertId);
+        renderActiveTickets();
+        persistCurrentUserData();
+        return;
+      }
+
+      const planCfg = getCurrentPlanConfig();
+      const draftAlerts = state.draftSelections.filter((s) => Boolean(s.alertEveryAction)).length;
+      if (countActiveTicketAlerts() + draftAlerts >= planCfg.maxAlerts) {
+        showToast(
+          'Límite de alertas del Plan Free',
+          'Alcanzaste el tope de alertas del Plan Free. Pasate a Pro ($1.99) para alertas ilimitadas.',
+          'amber'
+        );
+        return;
+      }
+
+      ticket.minuteAlerts.push(alertId);
+      renderActiveTickets();
+      persistCurrentUserData();
+      const opt = TICKET_MINUTE_ALERTS.find((o) => o.id === alertId);
+      showToast('Alerta de tiempo activada', `Avisar en: ${opt ? opt.label : alertId}`, 'emerald');
+    }
+
+    function renderTicketBellWidget(ticket) {
+      const activeMinuteAlerts = Array.isArray(ticket.minuteAlerts) ? ticket.minuteAlerts : [];
+      const isOpen = String(openTicketBellMenuId.current) === String(ticket.id);
+      const hasAny = activeMinuteAlerts.length > 0;
+
+      const menuItems = TICKET_MINUTE_ALERTS.map((opt) => {
+        const checked = activeMinuteAlerts.includes(opt.id);
+        return `
+          <button
+            type="button"
+            onclick="toggleTicketMinuteAlert('${ticket.id}', '${opt.id}')"
+            class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 transition cursor-pointer ${
+              checked
+                ? 'bg-amber-500/20 text-amber-200 font-bold border border-amber-500/40'
+                : 'text-slate-300 hover:bg-brand-card'
+            }"
+          >
+            <span>${opt.label}</span>
+            <span>${checked ? '✓' : '+'}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="relative">
+          <button
+            type="button"
+            onclick="toggleTicketAlertMenu('${ticket.id}')"
+            title="Alertas de minuto del ticket"
+            class="px-2 py-1 rounded-lg text-xs border transition cursor-pointer ${
+              hasAny
+                ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                : 'bg-brand-elevated hover:bg-slate-800 border-brand-border text-slate-300'
+            }"
+          >
+            🔔${hasAny ? ` <span class="font-mono text-[10px]">${activeMinuteAlerts.length}</span>` : ''}
+          </button>
+          ${
+            isOpen
+              ? `<div class="absolute right-0 mt-1.5 w-48 bg-brand-elevated border border-brand-border rounded-xl p-1.5 shadow-2xl z-30 space-y-1">
+                   <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-brand-border/70">
+                     Avisar en minuto
+                   </div>
+                   ${menuItems}
+                 </div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    function playAlertTone() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.16);
+      } catch (_err) {
+        // Ignorar si el navegador bloquea audio sin gesto previo
+      }
+    }
+
+    function evaluateConfigurableAlerts() {
+      if (!Array.isArray(state.activeTickets) || state.activeTickets.length === 0) return;
+
+      state.activeTickets.forEach((ticket) => {
+        const selections = Array.isArray(ticket.selections) ? ticket.selections : [];
+
+        // 1) Alertas por cada acción sumada (+1) de cada jugador
+        selections.forEach((sel, idx) => {
+          if (!sel.alertEveryAction) return;
+
+          const liveMatch = state.matches.find((m) => String(m.id) === String(sel.matchId));
+          if (!liveMatch) return;
+
+          const player = Array.isArray(liveMatch.players)
+            ? liveMatch.players.find((p) => String(p.id) === String(sel.playerId) || p.name === sel.playerName)
+            : null;
+
+          const currentVal = Number(player?.stats?.[sel.market] ?? 0);
+          const targetVal = Number(sel.target ?? 0);
+          const marketLabel = MARKET_LABELS[sel.market] || sel.market;
+          const key = `${ticket.id}-${idx}-${sel.playerName}-${sel.market}`;
+
+          if (!lastNotifiedActionCount.has(key)) {
+            lastNotifiedActionCount.set(key, currentVal);
+            return;
+          }
+
+          const prevVal = lastNotifiedActionCount.get(key);
+          if (currentVal > prevVal) {
+            lastNotifiedActionCount.set(key, currentVal);
+            playAlertTone();
+            showToast(
+              `${sel.playerName} sumó +1 ${marketLabel}`,
+              `Ahora lleva ${currentVal}/${targetVal} en ${liveMatch.home} vs ${liveMatch.away}`,
+              'emerald'
+            );
+          }
+        });
+
+        // 2) Alertas de minuto / tiempo configuradas desde la campanita del ticket
+        const minuteAlerts = Array.isArray(ticket.minuteAlerts) ? ticket.minuteAlerts : [];
+        minuteAlerts.forEach((alertId) => {
+          const opt = TICKET_MINUTE_ALERTS.find((o) => o.id === alertId);
+          if (!opt) return;
+
+          const firstMatchId = selections[0]?.matchId;
+          const liveMatch = state.matches.find((m) => String(m.id) === String(firstMatchId));
+          if (!liveMatch) return;
+
+          const minuteNum = parseInt(String(liveMatch.minute || '0').replace(/\D/g, ''), 10) || 0;
+          const reached = opt.isFT
+            ? liveMatch.status === 'FT'
+            : (liveMatch.status === 'LIVE' || liveMatch.status === 'FT') && minuteNum >= opt.min;
+
+          if (!reached) return;
+
+          const tKey = `${ticket.id}-${alertId}`;
+          if (triggeredTicketMinuteKeys.has(tKey)) return;
+          triggeredTicketMinuteKeys.add(tKey);
+
+          playAlertTone();
+          showToast(
+            `Alerta de tiempo · ${opt.label}`,
+            `${liveMatch.home} vs ${liveMatch.away} (${liveMatch.status === 'FT' ? 'FT' : `${minuteNum}'`})`,
+            'amber'
+          );
+        });
+      });
     }
 
     function renderActiveTickets() {
@@ -1451,8 +1652,11 @@
               return `
                 <div class="bg-brand-elevated/90 border border-brand-border rounded-xl p-3 space-y-2">
                   <div class="flex items-center justify-between text-xs gap-2">
-                    <span class="font-bold text-white">${sel.playerName}</span>
-                    <span class="font-mono text-emerald-400 font-bold">${currentVal} / ${sel.target}</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="font-bold text-white truncate">${sel.playerName}</span>
+                      ${sel.alertEveryAction ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">+1 Alerta</span>` : ''}
+                    </div>
+                    <span class="font-mono text-emerald-400 font-bold shrink-0">${currentVal} / ${sel.target}</span>
                   </div>
                   <div class="flex items-center justify-between text-[11px] text-slate-400">
                     <span>${sel.matchLabel} · ${MARKET_LABELS[sel.market] || sel.market}</span>
@@ -1468,9 +1672,10 @@
 
           return `
             <div class="bg-brand-card border border-brand-border rounded-xl p-4 space-y-3">
-              <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center justify-between text-xs gap-2">
                 <span class="font-mono font-bold text-amber-400">Cuota total: @${ticket.totalOdds.toFixed(2)}</span>
                 <div class="flex items-center gap-2">
+                  ${renderTicketBellWidget(ticket)}
                   <button onclick="closeTicket('${ticket.id}', 'PROFIT')" class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold cursor-pointer">
                     ✓ Profit
                   </button>
@@ -1486,120 +1691,7 @@
         .join('');
     }
 
-    // 🔥 PEGÁ ACÁ EL MOTOR DE ALERTAS CONFIGURABLES (ARRIBA DE saveDraftAsTicket):
-const ALERT_RULE_LABELS = {
-  NONE: 'Sin alerta',
-  ONE_AWAY: 'Falta 1 acción',
-  TARGET_REACHED: 'Objetivo cumplido',
-  MINUTE_65: 'Minuto 65+',
-  MINUTE_75: 'Minuto 75+',
-};
-
-const triggeredAlertKeys = new Set();
-
-function countActiveTicketAlerts() {
-  return state.activeTickets.reduce((total, ticket) => {
-    const sels = Array.isArray(ticket.selections) ? ticket.selections : [];
-    return total + sels.filter((s) => s.alertRule && s.alertRule !== 'NONE').length;
-  }, 0);
-}
-
-function playAlertTone() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = 880;
-    gain.gain.value = 0.06;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.16);
-  } catch (_err) {
-    // Ignorar si el navegador bloquea audio sin gesto previo
-  }
-}
-  
-  function evaluateConfigurableAlerts() {
-  if (!Array.isArray(state.activeTickets) || state.activeTickets.length === 0) return;
-
-  state.activeTickets.forEach((ticket) => {
-    const match = state.matches.find((m) => String(m.id) === String(ticket.matchId || ticket.selections?.[0]?.matchId));
-    const selections = Array.isArray(ticket.selections) ? ticket.selections : [];
-
-    selections.forEach((sel, idx) => {
-      const rule = sel.alertRule;
-      if (!rule || rule === 'NONE') return;
-
-      const liveMatch = state.matches.find((m) => String(m.id) === String(sel.matchId)) || match;
-      if (!liveMatch) return;
-
-      const player = Array.isArray(liveMatch.players)
-        ? liveMatch.players.find((p) => String(p.id) === String(sel.playerId) || p.name === sel.playerName)
-        : null;
-
-      const currentVal = Number(player?.stats?.[sel.market] ?? 0);
-      const targetVal = Number(sel.target ?? 0);
-      const remaining = targetVal - currentVal;
-      const minuteNum = parseInt(String(liveMatch.minute || '0').replace(/\D/g, ''), 10) || 0;
-
-      let triggeredMessage = '';
-      if (rule === 'ONE_AWAY' && remaining === 1) {
-        triggeredMessage = `${sel.playerName}: falta 1 en ${MARKET_LABELS[sel.market] || sel.market} (${currentVal}/${targetVal}) · ${liveMatch.home} vs ${liveMatch.away}`;
-      } else if (rule === 'TARGET_REACHED' && currentVal >= targetVal && targetVal > 0) {
-        triggeredMessage = `${sel.playerName}: cumplió ${MARKET_LABELS[sel.market] || sel.market} (${currentVal}/${targetVal}) · Evaluá cierre`;
-      } else if (rule === 'MINUTE_65' && minuteNum >= 65 && liveMatch.status === 'LIVE') {
-        triggeredMessage = `Minuto ${minuteNum}' en ${liveMatch.home} vs ${liveMatch.away} · ${sel.playerName} (${currentVal}/${targetVal})`;
-      } else if (rule === 'MINUTE_75' && minuteNum >= 75 && liveMatch.status === 'LIVE') {
-        triggeredMessage = `Minuto ${minuteNum}' en ${liveMatch.home} vs ${liveMatch.away} · ${sel.playerName} (${currentVal}/${targetVal})`;
-      }
-
-      if (!triggeredMessage) return;
-
-      const alertKey = `${ticket.id}-${idx}-${rule}`;
-      if (triggeredAlertKeys.has(alertKey)) return;
-      triggeredAlertKeys.add(alertKey);
-
-      playAlertTone();
-      showToast(`Alerta: ${ALERT_RULE_LABELS[rule]}`, triggeredMessage, 'amber');
-    });
-  });
- }
-
-
-    function saveDraftAsTicket() {
-      if (state.draftSelections.length === 0) return;
-      const totalOdds = state.draftSelections.reduce((acc, s) => acc * s.odds, 1);
-      state.activeTickets.unshift({
-        id: `t-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        totalOdds,
-        selections: [...state.draftSelections],
-      });
-      state.draftSelections = [];
-      renderDraftBox();
-      renderActiveTickets();
-      showToast('Ticket en seguimiento', 'Ya podés ver el ticket activo en el panel derecho.', 'emerald');
-    }
-
-    function closeTicket(ticketId, outcome) {
-      const idx = state.activeTickets.findIndex((t) => t.id === ticketId);
-      if (idx === -1) return;
-      const [closed] = state.activeTickets.splice(idx, 1);
-      state.historyTickets.unshift({
-        ...closed,
-        outcome,
-        closedAt: new Date().toISOString(),
-      });
-      renderActiveTickets();
-      renderHistoryTickets();
-      awardLeaderboardPointsForTicket(closed, outcome);
-    }
-
-function getCurrentMonthKey() {
+    function getCurrentMonthKey() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     }
@@ -1658,6 +1750,8 @@ function getCurrentMonthKey() {
       state.historyTickets = [];
       state.confirmDeleteTicketId = '';
       state.confirmClearAll = false;
+      state.plan = 'free';
+      state.planSelected = false;
       state.leaderboard = {
         userName: 'Vos',
         userPoints: 0,
@@ -1665,6 +1759,7 @@ function getCurrentMonthKey() {
         losses: 0,
         monthKey: getCurrentMonthKey(),
       };
+      applyPlanVisualState();
       renderDraftBox();
       renderActiveTickets();
       renderHistoryTickets();
@@ -1690,13 +1785,14 @@ function getCurrentMonthKey() {
         monthKey: currentMonth,
       };
 
+      state.plan = data.plan === 'pro' ? 'pro' : 'free';
+      state.planSelected = Boolean(data.planSelected);
+      applyPlanVisualState();
+
       renderDraftBox();
       renderActiveTickets();
       renderHistoryTickets();
       renderLeaderboardModal();
-      state.plan = data.plan === 'pro' ? 'pro' : 'free';
-      state.planSelected = Boolean(data.planSelected);
-      applyPlanVisualState();
     }
 
     async function persistCurrentUserData() {
@@ -1707,8 +1803,8 @@ function getCurrentMonthKey() {
           activeTickets: state.activeTickets,
           historyTickets: state.historyTickets,
           leaderboard: state.leaderboard,
-          plan: state.plan || 'free',              
-          planSelected: Boolean(state.planSelected), 
+          plan: state.plan || 'free',
+          planSelected: Boolean(state.planSelected),
           updatedAt: new Date().toISOString(),
         });
       } catch (_err) {
@@ -1716,108 +1812,113 @@ function getCurrentMonthKey() {
       }
     }
 
-    // Asegurate de tener `plan: 'free'` dentro de tu objeto `state`
-state.plan = state.plan || 'free';
+    const PLAN_CONFIG = {
+      free: {
+        id: 'free',
+        label: 'Free',
+        price: 0,
+        maxActiveTickets: 5,
+        maxAlerts: 2,
+        showAds: true,
+      },
+      pro: {
+        id: 'pro',
+        label: 'Pro',
+        price: 1.99,
+        maxActiveTickets: 25,
+        maxAlerts: 999,
+        showAds: false,
+      },
+    };
 
-const PLAN_CONFIG = {
-  free: {
-    id: 'free',
-    label: 'Free',
-    price: 0,
-    maxActiveTickets: 5,
-    maxAlerts: 2,
-    showAds: true,
-  },
-  pro: {
-    id: 'pro',
-    label: 'Pro',
-    price: 1.99,
-    maxActiveTickets: 25,
-    maxAlerts: 999,
-    showAds: false,
-  },
-};
+    function getCurrentPlanConfig() {
+      return PLAN_CONFIG[state.plan] || PLAN_CONFIG.free;
+    }
 
-function getCurrentPlanConfig() {
-  return PLAN_CONFIG[state.plan] || PLAN_CONFIG.free;
-}
+    function applyPlanVisualState() {
+      const cfg = getCurrentPlanConfig();
+      const isPro = cfg.id === 'pro';
 
-function applyPlanVisualState() {
-  const cfg = getCurrentPlanConfig();
-  const isPro = cfg.id === 'pro';
+      document.querySelectorAll('[data-ad-banner]').forEach((banner) => {
+        banner.classList.toggle('hidden', !cfg.showAds);
+      });
 
-  document.querySelectorAll('[data-ad-banner]').forEach((banner) => {
-    banner.classList.toggle('hidden', !cfg.showAds);
-  });
+      const headerLabel = document.getElementById('header-plan-label');
+      if (headerLabel) {
+        headerLabel.textContent = isPro ? 'PRO ($1.99)' : 'FREE';
+      }
 
-  const headerLabel = document.getElementById('header-plan-label');
-  if (headerLabel) {
-    headerLabel.textContent = isPro ? 'PRO ($1.99)' : 'FREE';
-  }
+      const badge = document.getElementById('sidebar-plan-badge');
+      if (badge) {
+        badge.textContent = isPro ? 'PRO · $1.99' : 'FREE';
+        badge.className = isPro
+          ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      }
 
-  const badge = document.getElementById('sidebar-plan-badge');
-  if (badge) {
-    badge.textContent = isPro ? 'PRO · $1.99' : 'FREE';
-    badge.className = isPro
-      ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
-      : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-  }
+      const btnFree = document.getElementById('btn-select-plan-free');
+      const btnPro = document.getElementById('btn-select-plan-pro');
+      if (btnFree) {
+        btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
+      }
+      if (btnPro) {
+        btnPro.textContent = isPro ? 'Plan Pro activo ($1.99)' : 'Activar Plan Pro · $1.99';
+      }
+    }
 
-  const btnFree = document.getElementById('btn-select-plan-free');
-  const btnPro = document.getElementById('btn-select-plan-pro');
-  if (btnFree) {
-    btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
-  }
-  if (btnPro) {
-    btnPro.textContent = isPro ? 'Plan Pro activo ($1.99)' : 'Activar Plan Pro · $1.99';
-  }
-}
+    function openPlanModal() {
+      const modal = document.getElementById('plan-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+    }
 
-function openPlanModal() {
-  const modal = document.getElementById('plan-modal');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-}
+    function closePlanModal() {
+      const modal = document.getElementById('plan-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+    }
 
-function closePlanModal() {
-  const modal = document.getElementById('plan-modal');
-  if (!modal) return;
-  modal.classList.add('hidden');
-}
+    async function selectUserPlan(planId) {
+      const chosen = PLAN_CONFIG[planId] ? planId : 'free';
+      state.plan = chosen;
+      state.planSelected = true;
+      applyPlanVisualState();
+      closePlanModal();
 
-async function selectUserPlan(planId) {
-  const chosen = PLAN_CONFIG[planId] ? planId : 'free';
-  state.plan = chosen;
-  state.planSelected = true;
-  applyPlanVisualState();
-  closePlanModal();
+      await persistCurrentUserData();
 
-  await persistCurrentUserData();
+      if (chosen === 'free') {
+        showToast('Plan Free activado', 'Tu cuenta ya está configurada en el plan gratuito ($0).', 'emerald');
+      } else {
+        showToast(
+          'Plan Pro ($1.99) seleccionado',
+          'Quedó marcado como Pro en tu cuenta; conectá acá tu pasarela de pago cuando quieras cobrar.',
+          'amber'
+        );
+      }
+    }
 
-  if (chosen === 'free') {
-    showToast('Plan Free activado', 'Tu cuenta ya está configurada en el plan gratuito ($0).', 'emerald');
-  } else {
-    // Punto listo para conectar tu pasarela de pago (Stripe / Mercado Pago / PayPal) más adelante
-    showToast(
-      'Plan Pro ($1.99) seleccionado',
-      'Quedó marcado como Pro en tu cuenta; conectá acá tu pasarela de pago cuando quieras cobrar.',
-      'amber'
-    );
-  }
-}
-
-// Exponer para el script type="module" de Firebase
-window.openPlanModal = openPlanModal;
-window.applyPlanVisualState = applyPlanVisualState;
-
+    window.openPlanModal = openPlanModal;
+    window.applyPlanVisualState = applyPlanVisualState;
 
     function saveDraftAsTicket() {
       if (state.draftSelections.length === 0) return;
+      const planCfg = getCurrentPlanConfig();
+      if (state.activeTickets.length >= planCfg.maxActiveTickets) {
+        showToast(
+          `Límite del Plan ${planCfg.label}`,
+          `Alcanzaste el máximo de ${planCfg.maxActiveTickets} tickets activos en este plan.`,
+          'amber'
+        );
+        return;
+      }
+
       const totalOdds = state.draftSelections.reduce((acc, s) => acc * s.odds, 1);
       state.activeTickets.unshift({
         id: `t-${Date.now()}`,
         createdAt: new Date().toISOString(),
         totalOdds,
+        minuteAlerts: [],
         selections: [...state.draftSelections],
       });
       state.draftSelections = [];
@@ -1840,6 +1941,28 @@ window.applyPlanVisualState = applyPlanVisualState;
       renderHistoryTickets();
       awardLeaderboardPointsForTicket(closed, outcome);
       persistCurrentUserData();
+    }
+
+    function updateClearAllButtonUI() {
+      const btn = document.getElementById('btn-clear-all-history');
+      if (!btn) return;
+
+      if (state.historyTickets.length === 0) {
+        btn.classList.add('hidden');
+        state.confirmClearAll = false;
+        return;
+      }
+
+      btn.classList.remove('hidden');
+      if (state.confirmClearAll) {
+        btn.textContent = '¿Confirmar borrado total?';
+        btn.className =
+          'px-3 py-1 rounded-lg bg-rose-600 text-white border border-rose-400 font-extrabold transition cursor-pointer';
+      } else {
+        btn.textContent = 'Borrar historial';
+        btn.className =
+          'px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer';
+      }
     }
 
     function handleClearAllHistoryClick() {
@@ -1964,69 +2087,6 @@ window.applyPlanVisualState = applyPlanVisualState;
       document.getElementById('leaderboard-modal')?.classList.add('hidden');
     }
 
-    function updateClearAllButtonUI() {
-      const btn = document.getElementById('btn-clear-all-history');
-      if (!btn) return;
-
-      if (state.historyTickets.length === 0) {
-        btn.classList.add('hidden');
-        state.confirmClearAll = false;
-        return;
-      }
-
-      btn.classList.remove('hidden');
-      if (state.confirmClearAll) {
-        btn.textContent = '¿Confirmar borrado total?';
-        btn.className =
-          'px-3 py-1 rounded-lg bg-rose-600 text-white border border-rose-400 font-extrabold transition cursor-pointer';
-      } else {
-        btn.textContent = 'Borrar historial';
-        btn.className =
-          'px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 transition cursor-pointer';
-      }
-    }
-
-    function handleClearAllHistoryClick() {
-      if (state.historyTickets.length === 0) return;
-
-      if (!state.confirmClearAll) {
-        state.confirmClearAll = true;
-        updateClearAllButtonUI();
-        clearTimeout(state.confirmClearAllTimeout);
-        state.confirmClearAllTimeout = setTimeout(() => {
-          state.confirmClearAll = false;
-          updateClearAllButtonUI();
-        }, 3500);
-        return;
-      }
-
-      clearTimeout(state.confirmClearAllTimeout);
-      state.confirmClearAll = false;
-      state.confirmDeleteTicketId = '';
-      state.historyTickets = [];
-      renderHistoryTickets();
-      showToast('Historial vaciado', 'Se eliminaron todos los tickets cerrados.', 'rose');
-    }
-
-    function handleDeleteHistoryTicketClick(ticketId) {
-      if (String(state.confirmDeleteTicketId) !== String(ticketId)) {
-        state.confirmDeleteTicketId = String(ticketId);
-        renderHistoryTickets();
-        clearTimeout(state.confirmDeleteTimeout);
-        state.confirmDeleteTimeout = setTimeout(() => {
-          state.confirmDeleteTicketId = '';
-          renderHistoryTickets();
-        }, 3500);
-        return;
-      }
-
-      clearTimeout(state.confirmDeleteTimeout);
-      state.confirmDeleteTicketId = '';
-      state.historyTickets = state.historyTickets.filter((t) => String(t.id) !== String(ticketId));
-      renderHistoryTickets();
-      showToast('Ticket eliminado', 'El ticket fue borrado del historial.', 'rose');
-    }
-
     function renderHistoryTickets() {
       const list = document.getElementById('history-tickets-list');
       updateClearAllButtonUI();
@@ -2080,7 +2140,7 @@ window.applyPlanVisualState = applyPlanVisualState;
         renderMatchesStrip();
         populateMatchSelect();
         renderActiveTickets();
-        evaluateConfigurableAlerts()
+        evaluateConfigurableAlerts();
 
         const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
         if (syncLabel) {
@@ -2107,24 +2167,25 @@ window.applyPlanVisualState = applyPlanVisualState;
       document.getElementById('tab-auth-login')?.addEventListener('click', () => setAuthMode('login'));
       document.getElementById('tab-auth-register')?.addEventListener('click', () => setAuthMode('register'));
 
-      
       document.getElementById('btn-plans')?.addEventListener('click', openPlanModal);
       document.getElementById('btn-close-plan-modal')?.addEventListener('click', closePlanModal);
       document.getElementById('plan-modal')?.addEventListener('click', (e) => {
-      if (e.target.id === 'plan-modal') closePlanModal();
-});
+        if (e.target.id === 'plan-modal') closePlanModal();
+      });
       document.getElementById('btn-select-plan-free')?.addEventListener('click', () => selectUserPlan('free'));
       document.getElementById('btn-select-plan-pro')?.addEventListener('click', () => selectUserPlan('pro'));
-document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => {closeSidebar();openPlanModal();});
+      document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => {
+        closeSidebar();
+        openPlanModal();
+      });
 
       document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
       document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
-
       document.getElementById('leaderboard-modal')?.addEventListener('click', (e) => {
         if (e.target.id === 'leaderboard-modal') closeLeaderboardModal();
       });
 
-   document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
+      document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
         state.leaderboard.userPoints = 0;
         state.leaderboard.wins = 0;
         state.leaderboard.losses = 0;
@@ -2203,6 +2264,7 @@ document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => 
         if (e.key === 'Escape') {
           closeSidebar();
           closeAuthModal();
+          closePlanModal();
           closeLeaderboardModal();
         }
       });
@@ -2226,12 +2288,13 @@ document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => 
     }
 
     loadLeaderboardState();
+    applyPlanVisualState();
     bindEvents();
     syncLiveMatchesFromBackend();
     setInterval(syncLiveMatchesFromBackend, 15000);
   </script>
 
-<script type="module">
+  <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAnalytics } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js';
     import {
@@ -2288,6 +2351,8 @@ document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => 
           const initialData = {
             activeTickets: [],
             historyTickets: [],
+            plan: 'free',
+            planSelected: false,
             leaderboard: {
               userName: defaultName,
               userPoints: 0,
@@ -2337,23 +2402,22 @@ document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => 
         submitBtn.textContent = mode === 'register' ? 'Creando cuenta...' : 'Ingresando...';
       }
 
-try {
-      if (mode === 'register') {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        if (displayName && cred.user) {
-          await updateProfile(cred.user, { displayName });
-          updateAuthUI({ ...cred.user, displayName });
+      try {
+        if (mode === 'register') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (displayName && cred.user) {
+            await updateProfile(cred.user, { displayName });
+            updateAuthUI({ ...cred.user, displayName });
+          }
+          closeAuthModal();
+          showToast('Cuenta creada', 'Elegí tu plan para comenzar.', 'emerald');
+          window.openPlanModal?.();
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast('Sesión iniciada', 'Bienvenido de nuevo a Stats Tracker.', 'emerald');
+          closeAuthModal();
         }
-        // 👇 REEMPLAZÁ EL showToast Y closeAuthModal DE ESTA RAMA POR ESTO:
-        closeAuthModal();
-        showToast('Cuenta creada', 'Elegí tu plan para comenzar.', 'emerald');
-        window.openPlanModal?.();
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-        showToast('Sesión iniciada', 'Bienvenido de nuevo a Stats Tracker.', 'emerald');
-        closeAuthModal();
-      }
-    } catch (err) {
+      } catch (err) {
         const msg =
           err?.code === 'auth/email-already-in-use'
             ? 'Ese correo ya está registrado. Probá iniciar sesión.'
