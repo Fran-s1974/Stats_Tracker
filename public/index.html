@@ -571,20 +571,50 @@
             </div>
           </div>
 
-          <!-- Cuota -->
-          <div class="space-y-1.5 max-w-[200px]">
-            <label for="input-odds" class="block text-xs font-bold text-slate-200">
-              Cuota
-            </label>
-            <input
-              id="input-odds"
-              type="number"
-              min="1.01"
-              step="0.01"
-              value="1.90"
-              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
-            />
-          </div>
+<!-- Cuota -->
+      <div class="space-y-1.5 max-w-[200px]">
+        <label for="input-odds" class="block text-xs font-bold text-slate-200">
+          Cuota
+        </label>
+        <input
+          id="input-odds"
+          type="number"
+          min="1.01"
+          step="0.01"
+          value="1.90"
+          class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-500"
+        />
+      </div>
+
+      <!-- 🔥SELECTOR DE ALERTA CONFIGURABLE: -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="space-y-1.5">
+          <label for="select-alert-rule" class="block text-xs font-bold text-slate-200">
+            Alerta para esta selección
+          </label>
+          <select
+            id="select-alert-rule"
+            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="NONE">Sin alerta</option>
+            <option value="ONE_AWAY">Falta 1 acción para cumplir</option>
+            <option value="TARGET_REACHED">Objetivo cumplido (evaluar cierre)</option>
+            <option value="MINUTE_65">Llegó al minuto 65+</option>
+            <option value="MINUTE_75">Llegó al minuto 75+</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <p id="alert-plan-hint" class="text-[11px] text-slate-400 pb-2">
+            Free: hasta 2 alertas activas · Pro: ilimitadas
+          </p>
+        </div>
+      </div>
+
+      <button
+        id="btn-add-selection"
+        type="button"
+        class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border hover:border-emerald-500/50 text-emerald-300 transition cursor-pointer"
+      >
 
           <button
             id="btn-add-selection"
@@ -1342,6 +1372,9 @@
       const inputTarget = document.getElementById('input-target');
       const inputOdds = document.getElementById('input-odds');
 
+      
+
+
       if (!match) {
         showToast('Sin partido', 'Seleccioná un partido disponible antes de agregar una selección.', 'amber');
         return;
@@ -1361,6 +1394,27 @@
       const market = selectMarket?.value || 'shots_total';
       const target = Math.max(1, Number(inputTarget?.value || 1));
       const odds = Math.max(1.01, Number(inputOdds?.value || 1.5));
+
+
+      // Dentro de addSelectionToDraft(), justo antes de hacer push a state.draftSelections:
+      const alertSelect = document.getElementById('select-alert-rule');
+      const alertRule = alertSelect ? alertSelect.value : 'NONE';
+      const planCfg = typeof getCurrentPlanConfig === 'function' ? getCurrentPlanConfig() : { maxAlerts: 2 };
+
+        if (alertRule !== 'NONE') {
+        const draftAlerts = state.draftSelections.filter((s) => s.alertRule && s.alertRule !== 'NONE').length;
+        const activeAlerts = typeof countActiveTicketAlerts === 'function' ? countActiveTicketAlerts() : 0;
+        if (activeAlerts + draftAlerts >= planCfg.maxAlerts) {
+      showToast(
+      'Límite de alertas del Plan Free',
+      'Ya alcanzaste el límite de alertas activas en Free. Pasate a Pro ($1.99) para alertas ilimitadas.',
+      'amber'
+    );
+    return;
+  }
+}
+
+
 
       state.draftSelections.push({
         matchId: match.id,
@@ -1437,6 +1491,90 @@
         })
         .join('');
     }
+
+    // 🔥 PEGÁ ACÁ EL MOTOR DE ALERTAS CONFIGURABLES (ARRIBA DE saveDraftAsTicket):
+const ALERT_RULE_LABELS = {
+  NONE: 'Sin alerta',
+  ONE_AWAY: 'Falta 1 acción',
+  TARGET_REACHED: 'Objetivo cumplido',
+  MINUTE_65: 'Minuto 65+',
+  MINUTE_75: 'Minuto 75+',
+};
+
+const triggeredAlertKeys = new Set();
+
+function countActiveTicketAlerts() {
+  return state.activeTickets.reduce((total, ticket) => {
+    const sels = Array.isArray(ticket.selections) ? ticket.selections : [];
+    return total + sels.filter((s) => s.alertRule && s.alertRule !== 'NONE').length;
+  }, 0);
+}
+
+function playAlertTone() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.value = 0.06;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.16);
+  } catch (_err) {
+    // Ignorar si el navegador bloquea audio sin gesto previo
+  }
+}
+  
+  function evaluateConfigurableAlerts() {
+  if (!Array.isArray(state.activeTickets) || state.activeTickets.length === 0) return;
+
+  state.activeTickets.forEach((ticket) => {
+    const match = state.matches.find((m) => String(m.id) === String(ticket.matchId || ticket.selections?.[0]?.matchId));
+    const selections = Array.isArray(ticket.selections) ? ticket.selections : [];
+
+    selections.forEach((sel, idx) => {
+      const rule = sel.alertRule;
+      if (!rule || rule === 'NONE') return;
+
+      const liveMatch = state.matches.find((m) => String(m.id) === String(sel.matchId)) || match;
+      if (!liveMatch) return;
+
+      const player = Array.isArray(liveMatch.players)
+        ? liveMatch.players.find((p) => String(p.id) === String(sel.playerId) || p.name === sel.playerName)
+        : null;
+
+      const currentVal = Number(player?.stats?.[sel.market] ?? 0);
+      const targetVal = Number(sel.target ?? 0);
+      const remaining = targetVal - currentVal;
+      const minuteNum = parseInt(String(liveMatch.minute || '0').replace(/\D/g, ''), 10) || 0;
+
+      let triggeredMessage = '';
+      if (rule === 'ONE_AWAY' && remaining === 1) {
+        triggeredMessage = `${sel.playerName}: falta 1 en ${MARKET_LABELS[sel.market] || sel.market} (${currentVal}/${targetVal}) · ${liveMatch.home} vs ${liveMatch.away}`;
+      } else if (rule === 'TARGET_REACHED' && currentVal >= targetVal && targetVal > 0) {
+        triggeredMessage = `${sel.playerName}: cumplió ${MARKET_LABELS[sel.market] || sel.market} (${currentVal}/${targetVal}) · Evaluá cierre`;
+      } else if (rule === 'MINUTE_65' && minuteNum >= 65 && liveMatch.status === 'LIVE') {
+        triggeredMessage = `Minuto ${minuteNum}' en ${liveMatch.home} vs ${liveMatch.away} · ${sel.playerName} (${currentVal}/${targetVal})`;
+      } else if (rule === 'MINUTE_75' && minuteNum >= 75 && liveMatch.status === 'LIVE') {
+        triggeredMessage = `Minuto ${minuteNum}' en ${liveMatch.home} vs ${liveMatch.away} · ${sel.playerName} (${currentVal}/${targetVal})`;
+      }
+
+      if (!triggeredMessage) return;
+
+      const alertKey = `${ticket.id}-${idx}-${rule}`;
+      if (triggeredAlertKeys.has(alertKey)) return;
+      triggeredAlertKeys.add(alertKey);
+
+      playAlertTone();
+      showToast(`Alerta: ${ALERT_RULE_LABELS[rule]}`, triggeredMessage, 'amber');
+    });
+  });
+ }
+
 
     function saveDraftAsTicket() {
       if (state.draftSelections.length === 0) return;
@@ -1948,6 +2086,7 @@ window.applyPlanVisualState = applyPlanVisualState;
         renderMatchesStrip();
         populateMatchSelect();
         renderActiveTickets();
+        evaluateConfigurableAlerts()
 
         const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
         if (syncLabel) {
