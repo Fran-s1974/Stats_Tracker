@@ -767,19 +767,24 @@ app.post('/api/reports', requireFirebase, requireAuth, async (req, res) => {
     const day = getReportDayKey();
 
     await firestore.runTransaction(async (tx) => {
-      const [statsSnap, duplicateSnap] = await Promise.all([tx.get(statsRef), tx.get(duplicateQuery)]);
+      // Los admins no tienen límite diario: ni se lee ni se actualiza userStats
+      const [statsSnap, duplicateSnap] = await Promise.all([
+        official ? null : tx.get(statsRef),
+        tx.get(duplicateQuery),
+      ]);
 
       // e) Mismo usuario + partido + jugador + estado
       if (!duplicateSnap.empty) throw new HttpError(409, 'Ya publicaste ese reporte para este jugador.');
 
-      // d) Máximo 5 por día
-      const stats = statsSnap.exists ? statsSnap.data() : {};
-      const count = stats.day === day ? Number(stats.count || 0) : 0;
-      if (count >= REPORTS_PER_DAY) {
-        throw new HttpError(429, `Llegaste al máximo de ${REPORTS_PER_DAY} reportes por día.`);
+      // d) Máximo 5 por día (salvo admins)
+      if (!official) {
+        const stats = statsSnap.exists ? statsSnap.data() : {};
+        const count = stats.day === day ? Number(stats.count || 0) : 0;
+        if (count >= REPORTS_PER_DAY) {
+          throw new HttpError(429, `Llegaste al máximo de ${REPORTS_PER_DAY} reportes por día.`);
+        }
+        tx.set(statsRef, { day, count: count + 1 });
       }
-
-      tx.set(statsRef, { day, count: count + 1 });
       tx.set(reportRef, {
         matchId: String(match.id),
         matchLabel: `${match.home} vs ${match.away}`,
