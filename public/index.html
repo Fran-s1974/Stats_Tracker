@@ -1018,16 +1018,41 @@
       return `${y}-${m}-${d}`;
     }
 
+    // Sportmonks devuelve starting_at en UTC: se agrega 'Z' si no trae zona. Devuelve null si no se puede parsear.
+    function parseMatchDate(match) {
+      if (!match?.starting_at) return null;
+      const clean = String(match.starting_at).replace(' ', 'T');
+      const parsed = new Date(clean.endsWith('Z') || clean.includes('+') ? clean : `${clean}Z`);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+
     function parseMatchDateKey(match) {
       if (!match.starting_at) {
         return toLocalDateKey(new Date());
       }
-      const clean = String(match.starting_at).replace(' ', 'T');
-      const parsed = new Date(clean.endsWith('Z') || clean.includes('+') ? clean : `${clean}Z`);
-      if (!Number.isNaN(parsed.getTime())) {
+      const parsed = parseMatchDate(match);
+      if (parsed) {
         return toLocalDateKey(parsed);
       }
       return String(match.starting_at).slice(0, 10);
+    }
+
+    // Hora local del navegador, 24 h: "Hoy 17:00", "Mañana 12:30" o "sáb 19 · 12:30"
+    function formatMatchStartLabel(match) {
+      const date = parseMatchDate(match);
+      if (!date) return 'PRÓXIMO';
+
+      const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+      const dateKey = toLocalDateKey(date);
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+
+      if (dateKey === toLocalDateKey(today)) return `Hoy ${time}`;
+      if (dateKey === toLocalDateKey(tomorrow)) return `Mañana ${time}`;
+
+      const weekdays = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+      return `${weekdays[date.getDay()]} ${date.getDate()} · ${time}`;
     }
 
     function getMaxAllowedDateKey(dayRangeValue) {
@@ -1183,11 +1208,7 @@
       strip.innerHTML = filtered
         .map((m) => {
           const isLive = m.status === 'LIVE';
-          const timeLabel = isLive
-            ? `${m.minute || 0}'`
-            : m.starting_at
-            ? String(m.starting_at).slice(5, 16).replace('T', ' ')
-            : 'PRÓXIMO';
+          const timeLabel = isLive ? `${m.minute || 0}'` : formatMatchStartLabel(m);
           const selectedRing =
             String(m.id) === String(state.selectedMatchId)
               ? 'ring-2 ring-emerald-500/80 border-emerald-500/60'
