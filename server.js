@@ -6,13 +6,25 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SPORTMONKS_API_TOKEN = (process.env.SPORTMONKS_API_TOKEN || '').trim();
 
-// Caché en memoria: 15 segundos
-const CACHE_TTL_MS = 15000;
+// Cachés en memoria, separadas por tipo de consulta
+const LIVE_CACHE_TTL_MS = 15 * 1000; // livescores/inplay
+const UPCOMING_CACHE_TTL_MS = 20 * 60 * 1000; // fixtures/between
+const UPCOMING_RETRY_MS = 60 * 1000; // reintento de fixtures/between si falló
+const FINISHED_KEEP_MS = 3 * 60 * 60 * 1000; // cuánto mostrar un partido recién terminado
+const UPCOMING_MAX_AGE_MS = 3 * 60 * 60 * 1000; // ocultar "próximos" que empezaron hace más de esto
+
+// data/timestamp = último resultado bueno; nextAttemptAt = cuándo volver a pedir
+let liveCache = { data: [], timestamp: null, stale: false, nextAttemptAt: 0 };
+let upcomingCache = { data: [], timestamp: null, stale: false, nextAttemptAt: 0 };
+// id -> { match, leftAt }: partidos que estaban en vivo y salieron de inplay
+const recentlyFinished = new Map();
+// Resultado combinado (lo que devuelve /api/live-matches), también usado por /api/health
 let cache = {
   data: [],
   timestamp: null,
   stale: false,
 };
+let refreshInFlight = null;
 
 // Ligas configuradas (separadas por coma en SPORTMONKS_LEAGUE_IDS)
 const SPORTMONKS_LEAGUE_IDS = (process.env.SPORTMONKS_LEAGUE_IDS || '642,82,564,636,8')
@@ -242,6 +254,7 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
   while (hasMore && page <= 5) {
     const pageUrl = new URL(baseUrl.toString());
     pageUrl.searchParams.set('page', String(page));
+    console.log(`[sportmonks][api] GET fixtures/between página ${page}`);
     const json = await fetchJsonWithTimeout(pageUrl);
     const items = Array.isArray(json.data) ? json.data : [];
     allFixtures.push(...items);
@@ -269,92 +282,174 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
   return allFixtures;
 }
 
+function parseStartingAtMs(startingAt) {
+  if (!startingAt) return null;
+  let iso = String(startingAt).trim().replace(' ', 'T');
+  // Sportmonks devuelve "YYYY-MM-DD HH:mm:ss" en UTC sin zona: la marcamos como UTC
+  if (!/[zZ]$|[+-]\d{2}:?\d{2}$/.test(iso)) iso += 'Z';
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+async function refreshLiveMatches() {
+  const liveUrl = new URL('https://api.sportmonks.com/v3/football/livescores/inplay');
+  liveUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
+  liveUrl.searchParams.set(
+    'include',
+    'participants;scores;periods;league;lineups.details;lineups.player;state'
+  );
+
+  console.log('[sportmonks][api] GET livescores/inplay');
+  const liveJson = await fetchJsonWithTimeout(liveUrl);
+  let liveFixtures = Array.isArray(liveJson.data) ? liveJson.data : [];
+
+  if (SPORTMONKS_LEAGUE_IDS.length > 0) {
+    const before = liveFixtures.length;
+    liveFixtures = liveFixtures.filter((f) => {
+      const lid = String(f.league_id || f.league?.id || '');
+      return SPORTMONKS_LEAGUE_IDS.includes(lid);
+    });
+    console.log(
+      `[sportmonks] livescores/inplay crudos: ${before}, filtrados: ${liveFixtures.length}`
+    );
+  } else {
+    console.log(`[sportmonks] livescores/inplay crudos: ${liveFixtures.length}`);
+  }
+
+  const liveMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
+  const currentIds = new Set(liveMatches.map((m) => m.id));
+  const now = Date.now();
+
+  // Los que estaban en vivo y ya no aparecen pasan a "recién terminados" con su última versión
+  liveCache.data.forEach((prev) => {
+    if (!currentIds.has(prev.id) && !recentlyFinished.has(prev.id)) {
+      recentlyFinished.set(prev.id, { match: { ...prev, status: 'FT' }, leftAt: now });
+    }
+  });
+  // Si alguno vuelve a aparecer en vivo, deja de estar en "recién terminados"
+  currentIds.forEach((id) => recentlyFinished.delete(id));
+
+  liveCache = {
+    data: liveMatches,
+    timestamp: new Date(),
+    stale: false,
+    nextAttemptAt: now + LIVE_CACHE_TTL_MS,
+  };
+}
+
+async function refreshUpcomingMatches() {
+  const hoy = new Date();
+  const hasta = new Date();
+  hasta.setDate(hoy.getDate() + 6);
+
+  const upcomingFixtures = await fetchSportmonksFixturesBetween(toISODate(hoy), toISODate(hasta));
+
+  upcomingCache = {
+    data: upcomingFixtures.map((f) => transformSportmonksPayload(f, false)),
+    timestamp: new Date(),
+    stale: false,
+    nextAttemptAt: Date.now() + UPCOMING_CACHE_TTL_MS,
+  };
+}
+
+// Prioridad: en vivo > recién terminados > próximos (sin duplicados por id)
+function combineMatches() {
+  const now = Date.now();
+
+  recentlyFinished.forEach((entry, id) => {
+    if (now - entry.leftAt > FINISHED_KEEP_MS) recentlyFinished.delete(id);
+  });
+
+  const seen = new Set();
+  const live = [];
+  const finished = [];
+  const upcoming = [];
+
+  liveCache.data.forEach((m) => {
+    if (seen.has(m.id)) return;
+    seen.add(m.id);
+    live.push(m);
+  });
+
+  recentlyFinished.forEach((entry) => {
+    if (seen.has(entry.match.id)) return;
+    seen.add(entry.match.id);
+    finished.push(entry.match);
+  });
+
+  upcomingCache.data.forEach((m) => {
+    if (seen.has(m.id)) return;
+    const startMs = parseStartingAtMs(m.starting_at);
+    if (startMs !== null && now - startMs > UPCOMING_MAX_AGE_MS) return;
+    seen.add(m.id);
+    upcoming.push(m);
+  });
+
+  const matches = [...live, ...finished, ...upcoming];
+  console.log(
+    `[sportmonks] Partidos combinados: ${matches.length} (${live.length} en vivo, ${finished.length} recién terminados, ${upcoming.length} próximos).`
+  );
+  return matches;
+}
+
+async function refreshAndCombine(forceRefresh) {
+  const now = Date.now();
+  const liveDue = forceRefresh || now >= liveCache.nextAttemptAt;
+  const upcomingDue = now >= upcomingCache.nextAttemptAt;
+
+  if (!liveDue && !upcomingDue && cache.timestamp) {
+    return { cached: true, stale: cache.stale, matches: cache.data };
+  }
+
+  const tasks = [];
+
+  if (liveDue) {
+    tasks.push(
+      refreshLiveMatches().catch((err) => {
+        // Si falla, se mantiene el último caché bueno de "en vivo"
+        console.warn(`[sportmonks] livescores/inplay error: ${err.message}`);
+        liveCache.stale = liveCache.timestamp !== null;
+        liveCache.nextAttemptAt = Date.now() + LIVE_CACHE_TTL_MS;
+      })
+    );
+  }
+
+  if (upcomingDue) {
+    tasks.push(
+      refreshUpcomingMatches().catch((err) => {
+        // Si falla, se mantiene el último caché bueno de "próximos"
+        console.warn(`[sportmonks] fixtures/between error: ${err.message}`);
+        upcomingCache.stale = upcomingCache.timestamp !== null;
+        upcomingCache.nextAttemptAt = Date.now() + UPCOMING_RETRY_MS;
+      })
+    );
+  }
+
+  await Promise.all(tasks);
+
+  cache = {
+    data: combineMatches(),
+    timestamp: new Date(),
+    stale: liveCache.stale || upcomingCache.stale,
+  };
+
+  const hasAnyData = liveCache.timestamp !== null || upcomingCache.timestamp !== null;
+  return { cached: hasAnyData, stale: cache.stale, matches: cache.data };
+}
+
 async function fetchSportmonksLivescores(forceRefresh = false) {
   if (!hasValidToken()) {
     console.warn('[sportmonks] Token no configurado. Devolviendo partidos vacíos.');
     return { cached: false, stale: false, matches: [] };
   }
 
-  const now = Date.now();
-  if (
-    !forceRefresh &&
-    !cache.stale &&
-    cache.timestamp &&
-    now - cache.timestamp.getTime() < CACHE_TTL_MS &&
-    Array.isArray(cache.data)
-  ) {
-    return { cached: true, stale: false, matches: cache.data };
+  // Si ya hay una actualización en curso, se reutiliza (evita llamadas duplicadas)
+  if (!refreshInFlight) {
+    refreshInFlight = refreshAndCombine(forceRefresh).finally(() => {
+      refreshInFlight = null;
+    });
   }
-
-  try {
-    const liveUrl = new URL('https://api.sportmonks.com/v3/football/livescores/inplay');
-    liveUrl.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
-    liveUrl.searchParams.set(
-      'include',
-      'participants;scores;periods;league;lineups.details;lineups.player;state'
-    );
-
-    let liveFixtures = [];
-    try {
-      const liveJson = await fetchJsonWithTimeout(liveUrl);
-      liveFixtures = Array.isArray(liveJson.data) ? liveJson.data : [];
-    } catch (liveErr) {
-      console.warn(`[sportmonks] livescores/inplay error: ${liveErr.message}`);
-    }
-
-    if (SPORTMONKS_LEAGUE_IDS.length > 0) {
-      const before = liveFixtures.length;
-      liveFixtures = liveFixtures.filter((f) => {
-        const lid = String(f.league_id || f.league?.id || '');
-        return SPORTMONKS_LEAGUE_IDS.includes(lid);
-      });
-      console.log(
-        `[sportmonks] livescores/inplay crudos: ${before}, filtrados: ${liveFixtures.length}`
-      );
-    } else {
-      console.log(`[sportmonks] livescores/inplay crudos: ${liveFixtures.length}`);
-    }
-
-    const hoy = new Date();
-    const hasta = new Date();
-    hasta.setDate(hoy.getDate() + 6);
-
-    let upcomingFixtures = [];
-    try {
-      upcomingFixtures = await fetchSportmonksFixturesBetween(
-        toISODate(hoy),
-        toISODate(hasta)
-      );
-    } catch (upcomingErr) {
-      console.warn(`[sportmonks] fixtures/between error: ${upcomingErr.message}`);
-    }
-
-    const liveMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
-    const upcomingMatches = upcomingFixtures.map((f) => transformSportmonksPayload(f, false));
-
-    const liveIds = new Set(liveMatches.map((m) => m.id));
-    const upcomingUnique = upcomingMatches.filter((m) => !liveIds.has(m.id));
-
-    const matches = [...liveMatches, ...upcomingUnique];
-    console.log(
-      `[sportmonks] Partidos combinados: ${matches.length} (${liveMatches.length} en vivo, ${upcomingUnique.length} próximos).`
-    );
-
-    cache = {
-      data: matches,
-      timestamp: new Date(),
-      stale: false,
-    };
-
-    return { cached: true, stale: false, matches };
-  } catch (err) {
-    console.warn('[sportmonks] fetchSportmonksLivescores error:', err.message);
-    if (Array.isArray(cache.data) && cache.data.length > 0) {
-      cache.stale = true;
-      return { cached: true, stale: true, matches: cache.data };
-    }
-    return { cached: false, stale: false, matches: [] };
-  }
+  return refreshInFlight;
 }
 
 function extractStatValueFromLineupItem(lineupItem, targetMarket) {
@@ -663,11 +758,11 @@ app.listen(PORT, () => {
 });
 
 if (hasValidToken()) {
-  console.log('⚡ Caché de Sportmonks activado (polling cada 15s)');
+  console.log('⚡ Caché de Sportmonks activado (en vivo cada 15s, próximos cada 20 min)');
   fetchSportmonksLivescores(true);
   setInterval(() => {
     fetchSportmonksLivescores(false);
-  }, CACHE_TTL_MS);
+  }, LIVE_CACHE_TTL_MS);
 } else {
   console.warn('⚠️  Sportmonks API token no configurado - modo sin datos reales');
 }
