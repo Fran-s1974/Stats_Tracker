@@ -1304,7 +1304,10 @@
       strip.innerHTML = filtered
         .map((m) => {
           const isLive = m.status === 'LIVE';
-          const timeLabel = isLive ? `${m.minute || 0}'` : formatMatchStartLabel(m);
+          const isFinished = m.status === 'FT';
+          const timeLabel = isLive
+            ? (m.period === 'HT' ? 'ET' : `${m.minute || 0}'`)
+            : formatMatchStartLabel(m);
           const selectedRing =
             String(m.id) === String(state.selectedMatchId)
               ? 'ring-2 ring-emerald-500/80 border-emerald-500/60'
@@ -1316,7 +1319,9 @@
                 <span class="truncate font-semibold text-slate-300">${normalizeLeagueName(m.league)}</span>
                 <span class="font-mono font-bold flex items-center gap-1 shrink-0">
                   ${
-                    isLive
+                    isFinished
+                      ? `<span class="text-slate-500">Final</span>`
+                      : isLive
                       ? `<span class="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-live-dot"></span><span class="text-emerald-400">${timeLabel}</span>`
                       : `<span class="w-1.5 h-1.5 rounded-full bg-brand-amber"></span><span class="text-amber-300">${timeLabel}</span>`
                   }

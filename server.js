@@ -122,13 +122,35 @@ function extractMinute(fixture, isLive) {
     ? fixture.periods.find((p) => p?.ticking)
     : null;
   if (typeof tickingPeriod?.minutes === 'number') return tickingPeriod.minutes;
+  // Sin período corriendo (p. ej. entretiempo): el mayor minuto entre los períodos que haya
+  const periodMinutes = Array.isArray(fixture.periods)
+    ? fixture.periods.map((p) => p?.minutes).filter((n) => typeof n === 'number')
+    : [];
+  if (periodMinutes.length > 0) return Math.max(...periodMinutes);
   if (typeof fixture.time?.minute === 'number') return fixture.time.minute;
   return 0;
 }
 
+const FINISHED_STATES = ['FT', 'AET', 'FT_PEN', 'AWARDED'];
+
+function getStateDev(fixture) {
+  return String(fixture.state?.developer_name || fixture.state?.state || '').toUpperCase();
+}
+
+// Entretiempo o pausa (HT, BREAK, EXTRA_TIME_BREAK, PEN_BREAK)
+function isBreakState(stateDev) {
+  return stateDev === 'HT' || stateDev.includes('BREAK');
+}
+
+// El estado del partido manda, aunque venga de inplay
 function extractStatus(fixture, isLive) {
+  const stateDev = getStateDev(fixture);
+  if (stateDev) {
+    if (FINISHED_STATES.includes(stateDev) || stateDev.includes('FT')) return 'FT';
+    if (isBreakState(stateDev)) return 'LIVE';
+    if (stateDev.startsWith('INPLAY_')) return 'LIVE';
+  }
   if (isLive) return 'LIVE';
-  const stateDev = String(fixture.state?.developer_name || fixture.state?.state || '').toUpperCase();
   if (stateDev.includes('LIVE') || stateDev.includes('INPLAY')) return 'LIVE';
   if (stateDev.includes('FT') || stateDev.includes('FULL_TIME') || stateDev.includes('FINISHED')) {
     return 'FT';
@@ -199,6 +221,7 @@ function transformSportmonksPayload(fixture, isLive) {
   const awayTeam = extractTeamName(participants, 'away', 1);
   const status = extractStatus(fixture, isLive);
   const minute = extractMinute(fixture, status === 'LIVE');
+  const period = status === 'LIVE' && isBreakState(getStateDev(fixture)) ? 'HT' : null;
   const startingAt = fixture.starting_at || null;
 
   const homeLogo = extractTeamLogo(participants, 'home', 0);
@@ -226,6 +249,7 @@ function transformSportmonksPayload(fixture, isLive) {
     minute,
     starting_at: startingAt,
     status,
+    period,
     players: extractPlayers(fixture, participants),
   };
 }
@@ -330,9 +354,19 @@ async function refreshLiveMatches() {
     console.log(`[sportmonks] livescores/inplay crudos: ${liveFixtures.length}`);
   }
 
-  const liveMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
+  const inplayMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
+  const liveMatches = inplayMatches.filter((m) => m.status !== 'FT');
   const currentIds = new Set(liveMatches.map((m) => m.id));
   const now = Date.now();
+
+  // Los que inplay ya marca como terminados entran directo a "recién terminados".
+  // Se guarda su última versión, pero las 3 h se cuentan desde la primera vez que se vieron terminados.
+  inplayMatches
+    .filter((m) => m.status === 'FT')
+    .forEach((m) => {
+      const prev = recentlyFinished.get(m.id);
+      recentlyFinished.set(m.id, { match: m, leftAt: prev ? prev.leftAt : now });
+    });
 
   // Los que estaban en vivo y ya no aparecen pasan a "recién terminados" con su última versión
   liveCache.data.forEach((prev) => {
