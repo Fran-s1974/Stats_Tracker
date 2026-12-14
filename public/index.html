@@ -312,17 +312,14 @@
     </div>
   </div>
 
-  <!-- Modal Selección de Plan (Free vs Pro $1.99) -->
+  <!-- Modal Selección de Plan (Free vs Pro USD 1.99) -->
   <div id="plan-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
       <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between gap-3">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-            Paso final de tu cuenta
-          </span>
-          <h2 class="text-lg font-extrabold text-white mt-1">Elegí tu plan en Stats Tracker</h2>
+          <h2 class="text-lg font-extrabold text-white">Elegí tu plan en Stats Tracker</h2>
           <p class="text-xs text-slate-400">
-            Arrancá gratis en un clic o activá el plan Pro por <strong class="text-amber-400">$1.99</strong>. Podés cambiarlo más adelante.
+            Arrancá gratis. El plan Pro llega pronto.
           </p>
         </div>
         <button
@@ -354,23 +351,15 @@
             <ul class="space-y-2.5 text-xs text-slate-200 border-t border-brand-border pt-4">
               <li class="flex items-start gap-2">
                 <span class="text-emerald-400 font-bold">✓</span>
-                <span>Seguimiento en vivo (Ticket Espejo) con cupo base de tickets activos</span>
+                <span>Seguimiento en vivo de hasta 5 tickets activos</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>Historial de tus tickets cerrados</span>
               </li>
               <li class="flex items-start gap-2 text-slate-500">
                 <span class="font-bold">✕</span>
                 <span>Alertas por +1 acción y campanita de minutos (exclusivo Pro)</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-emerald-400 font-bold">✓</span>
-                <span>Duplicado rápido de tickets recientes y participación en el Leaderboard</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-emerald-400 font-bold">✓</span>
-                <span>Historial básico de tus últimos tickets cerrados</span>
-              </li>
-              <li class="flex items-start gap-2 text-slate-400">
-                <span class="text-slate-500 font-bold">•</span>
-                <span>Incluye banners publicitarios en los laterales</span>
               </li>
             </ul>
           </div>
@@ -384,7 +373,7 @@
           </button>
         </div>
 
-        <!-- PLAN PRO ($1.99) -->
+        <!-- PLAN PRO (USD 1.99) -->
         <div class="bg-brand-elevated border-2 border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 relative">
           <div class="space-y-4">
             <div class="flex items-start justify-between gap-2">
@@ -395,7 +384,7 @@
                 <h3 class="text-xl font-extrabold text-white mt-1">Pro</h3>
               </div>
               <div class="text-right font-mono">
-                <span class="text-2xl font-black text-amber-400">$1.99</span>
+                <span class="text-2xl font-black text-amber-400">USD 1.99</span>
                 <span class="block text-[11px] text-slate-400">por mes</span>
               </div>
             </div>
@@ -403,23 +392,11 @@
             <ul class="space-y-2.5 text-xs text-slate-100 border-t border-brand-border pt-4">
               <li class="flex items-start gap-2">
                 <span class="text-amber-400 font-bold">★</span>
-                <span><strong>Alertas configurables ilimitadas:</strong> aviso cada +1 acción y campanita de minutos en cada ticket</span>
+                <span>Alertas por +1 acción y campanita de minutos en cada ticket</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="text-amber-400 font-bold">★</span>
-                <span><strong>Plantillas y clonado rápido</strong> de combinadas para armar en segundos</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-amber-400 font-bold">★</span>
-                <span><strong>Hit Rate personal detallado:</strong> rendimiento por mercado (remates, faltas, entradas, etc.)</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-amber-400 font-bold">★</span>
-                <span>Mayor límite de tickets activos en seguimiento</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-amber-400 font-bold">★</span>
-                <span>Vista limpia sin anuncios laterales</span>
+                <span>Hasta 25 tickets activos en seguimiento</span>
               </li>
             </ul>
           </div>
@@ -427,9 +404,10 @@
           <button
             id="btn-select-plan-pro"
             type="button"
-            class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer"
+            disabled
+            class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"
           >
-            Activar Plan Pro · $1.99
+            Próximamente · USD 1.99
           </button>
         </div>
       </div>
@@ -611,7 +589,7 @@
               <span id="badge-alert-pro" class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">PRO</span>
             </label>
             <span id="alert-plan-hint" class="text-[11px] text-slate-500">
-              Exclusivo Plan Pro ($1.99)
+              Exclusivo Plan Pro (USD 1.99)
             </span>
           </div>
 
@@ -1399,7 +1377,7 @@
         alertCheckbox.checked = false;
         showToast(
           'Función exclusiva Plan Pro',
-          'Activá el Plan Pro ($1.99) para recibir alertas cada vez que sume +1.',
+          'Disponible próximamente en el Plan Pro.',
           'amber'
         );
         return;
@@ -1447,7 +1425,7 @@
       if (getCurrentPlanConfig().id !== 'pro') {
         showToast(
           'Función exclusiva Plan Pro',
-          'Activá el Plan Pro ($1.99) para configurar alertas por minuto en tus tickets.',
+          'Disponible próximamente en el Plan Pro.',
           'amber'
         );
         return;
@@ -1461,7 +1439,7 @@
       if (getCurrentPlanConfig().id !== 'pro') {
         showToast(
           'Función exclusiva Plan Pro',
-          'Activá el Plan Pro ($1.99) para configurar alertas por minuto.',
+          'Disponible próximamente en el Plan Pro.',
           'amber'
         );
         return;
@@ -1495,7 +1473,7 @@
             <button
               type="button"
               disabled
-              title="Alertas de minuto disponibles solo en Plan Pro ($1.99)"
+              title="Alertas de minuto disponibles solo en Plan Pro (USD 1.99)"
               class="px-2 py-1 rounded-lg text-xs border bg-slate-900/70 border-slate-800 text-slate-600 opacity-50 grayscale cursor-not-allowed select-none"
             >
               🔔
@@ -1864,12 +1842,12 @@
 
       const headerLabel = document.getElementById('header-plan-label');
       if (headerLabel) {
-        headerLabel.textContent = isPro ? 'PRO ($1.99)' : 'FREE';
+        headerLabel.textContent = isPro ? 'PRO (USD 1.99)' : 'FREE';
       }
 
       const badge = document.getElementById('sidebar-plan-badge');
       if (badge) {
-        badge.textContent = isPro ? 'PRO · $1.99' : 'FREE';
+        badge.textContent = isPro ? 'PRO · USD 1.99' : 'FREE';
         badge.className = isPro
           ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
           : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
@@ -1880,8 +1858,10 @@
       if (btnFree) {
         btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
       }
+      // Mientras no haya cobro, el botón Pro queda deshabilitado ("Próximamente").
+      // Solo se actualiza el texto si el usuario ya es Pro (p. ej. guardado en Firestore).
       if (btnPro) {
-        btnPro.textContent = isPro ? 'Plan Pro activo ($1.99)' : 'Activar Plan Pro · $1.99';
+        btnPro.textContent = isPro ? 'Plan Pro activo (USD 1.99)' : 'Próximamente · USD 1.99';
       }
 
       // Habilitar o poner en gris el checkbox de "+1 en este mercado" según el plan
@@ -1910,7 +1890,7 @@
             alertBadge.className = 'text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-500 border border-slate-700/70';
           }
           if (alertHint) {
-            alertHint.textContent = 'Exclusivo Plan Pro ($1.99)';
+            alertHint.textContent = 'Exclusivo Plan Pro (USD 1.99)';
             alertHint.className = 'text-[11px] text-slate-500';
           }
         }
@@ -1946,7 +1926,7 @@
         showToast('Plan Free activado', 'Tu cuenta ya está configurada en el plan gratuito ($0).', 'emerald');
       } else {
         showToast(
-          'Plan Pro ($1.99) seleccionado',
+          'Plan Pro (USD 1.99) seleccionado',
           'Quedó marcado como Pro en tu cuenta; conectá acá tu pasarela de pago cuando quieras cobrar.',
           'amber'
         );
@@ -2199,7 +2179,6 @@
         if (e.target.id === 'plan-modal') closePlanModal();
       });
       document.getElementById('btn-select-plan-free')?.addEventListener('click', () => selectUserPlan('free'));
-      document.getElementById('btn-select-plan-pro')?.addEventListener('click', () => selectUserPlan('pro'));
       document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => {
         closeSidebar();
         openPlanModal();
