@@ -836,11 +836,7 @@
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4">
-        <div class="grid grid-cols-3 gap-3">
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Tu Puesto</div>
-            <div id="lb-user-rank" class="text-base font-mono font-extrabold text-amber-400 mt-0.5">#1</div>
-          </div>
+        <div class="grid grid-cols-2 gap-3">
           <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
             <div class="text-[11px] text-slate-400">Tus Puntos</div>
             <div id="lb-user-points" class="text-base font-mono font-extrabold text-emerald-400 mt-0.5">0 pts</div>
@@ -864,10 +860,11 @@
             <tbody id="leaderboard-table-body" class="divide-y divide-brand-border/70"></tbody>
           </table>
         </div>
+        <p class="text-[11px] text-slate-500">El ranking con otros usuarios llega pronto.</p>
       </div>
 
       <div class="px-5 py-3 border-t border-brand-border bg-brand-elevated/50 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>Ranking mensual de fútbol · Preparado para premios futuros</span>
+        <span>Tu resumen del mes</span>
         <button
           id="btn-reset-monthly-lb"
           type="button"
@@ -2088,52 +2085,23 @@
     function renderLeaderboardModal() {
       loadLeaderboardState();
       const tbody = document.getElementById('leaderboard-table-body');
-      const rankEl = document.getElementById('lb-user-rank');
       const ptsEl = document.getElementById('lb-user-points');
       const closedEl = document.getElementById('lb-user-closed');
       if (!tbody) return;
 
-      const rivals = [
-        { id: 'r1', name: 'Matías_Fútbol99', wins: 14, losses: 5, points: 2480 },
-        { id: 'r2', name: 'CanchaPro_AR', wins: 12, losses: 6, points: 2110 },
-        { id: 'r3', name: 'GolazoStats', wins: 10, losses: 5, points: 1790 },
-        { id: 'r4', name: 'TácticaLive', wins: 8, losses: 6, points: 1340 },
-        { id: 'r5', name: 'PibeDelÁrea', wins: 6, losses: 7, points: 920 },
-      ];
+      const lb = state.leaderboard;
 
-      const userRow = {
-        id: 'current-user',
-        name: `${state.leaderboard.userName} (Tú)`,
-        wins: state.leaderboard.wins,
-        losses: state.leaderboard.losses,
-        points: state.leaderboard.userPoints,
-        isUser: true,
-      };
+      if (ptsEl) ptsEl.textContent = `${lb.userPoints} pts`;
+      if (closedEl) closedEl.textContent = String(lb.wins + lb.losses);
 
-      const standings = [...rivals, userRow].sort((a, b) => b.points - a.points);
-      const userPos = standings.findIndex((item) => item.isUser) + 1;
-
-      if (rankEl) rankEl.textContent = `#${userPos}`;
-      if (ptsEl) ptsEl.textContent = `${state.leaderboard.userPoints} pts`;
-      if (closedEl) closedEl.textContent = String(state.leaderboard.wins + state.leaderboard.losses);
-
-      tbody.innerHTML = standings
-        .map((row, idx) => {
-          const pos = idx + 1;
-          const medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : `${pos}`;
-          const rowCls = row.isUser
-            ? 'bg-emerald-500/10 text-emerald-200 font-bold'
-            : 'text-slate-200';
-          return `
-            <tr class="${rowCls}">
-              <td class="py-2.5 px-3 font-mono">${medal}</td>
-              <td class="py-2.5 px-3">${row.name}</td>
-              <td class="py-2.5 px-3 text-center font-mono text-slate-400">${row.wins}W / ${row.losses}L</td>
-              <td class="py-2.5 px-3 text-right font-mono font-extrabold text-amber-400">${row.points} pts</td>
-            </tr>
-          `;
-        })
-        .join('');
+      tbody.innerHTML = `
+        <tr class="bg-emerald-500/10 text-emerald-200 font-bold">
+          <td class="py-2.5 px-3 font-mono">—</td>
+          <td class="py-2.5 px-3">${lb.userName} (Tú)</td>
+          <td class="py-2.5 px-3 text-center font-mono text-slate-400">${lb.wins}W / ${lb.losses}L</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-amber-400">${lb.userPoints} pts</td>
+        </tr>
+      `;
     }
 
     function openLeaderboardModal() {
