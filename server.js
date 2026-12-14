@@ -756,6 +756,11 @@ app.post('/api/reports', requireFirebase, requireAuth, async (req, res) => {
       if (!Number.isFinite(createdMs) || Date.now() - createdMs < ACCOUNT_MIN_AGE_MS) {
         return sendError(res, 403, 'Tu cuenta tiene que tener al menos 24 h para publicar');
       }
+      // Normas de la comunidad aceptadas
+      const userDoc = await firestore.doc(`users/${uid}`).get();
+      if (!userDoc.exists || !userDoc.data()?.acceptedRulesAt) {
+        return sendError(res, 403, 'Aceptá las normas de la comunidad para publicar');
+      }
     }
 
     // Validación del body
