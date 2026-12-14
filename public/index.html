@@ -1231,8 +1231,8 @@
         .join('');
     }
 
-    // ---- Buscador de jugadores ----
-    const playerPicker = { match: null, players: [], message: '-- Seleccioná un partido arriba --' };
+    // ---- Buscador de jugadores (todos los partidos visibles a la vez) ----
+    const NO_LINEUPS_MESSAGE = 'Las alineaciones aparecen cerca del inicio de cada partido.';
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -1247,13 +1247,20 @@
     function normalizeSearchText(value) {
       return String(value || '')
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .toLowerCase()
         .trim();
     }
 
+    // Partidos de la grilla (mismos filtros activos) que ya tienen alineaciones cargadas
+    function getSearchableMatches() {
+      return getFilteredMatches().filter((m) => Array.isArray(m.players) && m.players.length > 0);
+    }
+
     function getSelectedPickerPlayer() {
-      return playerPicker.players.find((p) => String(p.id) === String(state.selectedPlayerId)) || null;
+      const match = state.matches.find((m) => String(m.id) === String(state.selectedMatchId));
+      const players = Array.isArray(match?.players) ? match.players : [];
+      return players.find((p) => String(p.id) === String(state.selectedPlayerId)) || null;
     }
 
     // Si el input muestra el jugador ya elegido, se busca sobre la lista completa
@@ -1263,19 +1270,29 @@
       return selected && value === selected.name ? '' : value;
     }
 
-    // Resultados filtrados y agrupados: primero el local, después el visitante, después el resto
+    function getMatchGroupLabel(match) {
+      const when = match.status === 'LIVE' ? `${match.minute || 0}'` : formatMatchStartLabel(match);
+      return `${match.home} vs ${match.away} · ${when}`;
+    }
+
+    // Resultados filtrados y agrupados por partido: el seleccionado primero.
+    // Dentro de cada partido: primero el local, después el visitante, después el resto.
     function getPlayerSearchGroups(query) {
       const q = normalizeSearchText(query);
-      const matches = playerPicker.players.filter((p) => !q || normalizeSearchText(p.name).includes(q));
-      const match = playerPicker.match;
-      const teamOrder = [match?.home, match?.away];
-      matches.forEach((p) => {
-        const team = p.team || 'Equipo';
-        if (!teamOrder.includes(team)) teamOrder.push(team);
-      });
-      return teamOrder
-        .filter(Boolean)
-        .map((team) => ({ team, players: matches.filter((p) => (p.team || 'Equipo') === team) }))
+      const matches = getSearchableMatches();
+      const selectedIdx = matches.findIndex((m) => String(m.id) === String(state.selectedMatchId));
+      if (selectedIdx > 0) matches.unshift(matches.splice(selectedIdx, 1)[0]);
+
+      return matches
+        .map((match) => {
+          const teamRank = (p) => (p.team === match.home ? 0 : p.team === match.away ? 1 : 2);
+          const players = match.players
+            .filter((p) => !q || normalizeSearchText(p.name).includes(q))
+            .map((p, idx) => ({ p, idx }))
+            .sort((a, b) => teamRank(a.p) - teamRank(b.p) || a.idx - b.idx)
+            .map(({ p }) => p);
+          return { match, label: getMatchGroupLabel(match), players };
+        })
         .filter((g) => g.players.length > 0);
     }
 
@@ -1288,8 +1305,8 @@
       const list = document.getElementById('player-search-results');
       if (!input || !list) return;
 
-      if (playerPicker.players.length === 0) {
-        list.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400">${escapeHtml(playerPicker.message)}</div>`;
+      if (getSearchableMatches().length === 0) {
+        list.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400">${escapeHtml(NO_LINEUPS_MESSAGE)}</div>`;
         return;
       }
 
@@ -1302,19 +1319,25 @@
       list.innerHTML = groups
         .map(
           (g) => `
-            <div class="sticky top-0 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-brand-card border-b border-brand-border">
-              ${escapeHtml(g.team)}
+            <div class="sticky top-0 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-brand-card border-b border-brand-border truncate">
+              ${escapeHtml(g.label)}
             </div>
             ${g.players
               .map((p) => {
-                const isSelected = String(p.id) === String(state.selectedPlayerId);
+                const isSelected =
+                  String(g.match.id) === String(state.selectedMatchId) &&
+                  String(p.id) === String(state.selectedPlayerId);
                 return `
                   <button
                     type="button"
+                    data-match-id="${escapeHtml(g.match.id)}"
                     data-player-id="${escapeHtml(p.id)}"
                     class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs cursor-pointer transition hover:bg-emerald-500/10 ${isSelected ? 'bg-emerald-500/15 text-emerald-200' : 'text-slate-100'}"
                   >
-                    <span class="truncate font-semibold">${escapeHtml(p.name)}</span>
+                    <span class="min-w-0">
+                      <span class="block truncate font-semibold">${escapeHtml(p.name)}</span>
+                      <span class="block truncate text-[10px] text-slate-500">${escapeHtml(p.team || '')}</span>
+                    </span>
                     <span class="shrink-0 font-mono text-[10px] text-slate-400">${escapeHtml(p.pos || '')}</span>
                   </button>
                 `;
@@ -1340,10 +1363,19 @@
       if (input) input.value = getSelectedPickerPlayer()?.name || '';
     }
 
-    function choosePickerPlayer(playerId) {
-      const player = playerPicker.players.find((p) => String(p.id) === String(playerId));
-      if (!player) return;
+    // Elegir un jugador de cualquier partido: si es de otro partido, se selecciona ese partido.
+    // Mercado y objetivo no se tocan.
+    function choosePickerPlayer(matchId, playerId) {
+      const match = state.matches.find((m) => String(m.id) === String(matchId));
+      const player = (Array.isArray(match?.players) ? match.players : []).find(
+        (p) => String(p.id) === String(playerId)
+      );
+      if (!match || !player) return;
+
+      state.selectedMatchId = match.id;
       state.selectedPlayerId = player.id;
+      populatePlayerSelect(match);
+      renderMatchesStrip();
       closePlayerResults();
       document.getElementById('player-search-input')?.blur();
     }
@@ -1356,23 +1388,15 @@
       const players = Array.isArray(match?.players) ? match.players : [];
       const isTyping = document.activeElement === input;
 
-      playerPicker.match = match || null;
-      playerPicker.players = players;
-
-      if (!match) {
-        playerPicker.message = '-- Seleccioná un partido arriba --';
-      } else if (players.length === 0) {
-        playerPicker.message = '-- Alineaciones disponibles cerca del inicio o en vivo --';
-      }
-
       if (prevPlayerId && players.some((p) => String(p.id) === String(prevPlayerId))) {
         state.selectedPlayerId = prevPlayerId;
       } else {
         state.selectedPlayerId = '';
       }
 
+      const totalPlayers = getSearchableMatches().reduce((acc, m) => acc + m.players.length, 0);
       input.placeholder =
-        players.length > 0 ? `Buscá un jugador (${players.length})...` : playerPicker.message;
+        totalPlayers > 0 ? `Buscá un jugador (${totalPlayers})...` : NO_LINEUPS_MESSAGE;
 
       // Si el usuario está escribiendo, no le pisamos el texto (el feed se actualiza cada 15 s)
       if (!isTyping) {
@@ -1467,11 +1491,14 @@
         .map(
           (item, idx) => `
             <li class="flex items-center justify-between bg-brand-elevated border border-brand-border rounded-lg px-3 py-2 gap-2">
-              <div class="truncate">
-                <span class="font-bold text-white">${item.playerName}</span>
-                <span class="text-slate-400">· ${MARKET_LABELS[item.market] || item.market} +${item.target}</span>
-                <span class="text-amber-400 font-mono ml-1">@${item.odds.toFixed(2)}</span>
-                ${item.alertEveryAction ? `<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+1 Alerta</span>` : ''}
+              <div class="min-w-0">
+                <div class="truncate">
+                  <span class="font-bold text-white">${item.playerName}</span>
+                  <span class="text-slate-400">· ${MARKET_LABELS[item.market] || item.market} +${item.target}</span>
+                  <span class="text-amber-400 font-mono ml-1">@${item.odds.toFixed(2)}</span>
+                  ${item.alertEveryAction ? `<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+1 Alerta</span>` : ''}
+                </div>
+                <div class="truncate text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.matchLabel || '')}</div>
               </div>
               <button onclick="removeDraftSelection(${idx})" class="text-rose-400 hover:text-rose-300 font-bold px-1.5 cursor-pointer">✕</button>
             </li>
@@ -1516,6 +1543,24 @@
         showToast(
           'Función exclusiva Plan Pro',
           'Disponible próximamente en el Plan Pro.',
+          'amber'
+        );
+        return;
+      }
+
+      // Mismo jugador + mismo mercado (en el mismo partido) ya cargado: no se agrega
+      const isDuplicate =
+        Boolean(state.selectedPlayerId) &&
+        state.draftSelections.some(
+          (s) =>
+            String(s.matchId) === String(match.id) &&
+            String(s.playerId) === String(playerId) &&
+            s.market === market
+        );
+      if (isDuplicate) {
+        showToast(
+          'Selección repetida',
+          `${playerName} · ${MARKET_LABELS[market] || market} ya está en el borrador.`,
           'amber'
         );
         return;
@@ -2366,8 +2411,12 @@
           e.preventDefault();
           const query = getPlayerSearchQuery();
           const selected = getSelectedPickerPlayer();
-          const first = !query && selected ? selected : getPlayerSearchGroups(query)[0]?.players[0];
-          if (first) choosePickerPlayer(first.id);
+          if (!query && selected) {
+            choosePickerPlayer(state.selectedMatchId, selected.id);
+          } else {
+            const firstGroup = getPlayerSearchGroups(query)[0];
+            if (firstGroup) choosePickerPlayer(firstGroup.match.id, firstGroup.players[0].id);
+          }
         } else if (e.key === 'Escape') {
           closePlayerResults();
           playerSearchInput.blur();
@@ -2377,7 +2426,7 @@
       playerSearchResults?.addEventListener('mousedown', (e) => e.preventDefault());
       playerSearchResults?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-player-id]');
-        if (btn) choosePickerPlayer(btn.getAttribute('data-player-id'));
+        if (btn) choosePickerPlayer(btn.getAttribute('data-match-id'), btn.getAttribute('data-player-id'));
       });
       document.getElementById('player-picker')?.addEventListener('focusout', (e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) closePlayerResults();
