@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Escanea index.html, incluidas las clases dentro de template strings de JS */
+@source "../public";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-bg: #06090f;
+  --color-brand-card: #0c111d;
+  --color-brand-elevated: #121929;
+  --color-brand-border: #1e293b;
+  --color-brand-emerald: #10b981;
+  --color-brand-amber: #f59e0b;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.animate-live-dot {
+  animation: pulseDot 1.4s infinite ease-in-out;
+}
+
+html:not(.dark) body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}

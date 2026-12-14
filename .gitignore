@@ -18,6 +18,7 @@ yarn-error.log*
 dist/
 build/
 .next/
+public/styles.css
 
 # OS
 .DS_Store

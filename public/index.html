@@ -4,39 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STATS TRACKER · Live Tracker &amp; Ticket Espejo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              bg: '#06090f',
-              card: '#0c111d',
-              elevated: '#121929',
-              border: '#1e293b',
-              emerald: '#10b981',
-              amber: '#f59e0b',
-            },
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-    .animate-live-dot {
-      animation: pulseDot 1.4s infinite ease-in-out;
-    }
-    html:not(.dark) body {
-      background-color: #f1f5f9;
-      color: #0f172a;
-    }
-  </style>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="min-h-screen flex flex-col bg-brand-bg text-slate-100 pb-20 selection:bg-emerald-500/30 selection:text-emerald-200">
 
