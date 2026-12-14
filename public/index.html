@@ -2551,6 +2551,9 @@
     const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
 
+    // Token del usuario logueado para los endpoints de la comunidad (/api/reports)
+    window.getIdToken = () => auth.currentUser?.getIdToken();
+
     window.saveUserDataToFirestore = async (uid, payload) => {
       if (!uid) return;
       await setDoc(doc(db, 'users', uid), payload, { merge: true });

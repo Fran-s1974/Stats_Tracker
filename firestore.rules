@@ -9,5 +9,11 @@ service cloud.firestore {
         && request.resource.data.get('plan', 'free') == resource.data.get('plan', 'free');
       allow delete: if false;
     }
+    match /reports/{id} {
+      allow read: if resource.data.hidden == false;
+      allow write: if false;
+    }
+    match /banned/{uid}    { allow read, write: if false; }
+    match /userStats/{uid} { allow read, write: if false; }
   }
 }

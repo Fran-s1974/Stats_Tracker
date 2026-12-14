@@ -1,8 +1,22 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const { initializeApp: initializeFirebaseApp, cert } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+
+// Palabras prohibidas en la nota de un reporte (se comparan sin mayúsculas ni tildes).
+// Editá esta lista para agregar o sacar palabras.
+const BLOCKED_WORDS = [
+  'bono', 'bonus', 'codigo', 'código', 'registrate', 'regístrate', 'casino', 'promo',
+  'cupon', 'cupón', 'gratis', 'telegram', 'whatsapp', 'dm', 'privado', 'bet365',
+  'codere', 'bplay', 'betsson', 'betano', 'betwarrior', 'jugadon', 'sportsbet',
+];
 
 const app = express();
+// Render está detrás de un proxy: req.ip tiene que ser la IP real del usuario (rate limit)
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '10kb' }));
 const PORT = process.env.PORT || 3000;
 const SPORTMONKS_API_TOKEN = (process.env.SPORTMONKS_API_TOKEN || '').trim();
 
@@ -537,6 +551,317 @@ async function fetchRealPlayerHistoryFromSportmonks(playerId, match, market, lim
   }
 }
 
+// ===================== Comunidad: reportes de jugadores =====================
+
+// ---- Firebase Admin (credenciales en FIREBASE_SERVICE_ACCOUNT_BASE64) ----
+let firebaseReady = false;
+let firestore = null;
+try {
+  const b64 = (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 || '').trim();
+  if (!b64) {
+    console.warn('⚠️  FIREBASE_SERVICE_ACCOUNT_BASE64 no configurada: los endpoints de reportes responden 503.');
+  } else {
+    const serviceAccount = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
+    initializeFirebaseApp({ credential: cert(serviceAccount) });
+    firestore = getFirestore();
+    firebaseReady = true;
+    console.log('🔐 Firebase Admin inicializado.');
+  }
+} catch (err) {
+  // No se loguea el contenido de la credencial, solo el motivo
+  console.warn(`⚠️  No se pudo inicializar Firebase Admin (${err.message}): los endpoints de reportes responden 503.`);
+}
+
+const REPORT_STATUSES = ['injured', 'suspended', 'not_called', 'doubtful', 'confirmed_starter'];
+const REPORT_SOURCES = ['club', 'journalist', 'press_conference', 'other'];
+const REPORT_NOTE_MAX = 140;
+const REPORTS_PER_DAY = 5;
+const ACCOUNT_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+const REPORTS_RATE_LIMIT = 30; // requests por minuto por IP
+const REPORTS_DAY_TIMEZONE = 'America/Argentina/Buenos_Aires';
+const BLOCKED_TLDS = ['com', 'net', 'bet', 'io', 'ar', 'app', 'co', 'xyz', 'link', 'ly'];
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function sendError(res, status, message) {
+  return res.status(status).json({ error: message });
+}
+
+// Minúsculas y sin tildes
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+const BLOCKED_WORDS_SET = new Set(BLOCKED_WORDS.map(normalizeText));
+const LINK_REGEX = new RegExp(`(https?|www)|[a-z0-9-]+\\s*\\.\\s*(${BLOCKED_TLDS.join('|')})(?![a-z0-9])`);
+
+// Devuelve el motivo del rechazo, o null si la nota está bien
+function getNoteRejectionReason(note) {
+  const norm = normalizeText(note);
+  if (LINK_REGEX.test(norm)) return 'La nota no puede tener links.';
+  if (norm.includes('@')) return 'La nota no puede tener "@".';
+  // 7+ dígitos seguidos, también separados por espacios, puntos o guiones (11 2345-6789)
+  if (/\d{7,}/.test(norm.replace(/(?<=\d)[\s.-]+(?=\d)/g, ''))) {
+    return 'La nota no puede tener números de teléfono.';
+  }
+  const words = norm.split(/[^a-z0-9]+/).filter(Boolean);
+  if (words.some((w) => BLOCKED_WORDS_SET.has(w))) return 'La nota tiene palabras no permitidas.';
+  return null;
+}
+
+// Fecha del día (YYYY-MM-DD) en hora argentina, para el límite diario
+function getReportDayKey(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: REPORTS_DAY_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+// Busca el partido en lo que el servidor ya tiene en caché (sin llamar a Sportmonks)
+function findCachedMatch(matchId) {
+  const id = String(matchId);
+  const byId = (m) => String(m.id) === id;
+  return (
+    liveCache.data.find(byId) ||
+    [...recentlyFinished.values()].map((e) => e.match).find(byId) ||
+    upcomingCache.data.find(byId) ||
+    null
+  );
+}
+
+// ---- Rate limit en memoria para /api/reports: 30 requests por minuto por IP ----
+const reportsRateLimit = new Map(); // ip -> { windowStart, count }
+setInterval(() => {
+  const now = Date.now();
+  reportsRateLimit.forEach((entry, ip) => {
+    if (now - entry.windowStart >= 60 * 1000) reportsRateLimit.delete(ip);
+  });
+}, 60 * 1000).unref();
+
+function reportsRateLimiter(req, res, next) {
+  const ip = req.ip || 'unknown';
+  const now = Date.now();
+  const entry = reportsRateLimit.get(ip);
+  if (!entry || now - entry.windowStart >= 60 * 1000) {
+    reportsRateLimit.set(ip, { windowStart: now, count: 1 });
+    return next();
+  }
+  entry.count += 1;
+  if (entry.count > REPORTS_RATE_LIMIT) {
+    return sendError(res, 429, 'Demasiadas solicitudes. Probá de nuevo en un minuto.');
+  }
+  return next();
+}
+
+function requireFirebase(_req, res, next) {
+  if (!firebaseReady) return sendError(res, 503, 'La comunidad no está disponible en este momento.');
+  return next();
+}
+
+// Lee "Authorization: Bearer <idToken>" y lo verifica con Firebase
+async function requireAuth(req, res, next) {
+  const header = String(req.headers.authorization || '');
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match) return sendError(res, 401, 'Tenés que iniciar sesión.');
+  try {
+    req.user = await getAuth().verifyIdToken(match[1].trim());
+    return next();
+  } catch (_err) {
+    return sendError(res, 401, 'Sesión inválida o vencida. Volvé a iniciar sesión.');
+  }
+}
+
+async function isAdmin(uid) {
+  const snap = await firestore.doc(`admins/${uid}`).get();
+  return snap.exists;
+}
+
+async function requireAdmin(req, res, next) {
+  try {
+    if (!(await isAdmin(req.user.uid))) return sendError(res, 403, 'Solo un administrador puede hacer esto.');
+    return next();
+  } catch (err) {
+    console.error('Error verificando admin:', err.message);
+    return sendError(res, 500, 'Error al verificar permisos.');
+  }
+}
+
+app.use('/api/reports', reportsRateLimiter);
+
+// POST /api/reports: publicar un reporte de jugador
+app.post('/api/reports', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    // a) Baneado
+    const bannedSnap = await firestore.doc(`banned/${uid}`).get();
+    if (bannedSnap.exists) return sendError(res, 403, 'Tu cuenta no puede publicar reportes.');
+
+    const official = await isAdmin(uid);
+    const userRecord = await getAuth().getUser(uid);
+
+    if (!official) {
+      // b) Email verificado o login con Google
+      const isGoogle = req.user.firebase?.sign_in_provider === 'google.com';
+      if (!req.user.email_verified && !isGoogle) {
+        return sendError(res, 403, 'Verificá tu email para publicar');
+      }
+      // c) Cuenta con 24 h o más
+      const createdMs = Date.parse(userRecord.metadata?.creationTime || '');
+      if (!Number.isFinite(createdMs) || Date.now() - createdMs < ACCOUNT_MIN_AGE_MS) {
+        return sendError(res, 403, 'Tu cuenta tiene que tener al menos 24 h para publicar');
+      }
+    }
+
+    // Validación del body
+    const matchId = String(body.matchId ?? '').trim();
+    const playerId = String(body.playerId ?? '').trim();
+    const status = String(body.status ?? '').trim();
+    const source = String(body.source ?? '').trim();
+    if (!matchId || !playerId) return sendError(res, 400, 'Faltan matchId o playerId.');
+    if (!REPORT_STATUSES.includes(status)) return sendError(res, 400, 'Estado no válido.');
+    if (!REPORT_SOURCES.includes(source)) return sendError(res, 400, 'Fuente no válida.');
+
+    if (body.note !== undefined && body.note !== null && typeof body.note !== 'string') {
+      return sendError(res, 400, 'La nota tiene que ser texto.');
+    }
+    const note = String(body.note || '').trim();
+    if (note.length > REPORT_NOTE_MAX) {
+      return sendError(res, 400, `La nota puede tener hasta ${REPORT_NOTE_MAX} caracteres.`);
+    }
+    const noteReason = note ? getNoteRejectionReason(note) : null;
+    if (noteReason) return sendError(res, 400, noteReason);
+
+    // Partido y jugador: solo de la caché del servidor; los nombres nunca salen del body
+    const match = findCachedMatch(matchId);
+    if (!match) return sendError(res, 404, 'Partido no encontrado.');
+    const player = (Array.isArray(match.players) ? match.players : []).find(
+      (p) => String(p.id) === playerId
+    );
+    if (!player) return sendError(res, 404, 'Jugador no encontrado en ese partido.');
+
+    const emailPrefix = String(userRecord.email || req.user.email || '').split('@')[0];
+    const authorName =
+      String(userRecord.displayName || req.user.name || '').trim() || emailPrefix || 'Usuario';
+
+    const statsRef = firestore.doc(`userStats/${uid}`);
+    const reportRef = firestore.collection('reports').doc();
+    const duplicateQuery = firestore
+      .collection('reports')
+      .where('authorUid', '==', uid)
+      .where('matchId', '==', String(match.id))
+      .where('playerId', '==', String(player.id))
+      .where('status', '==', status)
+      .limit(1);
+    const day = getReportDayKey();
+
+    await firestore.runTransaction(async (tx) => {
+      const [statsSnap, duplicateSnap] = await Promise.all([tx.get(statsRef), tx.get(duplicateQuery)]);
+
+      // e) Mismo usuario + partido + jugador + estado
+      if (!duplicateSnap.empty) throw new HttpError(409, 'Ya publicaste ese reporte para este jugador.');
+
+      // d) Máximo 5 por día
+      const stats = statsSnap.exists ? statsSnap.data() : {};
+      const count = stats.day === day ? Number(stats.count || 0) : 0;
+      if (count >= REPORTS_PER_DAY) {
+        throw new HttpError(429, `Llegaste al máximo de ${REPORTS_PER_DAY} reportes por día.`);
+      }
+
+      tx.set(statsRef, { day, count: count + 1 });
+      tx.set(reportRef, {
+        matchId: String(match.id),
+        matchLabel: `${match.home} vs ${match.away}`,
+        kickoff: match.starting_at || null,
+        playerId: String(player.id),
+        playerName: player.name || '',
+        teamName: player.team || '',
+        status,
+        source,
+        note,
+        authorUid: uid,
+        authorName,
+        official,
+        confirms: 0,
+        denies: 0,
+        flags: 0,
+        hidden: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    console.log(`[reports] nuevo reporte ${reportRef.id} (${status}) de ${uid}`);
+    return res.status(201).json({ id: reportRef.id });
+  } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
+    console.error('Error en POST /api/reports:', err.message);
+    return sendError(res, 500, 'No se pudo publicar el reporte.');
+  }
+});
+
+// DELETE /api/reports/:id: solo admin
+app.delete('/api/reports/:id', requireFirebase, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const ref = firestore.collection('reports').doc(String(req.params.id));
+    const snap = await ref.get();
+    if (!snap.exists) return sendError(res, 404, 'Reporte no encontrado.');
+    await ref.delete();
+    console.log(`[reports] reporte ${ref.id} borrado por ${req.user.uid}`);
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('Error en DELETE /api/reports:', err.message);
+    return sendError(res, 500, 'No se pudo borrar el reporte.');
+  }
+});
+
+// POST /api/admin/ban: solo admin. Banea y oculta todos los reportes del usuario.
+app.post('/api/admin/ban', requireFirebase, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const uid = String(body.uid ?? '').trim();
+    const reason = String(body.reason ?? '').trim().slice(0, 300);
+    if (!uid || uid.includes('/')) return sendError(res, 400, 'Falta un uid válido.');
+
+    await firestore.doc(`banned/${uid}`).set({
+      bannedAt: FieldValue.serverTimestamp(),
+      reason,
+      bannedBy: req.user.uid,
+    });
+
+    const reportsSnap = await firestore.collection('reports').where('authorUid', '==', uid).get();
+    const docs = reportsSnap.docs;
+    for (let i = 0; i < docs.length; i += 450) {
+      const batch = firestore.batch();
+      docs.slice(i, i + 450).forEach((d) => batch.update(d.ref, { hidden: true }));
+      await batch.commit();
+    }
+
+    console.log(`[reports] usuario ${uid} baneado por ${req.user.uid}; ${docs.length} reportes ocultos`);
+    return res.json({ ok: true, hiddenReports: docs.length });
+  } catch (err) {
+    console.error('Error en POST /api/admin/ban:', err.message);
+    return sendError(res, 500, 'No se pudo banear al usuario.');
+  }
+});
+
+// Errores del body (JSON mal formado o más de 10 kb) en las rutas de la API
+app.use('/api', (err, _req, res, next) => {
+  if (err?.type === 'entity.too.large') return sendError(res, 413, 'El pedido es demasiado grande.');
+  if (err?.type === 'entity.parse.failed') return sendError(res, 400, 'El cuerpo del pedido no es JSON válido.');
+  return next(err);
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/health', (_req, res) => {
@@ -686,7 +1011,7 @@ app.get('/', (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config, POST /api/reports, DELETE /api/reports/:id, POST /api/admin/ban`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
