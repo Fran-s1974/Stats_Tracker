@@ -498,6 +498,7 @@
               id="player-search-results"
               class="hidden absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain bg-brand-elevated border border-brand-border rounded-xl shadow-2xl"
             ></div>
+            <p id="player-report-summary" class="hidden text-[11px] font-semibold leading-snug"></p>
           </div>
 
           <!-- Mercado y Objetivo -->
@@ -1471,11 +1472,12 @@
         return;
       }
 
-      list.innerHTML = renderPlayerGroupsHtml(groups, state.selectedPlayerId);
+      list.innerHTML = renderPlayerGroupsHtml(groups, state.selectedPlayerId, ticketReports.byPlayer);
     }
 
     // HTML de la lista de resultados (compartido con el buscador de Novedades)
-    function renderPlayerGroupsHtml(groups, selectedPlayerId) {
+    // reportsByPlayer es opcional: solo el buscador del ticket muestra los badges de la comunidad
+    function renderPlayerGroupsHtml(groups, selectedPlayerId, reportsByPlayer = null) {
       return groups
         .map(
           (g) => `
@@ -1491,7 +1493,10 @@
                     data-player-id="${escapeHtml(p.id)}"
                     class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs cursor-pointer transition hover:bg-emerald-500/10 ${isSelected ? 'bg-emerald-500/15 text-emerald-200' : 'text-slate-100'}"
                   >
-                    <span class="truncate font-semibold">${escapeHtml(p.name)}</span>
+                    <span class="flex items-center gap-1.5 min-w-0">
+                      <span class="truncate font-semibold">${escapeHtml(p.name)}</span>
+                      ${reportsByPlayer ? renderTicketReportBadge(reportsByPlayer.get(String(p.id))) : ''}
+                    </span>
                     <span class="shrink-0 font-mono text-[10px] text-slate-400">${escapeHtml(p.pos || '')}</span>
                   </button>
                 `;
@@ -1523,6 +1528,8 @@
       state.selectedPlayerId = player.id;
       closePlayerResults();
       document.getElementById('player-search-input')?.blur();
+      resetAddSelectionConfirm();
+      renderTicketReportSummary();
     }
 
     function populatePlayerSelect(match) {
@@ -1535,6 +1542,7 @@
 
       playerPicker.match = match || null;
       playerPicker.players = players;
+      syncTicketReportsMatch(match?.id);
 
       if (!match) {
         playerPicker.message = 'Seleccioná un partido arriba';
@@ -1558,6 +1566,142 @@
       if (isPlayerResultsOpen()) {
         renderPlayerResults();
       }
+      renderTicketReportSummary();
+    }
+
+    // ---- Reportes de la comunidad en el armado del ticket ----
+    const TICKET_REPORT_META = {
+      injured: { icon: '⚠', badge: 'Lesionado', phrase: ['reporta lesión', 'reportan lesión'], tone: 'rose' },
+      suspended: { icon: '⚠', badge: 'Suspendido', phrase: ['reporta suspensión', 'reportan suspensión'], tone: 'rose' },
+      not_called: { icon: '⚠', badge: 'No convocado', phrase: ['reporta que no está convocado', 'reportan que no está convocado'], tone: 'rose' },
+      doubtful: { icon: '?', badge: 'Duda', phrase: ['reporta duda', 'reportan duda'], tone: 'amber' },
+      confirmed_starter: { icon: '✓', badge: 'Titular', phrase: ['confirma titular', 'confirman titular'], tone: 'emerald' },
+    };
+    const TICKET_REPORT_TONES = {
+      rose: { badge: 'bg-rose-500/15 text-rose-300 border-rose-500/40', text: 'text-rose-300' },
+      amber: { badge: 'bg-amber-500/15 text-amber-300 border-amber-500/40', text: 'text-amber-300' },
+      emerald: { badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40', text: 'text-emerald-300' },
+    };
+    const BAJA_STATUSES = ['injured', 'suspended', 'not_called'];
+    const ADD_SELECTION_LABEL = '+ Agregar Selección al Espejo';
+    const ADD_SELECTION_CONFIRM_LABEL = '⚠ Reportado como baja. Tocá de nuevo para agregar igual';
+    const ADD_SELECTION_NORMAL_CLASSES = ['bg-brand-elevated', 'hover:bg-emerald-500/20', 'border-brand-border', 'hover:border-emerald-500/50', 'text-emerald-300'];
+    const ADD_SELECTION_CONFIRM_CLASSES = ['bg-rose-500/15', 'border-rose-500/50', 'text-rose-300'];
+
+    const ticketReports = {
+      matchId: '',
+      byPlayer: new Map(),
+      confirmKey: '',
+      confirmTimeout: null,
+    };
+
+    // El módulo de Firebase la consulta al cargar, por si el partido se eligió antes
+    window.getTicketReportsMatchId = () => ticketReports.matchId;
+
+    function syncTicketReportsMatch(matchId) {
+      const id = String(matchId || '');
+      if (id === ticketReports.matchId) return;
+      ticketReports.matchId = id;
+      ticketReports.byPlayer = new Map();
+      resetAddSelectionConfirm();
+      window.subscribeMatchReports?.(id);
+    }
+
+    // Llamada desde el onSnapshot del partido seleccionado
+    window.setMatchReports = (matchId, reports) => {
+      if (String(matchId || '') !== ticketReports.matchId) return; // respuesta de un partido anterior
+      ticketReports.byPlayer = summarizeReportsByPlayer(Array.isArray(reports) ? reports : []);
+      if (isPlayerResultsOpen()) renderPlayerResults();
+      renderTicketReportSummary();
+    };
+
+    // Por jugador: el estado más reportado (desempate: el más reciente). Un reporte oficial manda.
+    function summarizeReportsByPlayer(reports) {
+      const byPlayer = new Map();
+      reports.forEach((r) => {
+        const playerId = String(r.playerId || '');
+        if (!playerId || r.hidden || !TICKET_REPORT_META[r.status]) return;
+        if (!byPlayer.has(playerId)) byPlayer.set(playerId, []);
+        byPlayer.get(playerId).push(r);
+      });
+
+      const summary = new Map();
+      byPlayer.forEach((list, playerId) => {
+        const byStatus = new Map();
+        list.forEach((r) => {
+          const entry = byStatus.get(r.status) || { status: r.status, reports: [], latestMs: 0 };
+          entry.reports.push(r);
+          entry.latestMs = Math.max(entry.latestMs, Number(r.createdAtMs || 0));
+          byStatus.set(r.status, entry);
+        });
+
+        const latestOfficial = list
+          .filter((r) => r.official)
+          .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))[0];
+        const top = latestOfficial
+          ? byStatus.get(latestOfficial.status)
+          : [...byStatus.values()].sort(
+              (a, b) => b.reports.length - a.reports.length || b.latestMs - a.latestMs
+            )[0];
+
+        const mostConfirmed = [...top.reports].sort(
+          (a, b) =>
+            Number(b.confirms || 0) - Number(a.confirms || 0) ||
+            Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)
+        )[0];
+
+        summary.set(playerId, {
+          status: top.status,
+          count: top.reports.length,
+          official: Boolean(latestOfficial),
+          confirms: top.reports.reduce((acc, r) => acc + Number(r.confirms || 0), 0),
+          source: mostConfirmed?.source || '',
+        });
+      });
+      return summary;
+    }
+
+    function renderTicketReportBadge(info) {
+      const meta = info && TICKET_REPORT_META[info.status];
+      if (!meta) return '';
+      const label = `${meta.icon} ${meta.badge} (${info.count})${info.official ? ' · Oficial' : ''}`;
+      return `<span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded border ${TICKET_REPORT_TONES[meta.tone].badge}">${escapeHtml(label)}</span>`;
+    }
+
+    // "⚠ 3 usuarios reportan lesión · 5 confirmaciones · fuente: Club oficial"
+    function renderTicketReportSummary() {
+      const el = document.getElementById('player-report-summary');
+      if (!el) return;
+      const info = state.selectedPlayerId ? ticketReports.byPlayer.get(String(state.selectedPlayerId)) : null;
+      const meta = info && TICKET_REPORT_META[info.status];
+      if (!meta) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      const users = info.count === 1 ? '1 usuario' : `${info.count} usuarios`;
+      const phrase = meta.phrase[info.count === 1 ? 0 : 1];
+      const confirms = info.confirms === 1 ? '1 confirmación' : `${info.confirms} confirmaciones`;
+      const parts = [`${meta.icon} ${users} ${phrase}`, confirms];
+      if (info.source) parts.push(`fuente: ${REPORT_SOURCE_LABELS[info.source] || info.source}`);
+      if (info.official) parts.push('Oficial');
+      el.textContent = parts.join(' · ');
+      el.className = `text-[11px] font-semibold leading-snug ${TICKET_REPORT_TONES[meta.tone].text}`;
+    }
+
+    function setAddSelectionConfirmUI(isConfirming) {
+      const btn = document.getElementById('btn-add-selection');
+      if (!btn) return;
+      btn.textContent = isConfirming ? ADD_SELECTION_CONFIRM_LABEL : ADD_SELECTION_LABEL;
+      ADD_SELECTION_NORMAL_CLASSES.forEach((c) => btn.classList.toggle(c, !isConfirming));
+      ADD_SELECTION_CONFIRM_CLASSES.forEach((c) => btn.classList.toggle(c, isConfirming));
+    }
+
+    function resetAddSelectionConfirm() {
+      clearTimeout(ticketReports.confirmTimeout);
+      if (!ticketReports.confirmKey) return;
+      ticketReports.confirmKey = '';
+      setAddSelectionConfirmUI(false);
     }
 
     // ---- Botones rápidos de objetivo ----
@@ -1730,6 +1874,18 @@
         );
         return;
       }
+
+      // Jugador reportado como baja: primer toque avisa, el segundo agrega (vuelve solo a los 3,5 s)
+      const reportInfo = state.selectedPlayerId ? ticketReports.byPlayer.get(String(playerId)) : null;
+      const confirmKey = `${match.id}|${playerId}`;
+      if (reportInfo && BAJA_STATUSES.includes(reportInfo.status) && ticketReports.confirmKey !== confirmKey) {
+        clearTimeout(ticketReports.confirmTimeout);
+        ticketReports.confirmKey = confirmKey;
+        setAddSelectionConfirmUI(true);
+        ticketReports.confirmTimeout = setTimeout(resetAddSelectionConfirm, 3500);
+        return;
+      }
+      resetAddSelectionConfirm();
 
       state.draftSelections.push({
         matchId: match.id,
@@ -3228,7 +3384,11 @@
         openPlayerResults();
       });
       playerSearchInput?.addEventListener('input', () => {
-        if (playerSearchInput.value.trim() === '') state.selectedPlayerId = '';
+        if (playerSearchInput.value.trim() === '' && state.selectedPlayerId) {
+          state.selectedPlayerId = '';
+          resetAddSelectionConfirm();
+          renderTicketReportSummary();
+        }
         openPlayerResults();
       });
       playerSearchInput?.addEventListener('keydown', (e) => {
@@ -3438,6 +3598,27 @@
         (err) => console.error('[novedades] No se pudieron leer los ocultos:', err)
       );
     };
+
+    // Armado del ticket: reportes del partido seleccionado (sin orderBy: solo filtros de igualdad)
+    let unsubscribeMatchReports = null;
+    let matchReportsId = '';
+    window.subscribeMatchReports = (matchId) => {
+      const id = String(matchId || '');
+      if (id === matchReportsId && (unsubscribeMatchReports || !id)) return;
+      if (unsubscribeMatchReports) {
+        unsubscribeMatchReports();
+        unsubscribeMatchReports = null;
+      }
+      matchReportsId = id;
+      window.setMatchReports?.(id, []);
+      if (!id) return;
+      unsubscribeMatchReports = onSnapshot(
+        query(reportsCollection, where('matchId', '==', id), where('hidden', '==', false)),
+        (snap) => window.setMatchReports?.(id, mapReportDocs(snap)),
+        (err) => console.error('[ticket] No se pudieron leer los reportes del partido:', err)
+      );
+    };
+    window.subscribeMatchReports(window.getTicketReportsMatchId?.() || '');
 
     window.saveUserDataToFirestore = async (uid, payload) => {
       if (!uid) return;
