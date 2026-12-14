@@ -810,6 +810,131 @@ app.post('/api/reports', requireFirebase, requireAuth, async (req, res) => {
   }
 });
 
+// ---- Etapa 2: votos, flags y moderación ----
+const VOTE_HIDE_MIN_DENIES = 5; // con 5+ "es falso" y más del doble que "confirmo", se oculta
+const FLAG_HIDE_MIN = 3; // con 3+ reportes de abuso, se oculta
+
+// Barreras para votar y reportar: no baneado y email verificado o Google (los admins no necesitan verificar)
+async function checkParticipationBarriers(req) {
+  const uid = req.user.uid;
+  const bannedSnap = await firestore.doc(`banned/${uid}`).get();
+  if (bannedSnap.exists) throw new HttpError(403, 'Tu cuenta no puede participar en la comunidad.');
+  const userIsAdmin = await isAdmin(uid);
+  const isGoogle = req.user.firebase?.sign_in_provider === 'google.com';
+  if (!userIsAdmin && !req.user.email_verified && !isGoogle) {
+    throw new HttpError(403, 'Verificá tu email para participar');
+  }
+  return { userIsAdmin };
+}
+
+function getReportRef(id) {
+  const reportId = String(id || '').trim();
+  if (!reportId || reportId.includes('/')) throw new HttpError(400, 'Reporte no válido.');
+  return firestore.collection('reports').doc(reportId);
+}
+
+// GET /api/me: para que la interfaz sepa si el usuario es admin
+app.get('/api/me', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    return res.json({ uid: req.user.uid, admin: await isAdmin(req.user.uid) });
+  } catch (err) {
+    console.error('Error en GET /api/me:', err.message);
+    return sendError(res, 500, 'No se pudo leer tu cuenta.');
+  }
+});
+
+// POST /api/reports/:id/vote { value: 'confirm' | 'deny' }
+app.post('/api/reports/:id/vote', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const value = String(req.body?.value ?? '').trim();
+    if (value !== 'confirm' && value !== 'deny') return sendError(res, 400, 'Voto no válido.');
+    const reportRef = getReportRef(req.params.id);
+    await checkParticipationBarriers(req);
+
+    const voteRef = reportRef.collection('votes').doc(uid);
+    const result = await firestore.runTransaction(async (tx) => {
+      const [reportSnap, voteSnap] = await Promise.all([tx.get(reportRef), tx.get(voteRef)]);
+      if (!reportSnap.exists || reportSnap.data().hidden === true) {
+        throw new HttpError(404, 'Reporte no encontrado.');
+      }
+      const report = reportSnap.data();
+      if (report.authorUid === uid) throw new HttpError(403, 'No podés votar tu propio reporte.');
+
+      const prev = voteSnap.exists ? voteSnap.data().value : null;
+      if (prev === value) {
+        throw new HttpError(409, value === 'confirm' ? 'Ya confirmaste este reporte.' : 'Ya marcaste este reporte como falso.');
+      }
+
+      let confirms = Number(report.confirms || 0);
+      let denies = Number(report.denies || 0);
+      if (prev === 'confirm') confirms = Math.max(0, confirms - 1);
+      if (prev === 'deny') denies = Math.max(0, denies - 1);
+      if (value === 'confirm') confirms += 1;
+      else denies += 1;
+
+      const hide = !report.official && denies >= VOTE_HIDE_MIN_DENIES && denies > confirms * 2;
+      tx.set(voteRef, { value, votedAt: FieldValue.serverTimestamp() });
+      tx.update(reportRef, { confirms, denies, ...(hide ? { hidden: true } : {}) });
+      return { confirms, denies, hidden: hide };
+    });
+
+    return res.json(result);
+  } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
+    console.error('Error en POST /api/reports/:id/vote:', err.message);
+    return sendError(res, 500, 'No se pudo registrar tu voto.');
+  }
+});
+
+// POST /api/reports/:id/flag: reporte de abuso (uno por usuario)
+app.post('/api/reports/:id/flag', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const reportRef = getReportRef(req.params.id);
+    await checkParticipationBarriers(req);
+
+    const flagRef = reportRef.collection('flags').doc(uid);
+    const result = await firestore.runTransaction(async (tx) => {
+      const [reportSnap, flagSnap] = await Promise.all([tx.get(reportRef), tx.get(flagRef)]);
+      if (!reportSnap.exists || reportSnap.data().hidden === true) {
+        throw new HttpError(404, 'Reporte no encontrado.');
+      }
+      const report = reportSnap.data();
+      if (report.authorUid === uid) throw new HttpError(403, 'No podés reportar tu propio reporte.');
+      if (flagSnap.exists) throw new HttpError(409, 'Ya reportaste este reporte.');
+
+      const flags = Number(report.flags || 0) + 1;
+      const hide = !report.official && flags >= FLAG_HIDE_MIN;
+      tx.set(flagRef, { flaggedAt: FieldValue.serverTimestamp() });
+      tx.update(reportRef, { flags, ...(hide ? { hidden: true } : {}) });
+      return { flags, hidden: hide };
+    });
+
+    return res.json(result);
+  } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
+    console.error('Error en POST /api/reports/:id/flag:', err.message);
+    return sendError(res, 500, 'No se pudo enviar el reporte de abuso.');
+  }
+});
+
+// POST /api/reports/:id/restore: solo admin
+app.post('/api/reports/:id/restore', requireFirebase, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const reportRef = getReportRef(req.params.id);
+    const snap = await reportRef.get();
+    if (!snap.exists) return sendError(res, 404, 'Reporte no encontrado.');
+    await reportRef.update({ hidden: false, flags: 0 });
+    console.log(`[reports] reporte ${reportRef.id} restaurado por ${req.user.uid}`);
+    return res.json({ ok: true });
+  } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
+    console.error('Error en POST /api/reports/:id/restore:', err.message);
+    return sendError(res, 500, 'No se pudo restaurar el reporte.');
+  }
+});
+
 // DELETE /api/reports/:id: solo admin
 app.delete('/api/reports/:id', requireFirebase, requireAuth, requireAdmin, async (req, res) => {
   try {
@@ -1011,7 +1136,7 @@ app.get('/', (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config, POST /api/reports, DELETE /api/reports/:id, POST /api/admin/ban`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 

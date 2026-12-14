@@ -1,6 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -10,8 +15,10 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /reports/{id} {
-      allow read: if resource.data.hidden == false;
+      allow read: if resource.data.hidden == false || isAdmin();
       allow write: if false;
+      match /votes/{uid} { allow read, write: if false; }
+      match /flags/{uid} { allow read, write: if false; }
     }
     match /banned/{uid}    { allow read, write: if false; }
     match /userStats/{uid} { allow read, write: if false; }

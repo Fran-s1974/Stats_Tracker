@@ -382,7 +382,10 @@
     </div>
   </div>
 
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1 space-y-6">
+  <!-- Contenedor: en xl suma la columna de Novedades a la izquierda sin achicar el contenido principal -->
+  <div class="w-full mx-auto px-4 sm:px-6 pt-6 flex-1 xl:max-w-[1648px] xl:grid xl:grid-cols-[320px_minmax(0,1fr)] xl:gap-6 xl:items-start">
+  <div id="community-slot-xl" class="hidden xl:block xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:overscroll-contain"></div>
+  <main class="max-w-7xl w-full mx-auto min-w-0 space-y-6">
     <div id="module-tracker" class="space-y-6">
       <!-- Estado de sincronización y filtros -->
       <section class="space-y-3">
@@ -465,6 +468,9 @@
             </button>
           </div>
         </div>
+
+        <!-- Novedades en pantallas chicas (bloque desplegable) -->
+        <div id="community-slot-sm" class="xl:hidden"></div>
 
         <!-- Tira de partidos filtrados -->
         <div id="matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -764,6 +770,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <!-- Modal / Panel Leaderboard Mensual -->
   <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -829,6 +836,98 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- Panel de Novedades: se mueve a community-slot-xl o community-slot-sm al cargar -->
+  <div class="hidden">
+  <!-- Novedades (comunidad): se mueve entre la columna izquierda (xl) y el bloque desplegable (pantallas chicas) -->
+  <section id="community-panel" class="bg-brand-card border border-brand-border rounded-2xl">
+    <button id="community-toggle" type="button" class="w-full flex items-center justify-between gap-2 px-4 py-3 cursor-pointer xl:cursor-default">
+      <span class="flex items-center gap-2">
+        <span class="text-sm font-extrabold text-white">Novedades</span>
+        <span id="community-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brand-elevated border border-brand-border text-emerald-400">0</span>
+      </span>
+      <span id="community-toggle-label" class="xl:hidden text-[11px] font-bold text-slate-400">Ver ▾</span>
+    </button>
+
+    <div id="community-body" class="hidden xl:block px-4 pb-4 space-y-4">
+      <!-- Sin sesión -->
+      <div id="community-login-hint" class="bg-brand-elevated border border-brand-border rounded-xl p-3 flex items-center justify-between gap-2 text-xs text-slate-300">
+        <span>Iniciá sesión para publicar</span>
+        <button id="btn-community-login" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">Iniciar sesión</button>
+      </div>
+
+      <!-- Formulario de reporte -->
+      <form id="community-form" class="hidden space-y-3" autocomplete="off">
+        <div class="space-y-1.5">
+          <label for="community-match-select" class="block text-xs font-bold text-slate-200">Partido</label>
+          <select id="community-match-select" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500 cursor-pointer"></select>
+        </div>
+
+        <div id="community-player-picker" class="space-y-1.5 relative">
+          <label for="community-player-input" class="block text-xs font-bold text-slate-200">Jugador</label>
+          <input
+            id="community-player-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Seleccioná un partido arriba"
+            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          />
+          <div
+            id="community-player-results"
+            class="hidden absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain bg-brand-elevated border border-brand-border rounded-xl shadow-2xl"
+          ></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="block text-xs font-bold text-slate-200">Qué pasa</span>
+          <div id="community-status-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="community-source-select" class="block text-xs font-bold text-slate-200">Fuente</label>
+          <select id="community-source-select" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500 cursor-pointer">
+            <option value="club">Club oficial</option>
+            <option value="journalist">Periodista</option>
+            <option value="press_conference">Conferencia</option>
+            <option value="other">Otro</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="community-note" class="block text-xs font-bold text-slate-200">Nota (opcional)</label>
+            <span id="community-note-counter" class="text-[10px] font-mono text-slate-500">0/140</span>
+          </div>
+          <textarea
+            id="community-note"
+            rows="2"
+            maxlength="140"
+            placeholder="Ej: lo confirmó el DT en conferencia"
+            class="w-full resize-none bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          ></textarea>
+        </div>
+
+        <button id="btn-community-publish" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+          Publicar
+        </button>
+      </form>
+
+      <!-- Feed -->
+      <div class="flex items-center justify-between gap-2 pt-3 border-t border-brand-border/60">
+        <div id="community-tabs" class="hidden flex gap-1">
+          <button type="button" data-community-tab="feed" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">Feed</button>
+          <button type="button" data-community-tab="hidden" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">Ocultos <span id="community-hidden-count">0</span></button>
+        </div>
+        <label class="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
+          <input id="community-only-match" type="checkbox" class="accent-emerald-500 cursor-pointer" />
+          Solo este partido
+        </label>
+      </div>
+      <div id="community-feed" class="space-y-2"></div>
+    </div>
+  </section>
   </div>
 
   <!-- Toast de alerta -->
@@ -933,6 +1032,7 @@
       }
 
       renderLeaderboardModal();
+      refreshCommunityUser(user || null);
     }
 
     function openAuthModal(mode = 'login') {
@@ -1265,9 +1365,13 @@
 
     // Resultados filtrados y agrupados: primero el local, después el visitante, después el resto
     function getPlayerSearchGroups(query) {
+      return buildPlayerGroups(playerPicker.match, playerPicker.players, query);
+    }
+
+    // Compartida con el buscador de Novedades
+    function buildPlayerGroups(match, players, query) {
       const q = normalizeSearchText(query);
-      const matches = playerPicker.players.filter((p) => !q || normalizeSearchText(p.name).includes(q));
-      const match = playerPicker.match;
+      const matches = (players || []).filter((p) => !q || normalizeSearchText(p.name).includes(q));
       const teamOrder = [match?.home, match?.away];
       matches.forEach((p) => {
         const team = p.team || 'Equipo';
@@ -1299,7 +1403,12 @@
         return;
       }
 
-      list.innerHTML = groups
+      list.innerHTML = renderPlayerGroupsHtml(groups, state.selectedPlayerId);
+    }
+
+    // HTML de la lista de resultados (compartido con el buscador de Novedades)
+    function renderPlayerGroupsHtml(groups, selectedPlayerId) {
+      return groups
         .map(
           (g) => `
             <div class="sticky top-0 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-brand-card border-b border-brand-border">
@@ -1307,7 +1416,7 @@
             </div>
             ${g.players
               .map((p) => {
-                const isSelected = String(p.id) === String(state.selectedPlayerId);
+                const isSelected = String(p.id) === String(selectedPlayerId);
                 return `
                   <button
                     type="button"
@@ -1446,6 +1555,9 @@
       state.selectedMatchId = targetMatch.id;
       populatePlayerSelect(targetMatch);
       renderMatchesStrip();
+      community.matchOverride = '';
+      renderCommunityForm();
+      renderCommunityFeed();
       scrollToTicketBuilder();
     }
 
@@ -2305,6 +2417,593 @@
         .join('');
     }
 
+    // ===================== Novedades (comunidad) =====================
+    const REPORT_STATUS_META = {
+      injured: { label: 'Lesionado', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
+      suspended: { label: 'Suspendido', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
+      not_called: { label: 'No convocado', cls: 'bg-slate-500/15 text-slate-300 border-slate-500/40' },
+      doubtful: { label: 'Duda', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40' },
+      confirmed_starter: { label: 'Titular confirmado', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' },
+    };
+    const REPORT_SOURCE_LABELS = {
+      club: 'Club oficial',
+      journalist: 'Periodista',
+      press_conference: 'Conferencia',
+      other: 'Otro',
+    };
+    const COMMUNITY_MAX_AGE_MS = 72 * 60 * 60 * 1000;
+
+    const community = {
+      reports: [],
+      hiddenReports: [],
+      feedError: false,
+      isAdmin: false,
+      tab: 'feed',
+      onlyMatch: false,
+      open: false,
+      matchOverride: '',
+      playerId: '',
+      status: '',
+      publishing: false,
+      matchOptionsKey: '',
+      confirmKey: '',
+      confirmTimeout: null,
+      busy: new Set(),
+    };
+
+    // fetch a la API con el token del usuario. Devuelve { ok, status, data }
+    async function apiFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      let body = options.body;
+      if (body !== undefined && typeof body !== 'string') {
+        body = JSON.stringify(body);
+        headers['Content-Type'] = 'application/json';
+      }
+      try {
+        const token = typeof window.getIdToken === 'function' ? await window.getIdToken() : null;
+        if (token) headers.Authorization = `Bearer ${token}`;
+      } catch (_err) {
+        // Sin token: el servidor responde 401 si hace falta
+      }
+      try {
+        const res = await fetch(path, { ...options, headers, body });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_err) {
+          data = null;
+        }
+        return { ok: res.ok, status: res.status, data };
+      } catch (_err) {
+        return { ok: false, status: 0, data: { error: 'No se pudo conectar con el servidor.' } };
+      }
+    }
+
+    function getApiErrorMessage(result, fallback) {
+      return result?.data?.error || fallback;
+    }
+
+    // ---- Ubicación: columna izquierda en xl, bloque desplegable arriba de la grilla en pantallas chicas ----
+    const communityXlQuery = window.matchMedia('(min-width: 1280px)');
+    function placeCommunityPanel() {
+      const panel = document.getElementById('community-panel');
+      const slot = document.getElementById(communityXlQuery.matches ? 'community-slot-xl' : 'community-slot-sm');
+      if (panel && slot && panel.parentElement !== slot) slot.appendChild(panel);
+    }
+
+    function setCommunityOpen(open) {
+      community.open = open;
+      document.getElementById('community-body')?.classList.toggle('hidden', !open);
+      const label = document.getElementById('community-toggle-label');
+      if (label) label.textContent = open ? 'Ocultar ▴' : 'Ver ▾';
+    }
+
+    // ---- Votos y flags propios (para resaltar el botón elegido) ----
+    function getCommunityStorageKey(kind) {
+      return `st_community_${kind}_${state.user?.uid || 'anon'}`;
+    }
+    function readCommunityMarks(kind) {
+      try {
+        return JSON.parse(localStorage.getItem(getCommunityStorageKey(kind)) || '{}') || {};
+      } catch (_err) {
+        return {};
+      }
+    }
+    function saveCommunityMark(kind, reportId, value) {
+      const marks = readCommunityMarks(kind);
+      marks[reportId] = value;
+      try {
+        localStorage.setItem(getCommunityStorageKey(kind), JSON.stringify(marks));
+      } catch (_err) {
+        // localStorage lleno o bloqueado: solo se pierde el resaltado
+      }
+    }
+
+    // ---- Formulario ----
+    function getCommunityMatch() {
+      const byId = (id) => state.matches.find((m) => String(m.id) === String(id)) || null;
+      return (community.matchOverride && byId(community.matchOverride)) || byId(state.selectedMatchId);
+    }
+
+    function getCommunityPlayer() {
+      const match = getCommunityMatch();
+      const players = Array.isArray(match?.players) ? match.players : [];
+      return players.find((p) => String(p.id) === String(community.playerId)) || null;
+    }
+
+    function getCommunityMatchLabel(m) {
+      const when = m.status === 'LIVE' ? `${m.minute || 0}'` : formatMatchStartLabel(m);
+      return `${m.home} vs ${m.away} · ${when}`;
+    }
+
+    function renderCommunityStatusChips() {
+      const container = document.getElementById('community-status-chips');
+      if (!container) return;
+      container.innerHTML = Object.entries(REPORT_STATUS_META)
+        .map(([key, meta]) => {
+          const active = community.status === key;
+          return `<button type="button" data-status="${key}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+            active ? meta.cls : 'bg-brand-elevated border-brand-border text-slate-300 hover:text-white'
+          }">${meta.label}</button>`;
+        })
+        .join('');
+    }
+
+    function renderCommunityForm() {
+      const loggedIn = Boolean(state.user);
+      document.getElementById('community-login-hint')?.classList.toggle('hidden', loggedIn);
+      document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn);
+      if (!loggedIn) return;
+
+      // Selector de partido: solo se reconstruye si cambió la lista (el feed se actualiza cada 15 s)
+      const select = document.getElementById('community-match-select');
+      const match = getCommunityMatch();
+      if (select) {
+        const key = state.matches.map((m) => `${m.id}:${m.status}`).join('|');
+        if (key !== community.matchOptionsKey) {
+          community.matchOptionsKey = key;
+          select.innerHTML =
+            `<option value="">-- Elegí un partido --</option>` +
+            state.matches
+              .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(getCommunityMatchLabel(m))}</option>`)
+              .join('');
+        }
+        select.value = match ? String(match.id) : '';
+      }
+
+      // El jugador elegido tiene que seguir existiendo en el partido
+      if (community.playerId && !getCommunityPlayer()) community.playerId = '';
+
+      const input = document.getElementById('community-player-input');
+      if (input) {
+        const players = Array.isArray(match?.players) ? match.players : [];
+        input.placeholder = !match
+          ? 'Seleccioná un partido arriba'
+          : players.length > 0
+          ? `Buscá un jugador (${players.length})...`
+          : '-- Alineaciones disponibles cerca del inicio o en vivo --';
+        if (document.activeElement !== input) input.value = getCommunityPlayer()?.name || '';
+      }
+      if (isCommunityPlayerResultsOpen()) renderCommunityPlayerResults();
+      renderCommunityStatusChips();
+    }
+
+    // ---- Buscador de jugador del formulario (mismo comportamiento que el del ticket) ----
+    function getCommunityPlayerQuery() {
+      const value = document.getElementById('community-player-input')?.value || '';
+      const selected = getCommunityPlayer();
+      return selected && value === selected.name ? '' : value;
+    }
+
+    function isCommunityPlayerResultsOpen() {
+      return !document.getElementById('community-player-results')?.classList.contains('hidden');
+    }
+
+    function renderCommunityPlayerResults() {
+      const input = document.getElementById('community-player-input');
+      const list = document.getElementById('community-player-results');
+      if (!input || !list) return;
+      const match = getCommunityMatch();
+      const players = Array.isArray(match?.players) ? match.players : [];
+      if (!match || players.length === 0) {
+        list.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400">${escapeHtml(input.placeholder)}</div>`;
+        return;
+      }
+      const groups = buildPlayerGroups(match, players, getCommunityPlayerQuery());
+      list.innerHTML =
+        groups.length === 0
+          ? `<div class="px-3 py-3 text-xs text-slate-400">Sin resultados para "${escapeHtml(input.value)}"</div>`
+          : renderPlayerGroupsHtml(groups, community.playerId);
+    }
+
+    function openCommunityPlayerResults() {
+      renderCommunityPlayerResults();
+      document.getElementById('community-player-results')?.classList.remove('hidden');
+    }
+
+    function closeCommunityPlayerResults() {
+      document.getElementById('community-player-results')?.classList.add('hidden');
+      const input = document.getElementById('community-player-input');
+      if (input) input.value = getCommunityPlayer()?.name || '';
+    }
+
+    function chooseCommunityPlayer(playerId) {
+      const match = getCommunityMatch();
+      const player = (Array.isArray(match?.players) ? match.players : []).find(
+        (p) => String(p.id) === String(playerId)
+      );
+      if (!player) return;
+      community.playerId = player.id;
+      closeCommunityPlayerResults();
+      document.getElementById('community-player-input')?.blur();
+    }
+
+    function updateCommunityNoteCounter() {
+      const noteEl = document.getElementById('community-note');
+      const counter = document.getElementById('community-note-counter');
+      if (counter) counter.textContent = `${(noteEl?.value || '').length}/140`;
+    }
+
+    async function publishCommunityReport() {
+      if (community.publishing) return;
+      const match = getCommunityMatch();
+      const player = getCommunityPlayer();
+      if (!match) return showToast('Falta el partido', 'Elegí un partido para publicar.', 'amber');
+      if (!player) return showToast('Falta el jugador', 'Elegí un jugador del partido.', 'amber');
+      if (!community.status) return showToast('Falta el estado', 'Elegí qué pasa con el jugador.', 'amber');
+
+      const status = community.status;
+      const noteEl = document.getElementById('community-note');
+      const btn = document.getElementById('btn-community-publish');
+      community.publishing = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Publicando...';
+      }
+      const result = await apiFetch('/api/reports', {
+        method: 'POST',
+        body: {
+          matchId: match.id,
+          playerId: player.id,
+          status,
+          source: document.getElementById('community-source-select')?.value || 'other',
+          note: noteEl?.value || '',
+        },
+      });
+      community.publishing = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Publicar';
+      }
+
+      if (!result.ok) {
+        showToast('No se pudo publicar', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
+        return;
+      }
+      community.status = '';
+      if (noteEl) noteEl.value = '';
+      updateCommunityNoteCounter();
+      renderCommunityStatusChips();
+      showToast('Reporte publicado', `${escapeHtml(player.name)} · ${REPORT_STATUS_META[status].label}`, 'emerald');
+    }
+
+    // ---- Feed ----
+    function formatRelativeTime(ms) {
+      const diff = Math.max(0, Date.now() - Number(ms || 0));
+      const min = Math.floor(diff / 60000);
+      if (min < 1) return 'hace un momento';
+      if (min < 60) return `hace ${min} min`;
+      const h = Math.floor(min / 60);
+      if (h < 24) return `hace ${h} h`;
+      return `hace ${Math.floor(h / 24)} d`;
+    }
+
+    function getRecentCommunityReports() {
+      const minMs = Date.now() - COMMUNITY_MAX_AGE_MS;
+      return community.reports.filter((r) => r.createdAtMs >= minMs);
+    }
+
+    function getVisibleCommunityReports() {
+      let list = community.tab === 'hidden' ? community.hiddenReports : getRecentCommunityReports();
+      if (community.onlyMatch) list = list.filter((r) => String(r.matchId) === String(state.selectedMatchId));
+      return list;
+    }
+
+    function renderCommunityConfirmButton(action, id, label, confirmLabel) {
+      const armed = community.confirmKey === `${action}:${id}`;
+      return `<button type="button" data-action="${action}" data-id="${escapeHtml(id)}" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+        armed
+          ? 'bg-rose-600 text-white border-rose-400'
+          : 'bg-rose-500/10 hover:bg-rose-500/25 border-rose-500/30 text-rose-300'
+      }">${armed ? confirmLabel : label}</button>`;
+    }
+
+    function renderCommunityCard(r) {
+      const meta = REPORT_STATUS_META[r.status] || {
+        label: r.status,
+        cls: 'bg-slate-500/15 text-slate-300 border-slate-500/40',
+      };
+      const kickoff = r.kickoff ? formatMatchStartLabel({ starting_at: r.kickoff }) : '';
+      const isOwn = Boolean(state.user) && r.authorUid === state.user.uid;
+      const myVote = readCommunityMarks('votes')[r.id];
+      const myFlag = readCommunityMarks('flags')[r.id];
+      const author = r.official
+        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold">Oficial Stats Tracker</span>`
+        : `<span class="text-slate-400">${escapeHtml(r.authorName || 'Usuario')}</span>`;
+      const voteBtn = (value, label, count, activeCls) =>
+        `<button type="button" data-action="vote-${value}" data-id="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+          myVote === value ? activeCls : 'bg-brand-elevated border-brand-border text-slate-300 hover:text-white'
+        }">${label} (${Number(r[count] || 0)})</button>`;
+
+      let actions = '';
+      if (community.tab === 'hidden') {
+        actions = `
+          <button type="button" data-action="restore" data-id="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg text-[11px] font-bold border bg-emerald-500/10 hover:bg-emerald-500/25 border-emerald-500/30 text-emerald-300 cursor-pointer">Restaurar</button>
+          ${renderCommunityConfirmButton('delete', r.id, 'Borrar', '¿Confirmar?')}`;
+      } else {
+        actions = isOwn
+          ? `<span class="text-[10px] text-slate-500">Tu reporte · ✓ ${Number(r.confirms || 0)} · ✕ ${Number(r.denies || 0)}</span>`
+          : `${voteBtn('confirm', '✓ Confirmo', 'confirms', 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300')}
+             ${voteBtn('deny', '✕ Es falso', 'denies', 'bg-rose-500/20 border-rose-500/60 text-rose-300')}
+             <button type="button" data-action="flag" data-id="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+               myFlag
+                 ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                 : 'bg-brand-elevated border-brand-border text-slate-400 hover:text-white'
+             }">⚑ ${myFlag ? 'Reportado' : 'Reportar'}</button>`;
+        if (community.isAdmin) {
+          actions += `
+            ${renderCommunityConfirmButton('delete', r.id, 'Borrar', '¿Confirmar?')}
+            ${r.official || isOwn ? '' : renderCommunityConfirmButton('ban', r.id, 'Banear autor', '¿Banear?')}`;
+        }
+      }
+
+      const hiddenInfo =
+        community.tab === 'hidden'
+          ? ` <span class="text-slate-500">· ⚑ ${Number(r.flags || 0)} · ✕ ${Number(r.denies || 0)}</span>`
+          : '';
+
+      return `
+        <article class="bg-brand-elevated/60 border border-brand-border rounded-xl p-3 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${meta.cls}">${escapeHtml(meta.label)}</span>
+            <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(formatRelativeTime(r.createdAtMs))}</span>
+          </div>
+          <div class="font-extrabold text-white">${escapeHtml(r.playerName)}</div>
+          <div class="text-[11px] text-slate-400">${escapeHtml([r.teamName, r.matchLabel, kickoff].filter(Boolean).join(' · '))}</div>
+          <div class="text-[11px] text-slate-500">Fuente: ${escapeHtml(REPORT_SOURCE_LABELS[r.source] || r.source || '')}</div>
+          ${r.note ? `<p class="text-slate-200 break-words">${escapeHtml(r.note)}</p>` : ''}
+          <div class="text-[11px]">${author}${hiddenInfo}</div>
+          <div class="flex flex-wrap gap-1.5 pt-1">${actions}</div>
+        </article>
+      `;
+    }
+
+    function renderCommunityFeed() {
+      const feed = document.getElementById('community-feed');
+      if (!feed) return;
+
+      const countEl = document.getElementById('community-count');
+      if (countEl) countEl.textContent = String(getRecentCommunityReports().length);
+      const hiddenCountEl = document.getElementById('community-hidden-count');
+      if (hiddenCountEl) hiddenCountEl.textContent = String(community.hiddenReports.length);
+
+      // Pestañas Feed / Ocultos (solo admin)
+      document.getElementById('community-tabs')?.classList.toggle('hidden', !community.isAdmin);
+      document.querySelectorAll('[data-community-tab]').forEach((btn) => {
+        const active = btn.getAttribute('data-community-tab') === community.tab;
+        btn.classList.toggle('bg-emerald-500/15', active);
+        btn.classList.toggle('border-emerald-500/40', active);
+        btn.classList.toggle('text-emerald-300', active);
+        btn.classList.toggle('bg-brand-elevated', !active);
+        btn.classList.toggle('border-brand-border', !active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (community.feedError && community.tab === 'feed') {
+        feed.innerHTML = `<p class="text-xs text-slate-500">No se pudieron cargar las novedades. Probá recargar la página.</p>`;
+        return;
+      }
+      const list = getVisibleCommunityReports();
+      if (list.length === 0) {
+        const msg =
+          community.tab === 'hidden'
+            ? 'No hay reportes ocultos.'
+            : community.onlyMatch
+            ? 'No hay novedades de este partido en las últimas 72 h.'
+            : 'Todavía no hay novedades en las últimas 72 h.';
+        feed.innerHTML = `<p class="text-xs text-slate-500">${msg}</p>`;
+        return;
+      }
+      feed.innerHTML = list.map(renderCommunityCard).join('');
+    }
+
+    // Llamadas desde el módulo de Firebase (onSnapshot)
+    window.setCommunityReports = (reports) => {
+      community.reports = Array.isArray(reports) ? reports : [];
+      community.feedError = false;
+      renderCommunityFeed();
+    };
+    window.setCommunityFeedError = () => {
+      community.feedError = true;
+      renderCommunityFeed();
+    };
+    window.setCommunityHiddenReports = (reports) => {
+      community.hiddenReports = Array.isArray(reports) ? reports : [];
+      renderCommunityFeed();
+    };
+
+    // Al cambiar de usuario: ver si es admin y activar o cortar la pestaña Ocultos
+    async function refreshCommunityUser(user) {
+      community.isAdmin = false;
+      community.tab = 'feed';
+      community.hiddenReports = [];
+      window.subscribeHiddenReports?.(false);
+      renderCommunityForm();
+      renderCommunityFeed();
+      if (!user) return;
+      const result = await apiFetch('/api/me');
+      if (state.user?.uid !== user.uid) return; // cambió de usuario mientras tanto
+      community.isAdmin = Boolean(result.ok && result.data?.admin);
+      if (community.isAdmin) window.subscribeHiddenReports?.(true);
+      renderCommunityFeed();
+    }
+
+    function findCommunityReport(id) {
+      return [...community.reports, ...community.hiddenReports].find((r) => String(r.id) === String(id)) || null;
+    }
+
+    // Confirmación de dos toques (como en el historial). Devuelve true si este toque solo "armó" el botón.
+    function armCommunityConfirm(key) {
+      if (community.confirmKey === key) return false;
+      community.confirmKey = key;
+      clearTimeout(community.confirmTimeout);
+      community.confirmTimeout = setTimeout(() => {
+        community.confirmKey = '';
+        renderCommunityFeed();
+      }, 3500);
+      renderCommunityFeed();
+      return true;
+    }
+
+    async function handleCommunityAction(action, id) {
+      const report = findCommunityReport(id);
+      if (!report) return;
+      const path = `/api/reports/${encodeURIComponent(id)}`;
+
+      if ((action === 'vote-confirm' || action === 'vote-deny' || action === 'flag') && !state.user) {
+        showToast('Iniciá sesión', 'Iniciá sesión para votar o reportar.', 'amber');
+        return;
+      }
+      if ((action === 'delete' || action === 'ban') && armCommunityConfirm(`${action}:${id}`)) return;
+      clearTimeout(community.confirmTimeout);
+      community.confirmKey = '';
+
+      const busyKey = `${action}:${id}`;
+      if (community.busy.has(busyKey)) return;
+      community.busy.add(busyKey);
+      let result = null;
+      try {
+        if (action === 'vote-confirm' || action === 'vote-deny') {
+          const value = action === 'vote-confirm' ? 'confirm' : 'deny';
+          result = await apiFetch(`${path}/vote`, { method: 'POST', body: { value } });
+          if (result.ok || result.status === 409) saveCommunityMark('votes', id, value);
+          if (result.status === 409) showToast('Voto', escapeHtml(getApiErrorMessage(result, 'Ya votaste.')), 'amber');
+        } else if (action === 'flag') {
+          result = await apiFetch(`${path}/flag`, { method: 'POST' });
+          if (result.ok || result.status === 409) saveCommunityMark('flags', id, true);
+          if (result.ok) showToast('Gracias', 'Recibimos tu reporte y lo vamos a revisar.', 'emerald');
+          else if (result.status === 409) showToast('Reporte', escapeHtml(getApiErrorMessage(result, 'Ya lo reportaste.')), 'amber');
+        } else if (action === 'delete') {
+          result = await apiFetch(path, { method: 'DELETE' });
+          if (result.ok) showToast('Reporte borrado', escapeHtml(report.playerName || ''), 'rose');
+        } else if (action === 'ban') {
+          result = await apiFetch('/api/admin/ban', {
+            method: 'POST',
+            body: { uid: report.authorUid, reason: 'Moderación desde Novedades' },
+          });
+          if (result.ok) {
+            showToast(
+              'Autor baneado',
+              `${escapeHtml(report.authorName || 'Usuario')} · ${Number(result.data?.hiddenReports || 0)} reportes ocultos`,
+              'rose'
+            );
+          }
+        } else if (action === 'restore') {
+          result = await apiFetch(`${path}/restore`, { method: 'POST' });
+          if (result.ok) showToast('Reporte restaurado', escapeHtml(report.playerName || ''), 'emerald');
+        }
+      } finally {
+        community.busy.delete(busyKey);
+      }
+      if (result && !result.ok && result.status !== 409) {
+        showToast('No se pudo completar', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
+      }
+      renderCommunityFeed();
+    }
+
+    function bindCommunityEvents() {
+      placeCommunityPanel();
+      communityXlQuery.addEventListener?.('change', placeCommunityPanel);
+
+      document.getElementById('community-toggle')?.addEventListener('click', () => {
+        if (!communityXlQuery.matches) setCommunityOpen(!community.open);
+      });
+      document.getElementById('btn-community-login')?.addEventListener('click', () => openAuthModal('login'));
+
+      document.getElementById('community-match-select')?.addEventListener('change', (e) => {
+        community.matchOverride = e.target.value;
+        community.playerId = '';
+        renderCommunityForm();
+      });
+
+      const input = document.getElementById('community-player-input');
+      const results = document.getElementById('community-player-results');
+      input?.addEventListener('focus', () => {
+        input.select();
+        openCommunityPlayerResults();
+      });
+      input?.addEventListener('input', () => {
+        if (input.value.trim() === '') community.playerId = '';
+        openCommunityPlayerResults();
+      });
+      input?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const query = getCommunityPlayerQuery();
+          const selected = getCommunityPlayer();
+          const match = getCommunityMatch();
+          const players = Array.isArray(match?.players) ? match.players : [];
+          const first = !query && selected ? selected : buildPlayerGroups(match, players, query)[0]?.players[0];
+          if (first) chooseCommunityPlayer(first.id);
+        } else if (e.key === 'Escape') {
+          closeCommunityPlayerResults();
+          input.blur();
+        }
+      });
+      // mousedown con preventDefault: el input no pierde el foco antes del click en un resultado
+      results?.addEventListener('mousedown', (e) => e.preventDefault());
+      results?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-player-id]');
+        if (btn) chooseCommunityPlayer(btn.getAttribute('data-player-id'));
+      });
+      document.getElementById('community-player-picker')?.addEventListener('focusout', (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) closeCommunityPlayerResults();
+      });
+
+      document.getElementById('community-status-chips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-status]');
+        if (!btn) return;
+        community.status = btn.getAttribute('data-status');
+        renderCommunityStatusChips();
+      });
+      document.getElementById('community-note')?.addEventListener('input', updateCommunityNoteCounter);
+      document.getElementById('community-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        publishCommunityReport();
+      });
+
+      document.getElementById('community-only-match')?.addEventListener('change', (e) => {
+        community.onlyMatch = e.target.checked;
+        renderCommunityFeed();
+      });
+      document.getElementById('community-tabs')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-community-tab]');
+        if (!btn) return;
+        community.tab = btn.getAttribute('data-community-tab');
+        community.confirmKey = '';
+        renderCommunityFeed();
+      });
+      document.getElementById('community-feed')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (btn) handleCommunityAction(btn.getAttribute('data-action'), btn.getAttribute('data-id'));
+      });
+
+      // Tiempo relativo y ventana de 72 h
+      setInterval(renderCommunityFeed, 60 * 1000);
+      renderCommunityForm();
+      renderCommunityFeed();
+    }
+
     async function syncLiveMatchesFromBackend() {
       const syncLabel = document.getElementById('feed-sync-label');
       try {
@@ -2317,6 +3016,7 @@
         populateMatchSelect();
         renderActiveTickets();
         evaluateConfigurableAlerts();
+        renderCommunityForm();
 
         const nowTime = new Date().toLocaleTimeString('es-AR', { hour12: false });
         if (syncLabel) {
@@ -2506,6 +3206,7 @@
     loadLeaderboardState();
     applyPlanVisualState();
     bindEvents();
+    bindCommunityEvents();
     syncLiveMatchesFromBackend();
     setInterval(syncLiveMatchesFromBackend, 15000);
   </script>
@@ -2528,6 +3229,12 @@
       doc,
       getDoc,
       setDoc,
+      collection,
+      query,
+      where,
+      orderBy,
+      limit,
+      onSnapshot,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -2553,6 +3260,42 @@
 
     // Token del usuario logueado para los endpoints de la comunidad (/api/reports)
     window.getIdToken = () => auth.currentUser?.getIdToken();
+
+    // ---- Novedades: feed en tiempo real ----
+    // Requiere el índice compuesto reports (hidden ASC, createdAt DESC). Si falta, Firestore
+    // deja en la consola del navegador un link para crearlo.
+    const reportsCollection = collection(db, 'reports');
+    function mapReportDocs(snap) {
+      return snap.docs.map((d) => {
+        const data = d.data();
+        const createdAtMs = data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now();
+        return { ...data, id: d.id, createdAtMs };
+      });
+    }
+
+    onSnapshot(
+      query(reportsCollection, where('hidden', '==', false), orderBy('createdAt', 'desc'), limit(50)),
+      (snap) => window.setCommunityReports?.(mapReportDocs(snap)),
+      (err) => {
+        console.error('[novedades] No se pudo leer el feed:', err);
+        window.setCommunityFeedError?.(err);
+      }
+    );
+
+    // Pestaña "Ocultos": solo admin (las reglas lo permiten con isAdmin())
+    let unsubscribeHiddenReports = null;
+    window.subscribeHiddenReports = (enabled) => {
+      if (unsubscribeHiddenReports) {
+        unsubscribeHiddenReports();
+        unsubscribeHiddenReports = null;
+      }
+      if (!enabled) return;
+      unsubscribeHiddenReports = onSnapshot(
+        query(reportsCollection, where('hidden', '==', true), orderBy('createdAt', 'desc'), limit(50)),
+        (snap) => window.setCommunityHiddenReports?.(mapReportDocs(snap)),
+        (err) => console.error('[novedades] No se pudieron leer los ocultos:', err)
+      );
+    };
 
     window.saveUserDataToFirestore = async (uid, payload) => {
       if (!uid) return;
