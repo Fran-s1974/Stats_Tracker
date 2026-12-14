@@ -1800,12 +1800,16 @@
           activeTickets: state.activeTickets,
           historyTickets: state.historyTickets,
           leaderboard: state.leaderboard,
-          plan: state.plan || 'free',
+          // "plan" no se envía: solo se lee de Firestore (las reglas impiden cambiarlo desde el cliente)
           planSelected: Boolean(state.planSelected),
           updatedAt: new Date().toISOString(),
         });
-      } catch (_err) {
-        showToast('Aviso de guardado', 'No se pudo sincronizar con la nube en este momento.', 'amber');
+      } catch (err) {
+        if (err?.code === 'permission-denied') {
+          showToast('Aviso de guardado', 'No tenés permiso para esa acción', 'rose');
+        } else {
+          showToast('Aviso de guardado', 'No se pudo sincronizar con la nube en este momento.', 'amber');
+        }
       }
     }
 
@@ -1913,24 +1917,22 @@
       modal.classList.add('hidden');
     }
 
+    // El cliente nunca cambia el plan: solo confirma el plan Free.
     async function selectUserPlan(planId) {
-      const chosen = PLAN_CONFIG[planId] ? planId : 'free';
-      state.plan = chosen;
+      if (planId !== 'free') return;
+
+      if (state.plan === 'pro') {
+        showToast('Cambio de plan', 'Para cambiar tu plan escribinos', 'amber');
+        return;
+      }
+
       state.planSelected = true;
       applyPlanVisualState();
       closePlanModal();
 
       await persistCurrentUserData();
 
-      if (chosen === 'free') {
-        showToast('Plan Free activado', 'Tu cuenta ya está configurada en el plan gratuito ($0).', 'emerald');
-      } else {
-        showToast(
-          'Plan Pro (USD 1.99) seleccionado',
-          'Quedó marcado como Pro en tu cuenta; conectá acá tu pasarela de pago cuando quieras cobrar.',
-          'amber'
-        );
-      }
+      showToast('Plan Free activado', 'Tu cuenta ya está configurada en el plan gratuito ($0).', 'emerald');
     }
 
     window.openPlanModal = openPlanModal;
