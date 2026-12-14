@@ -2718,12 +2718,24 @@
       }">${armed ? confirmLabel : label}</button>`;
     }
 
+    // "Equipo · vs Rival · horario". Si no se puede sacar el rival de matchLabel, queda como antes.
+    function getCommunityMatchLine(r) {
+      const kickoff = r.kickoff ? formatMatchStartLabel({ starting_at: r.kickoff }).replace(' · ', ' ') : '';
+      const teams = String(r.matchLabel || '').split(' vs ');
+      let rival = '';
+      if (teams.length === 2 && r.teamName) {
+        if (teams[0] === r.teamName) rival = teams[1];
+        else if (teams[1] === r.teamName) rival = teams[0];
+      }
+      const parts = rival ? [r.teamName, `vs ${rival}`, kickoff] : [r.teamName, r.matchLabel, kickoff];
+      return parts.filter(Boolean).join(' · ');
+    }
+
     function renderCommunityCard(r) {
       const meta = REPORT_STATUS_META[r.status] || {
         label: r.status,
         cls: 'bg-slate-500/15 text-slate-300 border-slate-500/40',
       };
-      const kickoff = r.kickoff ? formatMatchStartLabel({ starting_at: r.kickoff }) : '';
       const isOwn = Boolean(state.user) && r.authorUid === state.user.uid;
       const myVote = readCommunityMarks('votes')[r.id];
       const myFlag = readCommunityMarks('flags')[r.id];
@@ -2769,7 +2781,7 @@
             <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(formatRelativeTime(r.createdAtMs))}</span>
           </div>
           <div class="font-extrabold text-white">${escapeHtml(r.playerName)}</div>
-          <div class="text-[11px] text-slate-400">${escapeHtml([r.teamName, r.matchLabel, kickoff].filter(Boolean).join(' · '))}</div>
+          <div class="text-[11px] text-slate-400">${escapeHtml(getCommunityMatchLine(r))}</div>
           <div class="text-[11px] text-slate-500">Fuente: ${escapeHtml(REPORT_SOURCE_LABELS[r.source] || r.source || '')}</div>
           ${r.note ? `<p class="text-slate-200 break-words">${escapeHtml(r.note)}</p>` : ''}
           <div class="text-[11px]">${author}${hiddenInfo}</div>
