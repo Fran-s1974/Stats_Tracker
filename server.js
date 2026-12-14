@@ -537,63 +537,6 @@ async function fetchRealPlayerHistoryFromSportmonks(playerId, match, market, lim
   }
 }
 
-function buildFallbackPlayerGames(player, match, market, line, limit) {
-  const seedStr = `${player.id}-${match.id}-${market}`;
-  let seed = 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
-  }
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-
-  const currentLiveVal = Number(player?.stats?.[market] ?? 0);
-  const baseByMarket = {
-    shots_total: 2.4,
-    shots_on_target: 1.1,
-    fouls_committed: 1.6,
-    fouls_drawn: 1.8,
-    passes: 38,
-    tackles: 2.1,
-    saves: 3.2,
-  };
-  const baseMean =
-    currentLiveVal > 0
-      ? Math.max(currentLiveVal, baseByMarket[market] || 2)
-      : baseByMarket[market] || 2;
-
-  const rivals = [
-    'River Plate', 'Racing Club', 'Independiente', 'San Lorenzo',
-    'Argentinos Jrs', 'Estudiantes', 'Vélez', 'Talleres',
-    'Rosario Central', 'Lanús', 'Huracán', 'Banfield',
-    'Defensa y Justicia', 'Belgrano', 'Godoy Cruz',
-  ];
-
-  const games = [];
-  for (let i = limit - 1; i >= 0; i--) {
-    const r = rand();
-    const spread = market === 'passes' ? 14 : 2.5;
-    const rawVal = Math.max(0, Math.round(baseMean + (r - 0.45) * spread * 2));
-    const minutes = Math.min(90, Math.max(35, Math.round(62 + rand() * 28)));
-    const d = new Date();
-    d.setDate(d.getDate() - (i * 4 + 2));
-    const dateLabel = d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
-    const rival = rivals[(i + (seed % rivals.length)) % rivals.length];
-
-    games.push({
-      index: limit - i,
-      dateLabel,
-      rival,
-      minutes,
-      value: rawVal,
-      hit: rawVal >= line,
-    });
-  }
-
-  return games;
-}
-
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/health', (_req, res) => {
@@ -650,8 +593,16 @@ app.get('/api/matches', async (_req, res) => {
 
 app.get('/api/player-stats', async (req, res) => {
   try {
-    const matchId = String(req.query.matchId || '');
-    const playerId = String(req.query.playerId || '');
+    const matchId = String(req.query.matchId || '').trim();
+    const playerId = String(req.query.playerId || '').trim();
+    if (!matchId || !playerId) {
+      return res.status(400).json({
+        source: 'none',
+        error: 'Faltan matchId o playerId',
+        games: [],
+      });
+    }
+
     const market = String(req.query.market || 'shots_total');
     const line = Math.max(0.5, Number(req.query.line || 2.5));
     const limit = Math.min(15, Math.max(1, Number(req.query.limit || 10)));
@@ -663,33 +614,14 @@ app.get('/api/player-stats', async (req, res) => {
       matches = Array.isArray(payload.matches) ? payload.matches : [];
     }
 
-    const match = matches.find((m) => String(m.id) === matchId) || matches[0] || null;
-    const player =
-      match?.players?.find((p) => String(p.id) === playerId) ||
-      match?.players?.[0] ||
-      null;
+    const match = matches.find((m) => String(m.id) === matchId) || null;
+    const player = match?.players?.find((p) => String(p.id) === playerId) || null;
 
     if (!match || !player) {
-      return res.json({
+      return res.status(404).json({
         source: 'none',
-        player: null,
-        match: match
-          ? {
-              id: match.id,
-              league: match.league,
-              home: match.home,
-              away: match.away,
-              homeLogo: match.homeLogo || null,
-              awayLogo: match.awayLogo || null,
-              starting_at: match.starting_at,
-              status: match.status,
-            }
-          : null,
-        market,
-        line,
-        limit,
+        error: 'Partido o jugador no encontrado',
         games: [],
-        metrics: { avg: 0, hitRate: 0, hits: 0, total: 0, avgMinutes: 0 },
       });
     }
 
@@ -697,8 +629,9 @@ app.get('/api/player-stats', async (req, res) => {
     let games = await fetchRealPlayerHistoryFromSportmonks(player.id, match, market, limit);
 
     if (!Array.isArray(games) || games.length === 0) {
-      source = 'estimated_fallback';
-      games = buildFallbackPlayerGames(player, match, market, line, limit);
+      // Sin historial real: no se inventan datos; las métricas quedan en 0
+      source = 'none';
+      games = [];
     } else {
       games = games.map((g, idx) => ({
         ...g,
