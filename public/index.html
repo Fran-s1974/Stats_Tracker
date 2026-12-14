@@ -481,22 +481,28 @@
             </div>
           </div>
 
-          <!-- Seleccionar Jugador -->
-          <div class="space-y-1.5">
-            <label for="select-player" class="block text-xs font-bold text-slate-200">
+          <!-- Seleccionar Jugador (buscador) -->
+          <div id="player-picker" class="space-y-1.5 relative">
+            <label for="player-search-input" class="block text-xs font-bold text-slate-200">
               Seleccionar jugador
             </label>
-            <select
-              id="select-player"
-              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"
-            >
-              <option value="">-- Seleccioná un jugador --</option>
-            </select>
+            <input
+              id="player-search-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="-- Seleccioná un partido arriba --"
+              class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            />
+            <div
+              id="player-search-results"
+              class="hidden absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain bg-brand-elevated border border-brand-border rounded-xl shadow-2xl"
+            ></div>
           </div>
 
           <!-- Mercado y Objetivo -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="sm:col-span-2 space-y-1.5">
+          <div class="space-y-3">
+            <div class="space-y-1.5">
               <label for="select-market" class="block text-xs font-bold text-slate-200">
                 Mercado Estadístico
               </label>
@@ -518,14 +524,17 @@
               <label for="input-target" class="block text-xs font-bold text-slate-200">
                 Objetivo (+)
               </label>
-              <input
-                id="input-target"
-                type="number"
-                min="1"
-                step="1"
-                value="5"
-                class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500"
-              />
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input
+                  id="input-target"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value="5"
+                  class="w-20 bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-500"
+                />
+                <div id="target-quick-buttons" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
           </div>
 
@@ -1222,41 +1231,186 @@
         .join('');
     }
 
+    // ---- Buscador de jugadores ----
+    const playerPicker = { match: null, players: [], message: '-- Seleccioná un partido arriba --' };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Minúsculas y sin tildes: "Mbappé" -> "mbappe"
+    function normalizeSearchText(value) {
+      return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function getSelectedPickerPlayer() {
+      return playerPicker.players.find((p) => String(p.id) === String(state.selectedPlayerId)) || null;
+    }
+
+    // Si el input muestra el jugador ya elegido, se busca sobre la lista completa
+    function getPlayerSearchQuery() {
+      const value = document.getElementById('player-search-input')?.value || '';
+      const selected = getSelectedPickerPlayer();
+      return selected && value === selected.name ? '' : value;
+    }
+
+    // Resultados filtrados y agrupados: primero el local, después el visitante, después el resto
+    function getPlayerSearchGroups(query) {
+      const q = normalizeSearchText(query);
+      const matches = playerPicker.players.filter((p) => !q || normalizeSearchText(p.name).includes(q));
+      const match = playerPicker.match;
+      const teamOrder = [match?.home, match?.away];
+      matches.forEach((p) => {
+        const team = p.team || 'Equipo';
+        if (!teamOrder.includes(team)) teamOrder.push(team);
+      });
+      return teamOrder
+        .filter(Boolean)
+        .map((team) => ({ team, players: matches.filter((p) => (p.team || 'Equipo') === team) }))
+        .filter((g) => g.players.length > 0);
+    }
+
+    function isPlayerResultsOpen() {
+      return !document.getElementById('player-search-results')?.classList.contains('hidden');
+    }
+
+    function renderPlayerResults() {
+      const input = document.getElementById('player-search-input');
+      const list = document.getElementById('player-search-results');
+      if (!input || !list) return;
+
+      if (playerPicker.players.length === 0) {
+        list.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400">${escapeHtml(playerPicker.message)}</div>`;
+        return;
+      }
+
+      const groups = getPlayerSearchGroups(getPlayerSearchQuery());
+      if (groups.length === 0) {
+        list.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400">Sin resultados para "${escapeHtml(input.value)}"</div>`;
+        return;
+      }
+
+      list.innerHTML = groups
+        .map(
+          (g) => `
+            <div class="sticky top-0 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-brand-card border-b border-brand-border">
+              ${escapeHtml(g.team)}
+            </div>
+            ${g.players
+              .map((p) => {
+                const isSelected = String(p.id) === String(state.selectedPlayerId);
+                return `
+                  <button
+                    type="button"
+                    data-player-id="${escapeHtml(p.id)}"
+                    class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs cursor-pointer transition hover:bg-emerald-500/10 ${isSelected ? 'bg-emerald-500/15 text-emerald-200' : 'text-slate-100'}"
+                  >
+                    <span class="truncate font-semibold">${escapeHtml(p.name)}</span>
+                    <span class="shrink-0 font-mono text-[10px] text-slate-400">${escapeHtml(p.pos || '')}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          `
+        )
+        .join('');
+    }
+
+    function openPlayerResults() {
+      const list = document.getElementById('player-search-results');
+      if (!list) return;
+      renderPlayerResults();
+      list.classList.remove('hidden');
+    }
+
+    // Cierra la lista y vuelve a mostrar en el input el jugador elegido (o vacío)
+    function closePlayerResults() {
+      const input = document.getElementById('player-search-input');
+      const list = document.getElementById('player-search-results');
+      if (list) list.classList.add('hidden');
+      if (input) input.value = getSelectedPickerPlayer()?.name || '';
+    }
+
+    function choosePickerPlayer(playerId) {
+      const player = playerPicker.players.find((p) => String(p.id) === String(playerId));
+      if (!player) return;
+      state.selectedPlayerId = player.id;
+      closePlayerResults();
+      document.getElementById('player-search-input')?.blur();
+    }
+
     function populatePlayerSelect(match) {
-      const selectPlayer = document.getElementById('select-player');
-      if (!selectPlayer) return;
+      const input = document.getElementById('player-search-input');
+      if (!input) return;
 
       const prevPlayerId = state.selectedPlayerId || '';
       const players = Array.isArray(match?.players) ? match.players : [];
+      const isTyping = document.activeElement === input;
+
+      playerPicker.match = match || null;
+      playerPicker.players = players;
 
       if (!match) {
-        selectPlayer.innerHTML = `<option value="">-- Seleccioná un partido arriba --</option>`;
-        state.selectedPlayerId = '';
-        return;
+        playerPicker.message = '-- Seleccioná un partido arriba --';
+      } else if (players.length === 0) {
+        playerPicker.message = '-- Alineaciones disponibles cerca del inicio o en vivo --';
       }
-
-      if (players.length === 0) {
-        selectPlayer.innerHTML = `<option value="">-- Alineaciones disponibles cerca del inicio o en vivo --</option>`;
-        state.selectedPlayerId = '';
-        return;
-      }
-
-      selectPlayer.innerHTML =
-        `<option value="">-- Seleccioná un jugador (${players.length}) --</option>` +
-        players
-          .map(
-            (p) =>
-              `<option value="${p.id}">${p.name} (${p.team || 'Equipo'}${p.pos ? ` · ${p.pos}` : ''})</option>`
-          )
-          .join('');
 
       if (prevPlayerId && players.some((p) => String(p.id) === String(prevPlayerId))) {
-        selectPlayer.value = prevPlayerId;
         state.selectedPlayerId = prevPlayerId;
       } else {
-        selectPlayer.value = '';
         state.selectedPlayerId = '';
       }
+
+      input.placeholder =
+        players.length > 0 ? `Buscá un jugador (${players.length})...` : playerPicker.message;
+
+      // Si el usuario está escribiendo, no le pisamos el texto (el feed se actualiza cada 15 s)
+      if (!isTyping) {
+        input.value = getSelectedPickerPlayer()?.name || '';
+      }
+      if (isPlayerResultsOpen()) {
+        renderPlayerResults();
+      }
+    }
+
+    // ---- Botones rápidos de objetivo ----
+    function getTargetQuickValues(market) {
+      return market === 'passes' ? [20, 30, 40, 50, 60] : [1, 2, 3, 4, 5];
+    }
+
+    function renderTargetQuickButtons() {
+      const container = document.getElementById('target-quick-buttons');
+      const market = document.getElementById('select-market')?.value || 'shots_total';
+      const current = Number(document.getElementById('input-target')?.value);
+      if (!container) return;
+
+      container.innerHTML = getTargetQuickValues(market)
+        .map((v) => {
+          const isActive = v === current;
+          const label = market === 'passes' ? `${v}` : `+${v}`;
+          return `
+            <button
+              type="button"
+              data-target-value="${v}"
+              class="min-w-9 px-2 py-2 rounded-lg text-xs font-mono font-bold border transition cursor-pointer ${
+                isActive
+                  ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300'
+                  : 'bg-brand-elevated border-brand-border text-slate-300 hover:border-emerald-500/40 hover:text-white'
+              }"
+            >${label}</button>
+          `;
+        })
+        .join('');
     }
 
     function populateMatchSelect() {
@@ -1333,7 +1487,6 @@
 
     function addSelectionToDraft() {
       const match = state.matches.find((m) => String(m.id) === String(state.selectedMatchId));
-      const selectPlayer = document.getElementById('select-player');
       const selectMarket = document.getElementById('select-market');
       const inputTarget = document.getElementById('input-target');
       const inputOdds = document.getElementById('input-odds');
@@ -1343,16 +1496,12 @@
         return;
       }
 
-      const playerId = selectPlayer?.value || `manual-${Date.now()}`;
+      const playerId = state.selectedPlayerId || `manual-${Date.now()}`;
       const selectedPlayerObj = Array.isArray(match.players)
         ? match.players.find((p) => String(p.id) === String(playerId))
         : null;
 
-      const playerName =
-        selectedPlayerObj?.name ||
-        (selectPlayer?.selectedOptions?.[0]?.textContent && !selectPlayer.value.startsWith('--')
-          ? selectPlayer.selectedOptions[0].textContent
-          : `${match.home} vs ${match.away} (General)`);
+      const playerName = selectedPlayerObj?.name || `${match.home} vs ${match.away} (General)`;
 
       const market = selectMarket?.value || 'shots_total';
       const target = Math.max(1, Number(inputTarget?.value || 1));
@@ -2201,9 +2350,50 @@
         refreshActiveModuleView();
       });
 
-      document.getElementById('select-player')?.addEventListener('change', (e) => {
-        state.selectedPlayerId = e.target.value;
+      // Buscador de jugadores
+      const playerSearchInput = document.getElementById('player-search-input');
+      const playerSearchResults = document.getElementById('player-search-results');
+      playerSearchInput?.addEventListener('focus', () => {
+        playerSearchInput.select();
+        openPlayerResults();
       });
+      playerSearchInput?.addEventListener('input', () => {
+        if (playerSearchInput.value.trim() === '') state.selectedPlayerId = '';
+        openPlayerResults();
+      });
+      playerSearchInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const query = getPlayerSearchQuery();
+          const selected = getSelectedPickerPlayer();
+          const first = !query && selected ? selected : getPlayerSearchGroups(query)[0]?.players[0];
+          if (first) choosePickerPlayer(first.id);
+        } else if (e.key === 'Escape') {
+          closePlayerResults();
+          playerSearchInput.blur();
+        }
+      });
+      // mousedown con preventDefault: el input no pierde el foco antes del click en un resultado
+      playerSearchResults?.addEventListener('mousedown', (e) => e.preventDefault());
+      playerSearchResults?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-player-id]');
+        if (btn) choosePickerPlayer(btn.getAttribute('data-player-id'));
+      });
+      document.getElementById('player-picker')?.addEventListener('focusout', (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) closePlayerResults();
+      });
+
+      // Botones rápidos de objetivo
+      document.getElementById('target-quick-buttons')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-target-value]');
+        const inputTarget = document.getElementById('input-target');
+        if (!btn || !inputTarget) return;
+        inputTarget.value = btn.getAttribute('data-target-value');
+        renderTargetQuickButtons();
+      });
+      document.getElementById('input-target')?.addEventListener('input', renderTargetQuickButtons);
+      document.getElementById('select-market')?.addEventListener('change', renderTargetQuickButtons);
+      renderTargetQuickButtons();
 
       document.getElementById('filter-day-range')?.addEventListener('change', (e) => {
         state.filters.dayRange = e.target.value;
