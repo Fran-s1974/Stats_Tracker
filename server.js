@@ -557,7 +557,7 @@ function sendError(res, status, message) {
 function normalizeText(value) {
   return String(value || '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
 
@@ -1480,18 +1480,6 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
-app.get('/api/firebase-config', (_req, res) => {
-  res.json({
-    apiKey: process.env.FIREBASE_API_KEY || '',
-    authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'stats-tracker-2026.firebaseapp.com',
-    projectId: process.env.FIREBASE_PROJECT_ID || 'stats-tracker-2026',
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'stats-tracker-2026.firebasestorage.app',
-    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || '658221342772',
-    appId: process.env.FIREBASE_APP_ID || '1:658221342772:web:199d040c589da7de2a2a61',
-    measurementId: process.env.FIREBASE_MEASUREMENT_ID || 'G-HR5TW9MM4Q',
-  });
-});
-
 app.get('/api/live-matches', async (_req, res) => {
   const result = await fetchSportmonksLivescores(false);
   res.json({
@@ -1503,8 +1491,8 @@ app.get('/api/live-matches', async (_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
+  console.log(`🚀 Stats Tracker servidor escuchando en http://localhost:${PORT}`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
