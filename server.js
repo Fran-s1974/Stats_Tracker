@@ -589,29 +589,33 @@ function findCachedMatch(matchId) {
   );
 }
 
-// ---- Rate limit en memoria para /api/reports: 30 requests por minuto por IP ----
-const reportsRateLimit = new Map(); // ip -> { windowStart, count }
-setInterval(() => {
-  const now = Date.now();
-  reportsRateLimit.forEach((entry, ip) => {
-    if (now - entry.windowStart >= 60 * 1000) reportsRateLimit.delete(ip);
-  });
-}, 60 * 1000).unref();
+// ---- Rate limit en memoria por IP (ventana de 1 minuto). Cada ruta tiene su propio contador. ----
+function createIpRateLimiter(maxPerMinute) {
+  const hits = new Map(); // ip -> { windowStart, count }
+  setInterval(() => {
+    const now = Date.now();
+    hits.forEach((entry, ip) => {
+      if (now - entry.windowStart >= 60 * 1000) hits.delete(ip);
+    });
+  }, 60 * 1000).unref();
 
-function reportsRateLimiter(req, res, next) {
-  const ip = req.ip || 'unknown';
-  const now = Date.now();
-  const entry = reportsRateLimit.get(ip);
-  if (!entry || now - entry.windowStart >= 60 * 1000) {
-    reportsRateLimit.set(ip, { windowStart: now, count: 1 });
+  return function ipRateLimiter(req, res, next) {
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const entry = hits.get(ip);
+    if (!entry || now - entry.windowStart >= 60 * 1000) {
+      hits.set(ip, { windowStart: now, count: 1 });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > maxPerMinute) {
+      return sendError(res, 429, 'Demasiadas solicitudes. Probá de nuevo en un minuto.');
+    }
     return next();
-  }
-  entry.count += 1;
-  if (entry.count > REPORTS_RATE_LIMIT) {
-    return sendError(res, 429, 'Demasiadas solicitudes. Probá de nuevo en un minuto.');
-  }
-  return next();
+  };
 }
+
+const reportsRateLimiter = createIpRateLimiter(REPORTS_RATE_LIMIT); // /api/reports: 30 por minuto por IP
 
 function requireFirebase(_req, res, next) {
   if (!firebaseReady) return sendError(res, 503, 'La comunidad no está disponible en este momento.');
@@ -951,6 +955,8 @@ const MP_ENABLED = process.env.MP_ENABLED === 'true';
 const MP_ONLY_ADMINS = process.env.MP_ONLY_ADMINS === 'true';
 const MP_CONFIGURED = Boolean(MP_ACCESS_TOKEN) && MP_PRICE_ARS > 0 && Boolean(PUBLIC_URL);
 const BILLING_ENDED_STATUSES = ['cancelled', 'paused'];
+const SUBSCRIBE_RATE_LIMIT = 10; // POST /api/billing/subscribe: pedidos por minuto por IP
+const SUBSCRIBE_LOCK_MS = 2 * 60 * 1000; // candado mientras se crea una suscripción (vence solo si algo falla)
 
 if (MP_ENABLED && !MP_CONFIGURED) {
   console.warn('⚠️  MP_ENABLED=true pero faltan MP_ACCESS_TOKEN, MP_PRICE_ARS o PUBLIC_URL: la suscripción queda deshabilitada.');
@@ -1032,7 +1038,9 @@ app.get('/api/billing/config', (_req, res) => {
 });
 
 // POST /api/billing/subscribe: crea la suscripción (pending) y devuelve el link de pago
-app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res) => {
+app.post('/api/billing/subscribe', createIpRateLimiter(SUBSCRIBE_RATE_LIMIT), requireFirebase, requireAuth, async (req, res) => {
+  let billingRef = null;
+  let locked = false;
   try {
     if (!isBillingEnabled()) return sendError(res, 503, 'La suscripción Pro todavía no está disponible.');
     const uid = req.user.uid;
@@ -1048,9 +1056,22 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
     const payerEmail = MP_TEST_PAYER_EMAIL || req.user.email || '';
     if (!payerEmail) return sendError(res, 400, 'Tu cuenta no tiene un email para la suscripción.');
 
+    // Candado por usuario: si ya se está creando una suscripción (dos clics seguidos), no se crea otra.
+    // Va en un campo aparte (creatingUntil) para no pisar el estado real de la suscripción anterior.
+    billingRef = firestore.doc(`billing/${uid}`);
+    const previousData = await firestore.runTransaction(async (tx) => {
+      const snap = await tx.get(billingRef);
+      const data = snap.exists ? snap.data() : {};
+      if (Number(data.creatingUntil || 0) > Date.now()) {
+        throw new HttpError(409, 'Ya estamos creando tu suscripción. Esperá unos segundos.');
+      }
+      tx.set(billingRef, { creatingUntil: Date.now() + SUBSCRIBE_LOCK_MS }, { merge: true });
+      return data;
+    });
+    locked = true;
+
     // Si ya hay una suscripción creada, primero se sincroniza para no generar otra encima
-    const previousSnap = await firestore.doc(`billing/${uid}`).get();
-    const previousId = previousSnap.exists ? String(previousSnap.data()?.preapprovalId || '') : '';
+    const previousId = String(previousData.preapprovalId || '');
     if (previousId) {
       const previous = await syncPreapproval(previousId);
       if (!previous.found && previous.httpStatus !== 404) {
@@ -1087,7 +1108,8 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
       return sendError(res, 502, 'Mercado Pago no pudo crear la suscripción. Probá de nuevo en un rato.');
     }
 
-    await firestore.doc(`billing/${uid}`).set({
+    // set sin merge: reemplaza el documento y con eso también libera el candado
+    await billingRef.set({
       preapprovalId: String(result.data.id),
       status: 'pending',
       nextPaymentDate: null,
@@ -1095,11 +1117,21 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
       createdAt: FieldValue.serverTimestamp(),
     });
 
+    locked = false;
+
     console.log(`[mp] suscripción creada para ${uid}: ${result.data.id}`);
     return res.json({ initPoint });
   } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
     console.error('Error en POST /api/billing/subscribe:', err.message);
     return sendError(res, 500, 'No se pudo iniciar la suscripción.');
+  } finally {
+    // Si se cortó antes de crear la suscripción, se libera el candado (si falla, vence solo a los 2 minutos)
+    if (locked && billingRef) {
+      await billingRef.set({ creatingUntil: FieldValue.delete() }, { merge: true }).catch((err) => {
+        console.error('[mp] no se pudo liberar el candado de suscripción:', err.message);
+      });
+    }
   }
 });
 
