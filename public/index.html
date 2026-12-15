@@ -2849,14 +2849,15 @@
 
     // fetch a la API con el token del usuario. Devuelve { ok, status, data }
     async function apiFetch(path, options = {}) {
-      const headers = { ...(options.headers || {}) };
-      let body = options.body;
+      const { verifyRetried = false, ...fetchOptions } = options;
+      const headers = { ...(fetchOptions.headers || {}) };
+      let body = fetchOptions.body;
       if (body !== undefined && typeof body !== 'string') {
         body = JSON.stringify(body);
         headers['Content-Type'] = 'application/json';
       }
+      const isCommunityApi = path.startsWith('/api/reports');
       try {
-        const isCommunityApi = path.startsWith('/api/reports');
         const token = typeof window.getIdToken === 'function'
           ? await window.getIdToken({ checkEmailVerified: isCommunityApi })
           : null;
@@ -2865,14 +2866,21 @@
         // Sin token: el servidor responde 401 si hace falta
       }
       try {
-        const res = await fetch(path, { ...options, headers, body });
+        const res = await fetch(path, { ...fetchOptions, headers, body });
         let data = null;
         try {
           data = await res.json();
         } catch (_err) {
           data = null;
         }
-        return { ok: res.ok, status: res.status, data };
+        const result = { ok: res.ok, status: res.status, data };
+        // Red de seguridad: si el servidor todavía ve el email sin verificar, recargar el usuario
+        // y, si ya está verificado, reintentar UNA sola vez con un token nuevo.
+        if (isCommunityApi && !verifyRetried && isEmailNotVerifiedError(result)) {
+          const verifiedNow = await window.recheckEmailVerification?.();
+          if (verifiedNow) return apiFetch(path, { ...options, verifyRetried: true });
+        }
+        return result;
       } catch (_err) {
         return { ok: false, status: 0, data: { error: 'No se pudo conectar con el servidor.' } };
       }
@@ -3738,17 +3746,24 @@
     window.getIdToken = async ({ checkEmailVerified = false } = {}) => {
       const user = auth.currentUser;
       if (!user) return null;
-      if (checkEmailVerified && !user.emailVerified) {
-        const verifiedNow = await window.refreshEmailVerification();
-        if (verifiedNow) return auth.currentUser.getIdToken(true);
+      if (!checkEmailVerified) return user.getIdToken();
+      if (!user.emailVerified) await window.refreshEmailVerification();
+      const current = auth.currentUser;
+      if (!current) return null;
+      if (current.emailVerified) {
+        // El usuario ya figura verificado pero el token guardado puede ser anterior a la verificación
+        const tokenResult = await current.getIdTokenResult();
+        if (tokenResult.claims.email_verified === false) return current.getIdToken(true);
+        return tokenResult.token;
       }
-      return user.getIdToken();
+      return current.getIdToken();
     };
 
-    // Recarga el usuario desde Firebase. Devuelve true si el email pasó a verificado.
-    window.refreshEmailVerification = async () => {
+    // Recarga el usuario desde Firebase y actualiza el estado en pantalla. Si el email está
+    // verificado, renueva también el token para que el servidor lo vea. Devuelve true si está verificado.
+    window.recheckEmailVerification = async () => {
       const user = auth.currentUser;
-      if (!user || user.emailVerified) return false;
+      if (!user) return false;
       try {
         await user.reload();
       } catch (_err) {
@@ -3756,7 +3771,21 @@
       }
       const current = auth.currentUser;
       setEmailVerificationState(current);
-      return Boolean(current?.emailVerified);
+      if (!current?.emailVerified) return false;
+      try {
+        await current.getIdToken(true);
+      } catch (_err) {
+        // getIdToken lo vuelve a intentar en el próximo pedido
+      }
+      return true;
+    };
+
+    // Igual que recheckEmailVerification, pero solo si todavía figura sin verificar.
+    // Devuelve true si el email pasó a verificado.
+    window.refreshEmailVerification = async () => {
+      const user = auth.currentUser;
+      if (!user || user.emailVerified) return false;
+      return window.recheckEmailVerification();
     };
 
     // Mail de verificación: como máximo uno por minuto (también cuenta el del registro)
