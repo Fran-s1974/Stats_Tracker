@@ -782,7 +782,10 @@
         </button>
       </div>
 
-      <!-- Formulario de reporte -->
+      <!-- Botón para desplegar / plegar el formulario -->
+      <button id="btn-community-form-toggle" type="button" class="hidden"></button>
+
+      <!-- Formulario de reporte (arranca plegado) -->
       <form id="community-form" class="hidden space-y-3" autocomplete="off">
         <div id="community-match-picker" class="space-y-1.5 relative">
           <label for="community-match-input" class="block text-xs font-bold text-slate-200">Partido</label>
@@ -2851,6 +2854,7 @@
       open: false,
       matchOverride: '',
       matchInputLabel: '',
+      formOpen: false,
       playerId: '',
       status: '',
       publishing: false,
@@ -3053,10 +3057,24 @@
         .join('');
     }
 
+    function setCommunityFormOpen(open) {
+      community.formOpen = Boolean(open);
+      renderCommunityForm();
+    }
+
     function renderCommunityForm() {
       const loggedIn = Boolean(state.user);
       document.getElementById('community-login-hint')?.classList.toggle('hidden', loggedIn);
-      document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn);
+      const toggle = document.getElementById('btn-community-form-toggle');
+      if (toggle) {
+        toggle.textContent = community.formOpen ? '✕ Cerrar' : '+ Reportar novedad';
+        toggle.className = `${loggedIn ? '' : 'hidden '}w-full py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+          community.formOpen
+            ? 'bg-brand-elevated hover:bg-slate-800 border-brand-border text-slate-300'
+            : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
+        }`;
+      }
+      document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn || !community.formOpen);
       if (!loggedIn) return;
 
       // Buscador de partido: mientras se escribe no se pisa el input (el feed se actualiza cada 15 s)
@@ -3187,6 +3205,7 @@
       if (noteEl) noteEl.value = '';
       updateCommunityNoteCounter();
       renderCommunityStatusChips();
+      setCommunityFormOpen(false);
       showToast('Reporte publicado', `${escapeHtml(player.name)} · ${REPORT_STATUS_META[status].label}`, 'emerald');
     }
 
@@ -3485,6 +3504,7 @@
         if (!communityXlQuery.matches) setCommunityOpen(!community.open);
       });
       document.getElementById('btn-community-login')?.addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('btn-community-form-toggle')?.addEventListener('click', () => setCommunityFormOpen(!community.formOpen));
       document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
 
