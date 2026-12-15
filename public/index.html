@@ -985,6 +985,7 @@
 
     const state = {
       matches: [],
+      isAdmin: false, // resultado de /api/me: lo leen Novedades y el modal de planes
       selectedMatchId: '',
       selectedPlayerId: '',
       draftSelections: [],
@@ -2389,11 +2390,11 @@
     const PLAN_SUBTITLE_AVAILABLE = 'Arrancá gratis o pasate a Pro cuando quieras.';
     let lastProDisabledReason = null;
 
-    // Mismo flag de admin que usa Novedades (community.isAdmin, de /api/me)
+    // Mismo flag de admin que usa Novedades (state.isAdmin, de /api/me)
     function getProUnavailableReason() {
       if (!billing.configLoaded) return 'todavía no cargó /api/billing/config';
       if (!billing.enabled) return '/api/billing/config devolvió enabled: false';
-      if (billing.onlyAdmins && !community.isAdmin) {
+      if (billing.onlyAdmins && !state.isAdmin) {
         if (!state.user) return 'solo admins y no hay sesión iniciada';
         if (community.adminCheckPending) return 'esperando el chequeo de admin (/api/me)';
         return 'solo admins y /api/me no confirmó que sos admin';
@@ -2440,6 +2441,7 @@
         disabled = billing.busy;
       }
 
+      console.log('[billing]', { enabled: billing.enabled, onlyAdmins: billing.onlyAdmins, isAdmin: state.isAdmin, logged: Boolean(state.user) });
       btn.textContent = text;
       btn.disabled = disabled;
       btn.className = `${PRO_BTN_BASE} ${cls}${billing.busy ? ' opacity-70' : ''}`;
@@ -2918,7 +2920,6 @@
       reports: [],
       hiddenReports: [],
       feedError: false,
-      isAdmin: false,
       adminCheckPending: false,
       tab: 'feed',
       onlyMatch: false,
@@ -3134,7 +3135,7 @@
       if (!player) return showToast('Falta el jugador', 'Elegí un jugador del partido.', 'amber');
       if (!community.status) return showToast('Falta el estado', 'Elegí qué pasa con el jugador.', 'amber');
       // Primera vez: aceptar las normas antes de publicar (los admins están exentos)
-      if (!community.isAdmin && !state.acceptedRulesAt) {
+      if (!state.isAdmin && !state.acceptedRulesAt) {
         openRulesModal(true);
         return;
       }
@@ -3287,7 +3288,7 @@
                  ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
                  : 'bg-brand-elevated border-brand-border text-slate-400 hover:text-white'
              }">⚑ ${myFlag ? 'Reportado' : 'Reportar'}</button>`;
-        if (community.isAdmin) {
+        if (state.isAdmin) {
           actions += `
             ${renderCommunityConfirmButton('delete', r.id, 'Borrar', '¿Confirmar?')}
             ${r.official || isOwn ? '' : renderCommunityConfirmButton('ban', r.id, 'Banear autor', '¿Banear?')}`;
@@ -3325,7 +3326,7 @@
       if (hiddenCountEl) hiddenCountEl.textContent = String(community.hiddenReports.length);
 
       // Pestañas Feed / Ocultos (solo admin)
-      document.getElementById('community-tabs')?.classList.toggle('hidden', !community.isAdmin);
+      document.getElementById('community-tabs')?.classList.toggle('hidden', !state.isAdmin);
       document.querySelectorAll('[data-community-tab]').forEach((btn) => {
         const active = btn.getAttribute('data-community-tab') === community.tab;
         btn.classList.toggle('bg-emerald-500/15', active);
@@ -3371,7 +3372,7 @@
 
     // Al cambiar de usuario: ver si es admin y activar o cortar la pestaña Ocultos
     async function refreshCommunityUser(user) {
-      community.isAdmin = false;
+      state.isAdmin = false;
       community.tab = 'feed';
       community.hiddenReports = [];
       window.subscribeHiddenReports?.(false);
@@ -3383,9 +3384,9 @@
       const result = await apiFetch('/api/me');
       if (state.user?.uid !== user.uid) return; // cambió de usuario: la llamada nueva redibuja
       community.adminCheckPending = false;
-      community.isAdmin = Boolean(result.ok && result.data?.admin);
+      state.isAdmin = Boolean(result.ok && result.data?.admin);
       if (!result.ok) console.warn(`[comunidad] /api/me respondió ${result.status}: no se pudo confirmar si sos admin`);
-      if (community.isAdmin) window.subscribeHiddenReports?.(true);
+      if (state.isAdmin) window.subscribeHiddenReports?.(true);
       applyPlanVisualState(); // redibuja el botón Pro al terminar el chequeo de admin
       renderCommunityFeed();
     }
