@@ -330,6 +330,11 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
 
     const nextPage = json.pagination?.next_page;
     hasMore = Boolean(nextPage);
+    if (page === 5) {
+      console.warn(
+        `[sportmonks] fixtures/between llegó a la página 5 (el máximo)${hasMore ? ': quedaron partidos sin pedir' : ''}`
+      );
+    }
     page += 1;
   }
 
@@ -402,9 +407,10 @@ async function refreshLiveMatches() {
 }
 
 async function refreshUpcomingMatches() {
+  // Hasta hoy + 7 (en UTC, la fecha del servidor): así se cubre el séptimo día completo en hora argentina
   const hoy = new Date();
   const hasta = new Date();
-  hasta.setDate(hoy.getDate() + 6);
+  hasta.setDate(hoy.getDate() + 7);
 
   const upcomingFixtures = await fetchSportmonksFixturesBetween(toISODate(hoy), toISODate(hasta));
 
