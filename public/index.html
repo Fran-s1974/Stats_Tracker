@@ -1228,7 +1228,7 @@
           return `
             <div onclick="quickSelectMatch('${m.id}')" class="cursor-pointer bg-brand-card hover:bg-brand-elevated border ${selectedRing} rounded-xl p-3.5 transition group">
               <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2 gap-2">
-                <span class="truncate font-semibold text-slate-300">${normalizeLeagueName(m.league)}</span>
+                <span class="truncate font-semibold text-slate-300">${escapeHtml(normalizeLeagueName(m.league))}</span>
                 <span class="font-mono font-bold flex items-center gap-1 shrink-0">
                   ${
                     isFinished
@@ -1243,23 +1243,23 @@
                 <div class="flex items-center gap-2 min-w-0">
                   ${
                     m.homeLogo
-                      ? `<img src="${m.homeLogo}" alt="${m.home}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
+                      ? `<img src="${escapeHtml(m.homeLogo)}" alt="${escapeHtml(m.home)}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
                       : ''
                   }
-                  <span class="truncate">${m.home}</span>
+                  <span class="truncate">${escapeHtml(m.home)}</span>
                 </div>
-                <span class="font-mono text-brand-emerald shrink-0">${m.scoreHome ?? 0}</span>
+                <span class="font-mono text-brand-emerald shrink-0">${escapeHtml(m.scoreHome ?? 0)}</span>
               </div>
               <div class="flex items-center justify-between text-xs font-bold text-white mt-1.5 gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   ${
                     m.awayLogo
-                      ? `<img src="${m.awayLogo}" alt="${m.away}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
+                      ? `<img src="${escapeHtml(m.awayLogo)}" alt="${escapeHtml(m.away)}" class="w-4 h-4 object-contain shrink-0" onerror="this.style.display='none'" />`
                       : ''
                   }
-                  <span class="truncate">${m.away}</span>
+                  <span class="truncate">${escapeHtml(m.away)}</span>
                 </div>
-                <span class="font-mono text-brand-emerald shrink-0">${m.scoreAway ?? 0}</span>
+                <span class="font-mono text-brand-emerald shrink-0">${escapeHtml(m.scoreAway ?? 0)}</span>
               </div>
             </div>
           `;
@@ -1669,8 +1669,8 @@
             <li class="flex items-center justify-between bg-brand-elevated border border-brand-border rounded-lg px-3 py-2 gap-2">
               <div class="min-w-0">
                 <div class="truncate">
-                  <span class="font-bold text-white">${item.playerName}</span>
-                  <span class="text-slate-400">· ${MARKET_LABELS[item.market] || item.market} +${item.target}</span>
+                  <span class="font-bold text-white">${escapeHtml(item.playerName)}</span>
+                  <span class="text-slate-400">· ${escapeHtml(MARKET_LABELS[item.market] || item.market)} +${escapeHtml(item.target)}</span>
                   <span class="text-amber-400 font-mono ml-1">@${item.odds.toFixed(2)}</span>
                   ${item.alertEveryAction ? `<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+1 Alerta</span>` : ''}
                 </div>
@@ -2021,13 +2021,13 @@
                 <div class="bg-brand-elevated/90 border border-brand-border rounded-xl p-3 space-y-2">
                   <div class="flex items-center justify-between text-xs gap-2">
                     <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="font-bold text-white truncate">${sel.playerName}</span>
+                      <span class="font-bold text-white truncate">${escapeHtml(sel.playerName)}</span>
                       ${sel.alertEveryAction ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">+1 Alerta</span>` : ''}
                     </div>
-                    <span class="font-mono text-emerald-400 font-bold shrink-0">${currentVal} / ${sel.target}</span>
+                    <span class="font-mono text-emerald-400 font-bold shrink-0">${escapeHtml(currentVal)} / ${escapeHtml(sel.target)}</span>
                   </div>
                   <div class="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>${sel.matchLabel} · ${MARKET_LABELS[sel.market] || sel.market}</span>
+                    <span>${escapeHtml(sel.matchLabel)} · ${escapeHtml(MARKET_LABELS[sel.market] || sel.market)}</span>
                     <span class="font-mono text-amber-400">@${sel.odds.toFixed(2)}</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -2698,7 +2698,7 @@
       tbody.innerHTML = `
         <tr class="bg-emerald-500/10 text-emerald-200 font-bold">
           <td class="py-2.5 px-3 font-mono">—</td>
-          <td class="py-2.5 px-3">${lb.userName} (Tú)</td>
+          <td class="py-2.5 px-3">${escapeHtml(lb.userName)} (Tú)</td>
           <td class="py-2.5 px-3 text-center font-mono text-slate-400">${lb.wins}W / ${lb.losses}L</td>
           <td class="py-2.5 px-3 text-right font-mono font-extrabold text-amber-400">${lb.userPoints} pts</td>
         </tr>
@@ -2744,7 +2744,7 @@
 
           return `
             <div class="bg-brand-card border border-brand-border rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
-              <div class="truncate text-slate-300">${summary}</div>
+              <div class="truncate text-slate-300">${escapeHtml(summary)}</div>
               <div class="flex items-center gap-2 shrink-0 font-mono">
                 <span class="text-amber-400">@${t.totalOdds.toFixed(2)}</span>
                 ${badge}
