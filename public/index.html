@@ -2165,9 +2165,15 @@
       renderLeaderboardModal();
     }
 
+    // Las reglas de Firestore aceptan hasta 200 tickets cerrados: se guardan los más recientes (están primero)
+    const MAX_HISTORY_TICKETS = 200;
+
     async function persistCurrentUserData() {
       saveLeaderboardState();
       if (!state.user || typeof window.saveUserDataToFirestore !== 'function') return false;
+      if (state.historyTickets.length > MAX_HISTORY_TICKETS) {
+        state.historyTickets = state.historyTickets.slice(0, MAX_HISTORY_TICKETS);
+      }
       try {
         await window.saveUserDataToFirestore(state.user.uid, {
           activeTickets: state.activeTickets,

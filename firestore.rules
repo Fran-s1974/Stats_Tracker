@@ -6,12 +6,38 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Campos permitidos y tipos básicos del documento de un usuario
+    function isValidUserData(d) {
+      return d.keys().hasOnly([
+          'activeTickets', 'historyTickets', 'leaderboard', 'planSelected',
+          'plan', 'acceptedRulesAt', 'email', 'createdAt', 'updatedAt'
+        ])
+        && (!('activeTickets' in d) || d.activeTickets is list)
+        && (!('historyTickets' in d) || (d.historyTickets is list && d.historyTickets.size() <= 200))
+        && (!('leaderboard' in d) || d.leaderboard is map)
+        && (!('planSelected' in d) || d.planSelected is bool);
+    }
+
+    // Tickets activos: hasta 25 con plan Pro y 5 si no. Si la lista no crece, se permite igual
+    // (un usuario que pasó de Pro a Free con más de 5 tickets tiene que poder cerrarlos).
+    function isValidActiveTicketsUpdate(d) {
+      let newSize = d.get('activeTickets', []).size();
+      let oldSize = resource.data.get('activeTickets', []).size();
+      let isPro = resource.data.get('plan', 'free') == 'pro';
+      return newSize <= oldSize || newSize <= 5 || (isPro && newSize <= 25);
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.get('plan', 'free') == 'free';
+        && request.resource.data.get('plan', 'free') == 'free'
+        && isValidUserData(request.resource.data)
+        && request.resource.data.get('activeTickets', []).size() <= 5;
+      // El cliente nunca puede cambiar su plan
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.get('plan', 'free') == resource.data.get('plan', 'free');
+        && request.resource.data.get('plan', 'free') == resource.data.get('plan', 'free')
+        && isValidUserData(request.resource.data)
+        && isValidActiveTicketsUpdate(request.resource.data);
       allow delete: if false;
     }
     match /reports/{id} {
