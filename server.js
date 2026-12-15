@@ -304,20 +304,11 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
   }
 
   if (SPORTMONKS_LEAGUE_IDS.length > 0) {
-    const before = allFixtures.length;
-    const filtered = allFixtures.filter((f) => {
+    return allFixtures.filter((f) => {
       const lid = String(f.league_id || f.league?.id || '');
       return SPORTMONKS_LEAGUE_IDS.includes(lid);
     });
-    console.log(
-      `[sportmonks] fixtures/between (${startDate}..${endDate}) crudos: ${before}, filtrados: ${filtered.length}`
-    );
-    return filtered;
   }
-
-  console.log(
-    `[sportmonks] fixtures/between (${startDate}..${endDate}) crudos: ${allFixtures.length}`
-  );
   return allFixtures;
 }
 
@@ -343,16 +334,10 @@ async function refreshLiveMatches() {
   let liveFixtures = Array.isArray(liveJson.data) ? liveJson.data : [];
 
   if (SPORTMONKS_LEAGUE_IDS.length > 0) {
-    const before = liveFixtures.length;
     liveFixtures = liveFixtures.filter((f) => {
       const lid = String(f.league_id || f.league?.id || '');
       return SPORTMONKS_LEAGUE_IDS.includes(lid);
     });
-    console.log(
-      `[sportmonks] livescores/inplay crudos: ${before}, filtrados: ${liveFixtures.length}`
-    );
-  } else {
-    console.log(`[sportmonks] livescores/inplay crudos: ${liveFixtures.length}`);
   }
 
   const inplayMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
@@ -434,11 +419,7 @@ function combineMatches() {
     upcoming.push(m);
   });
 
-  const matches = [...live, ...finished, ...upcoming];
-  console.log(
-    `[sportmonks] Partidos combinados: ${matches.length} (${live.length} en vivo, ${finished.length} recién terminados, ${upcoming.length} próximos).`
-  );
-  return matches;
+  return [...live, ...finished, ...upcoming];
 }
 
 async function refreshAndCombine(forceRefresh) {
@@ -499,91 +480,6 @@ async function fetchSportmonksLivescores(forceRefresh = false) {
     });
   }
   return refreshInFlight;
-}
-
-function extractStatValueFromLineupItem(lineupItem, targetMarket) {
-  const details = Array.isArray(lineupItem?.details) ? lineupItem.details : [];
-  for (const d of details) {
-    const typeId = d.type_id ?? d.type?.id;
-    if (TYPE_IDS[typeId] === targetMarket) {
-      const val = d.data?.value ?? d.value ?? 0;
-      return typeof val === 'number' ? val : Number(val) || 0;
-    }
-  }
-  return 0;
-}
-
-function extractMinutesFromLineupItem(lineupItem, fixture) {
-  const details = Array.isArray(lineupItem?.details) ? lineupItem.details : [];
-  const minDetail = details.find((d) => (d.type_id ?? d.type?.id) === 119);
-  const rawMin = minDetail?.data?.value ?? minDetail?.value;
-  if (typeof rawMin === 'number') return rawMin;
-  if (fixture?.time?.minute) return Number(fixture.time.minute) || 90;
-  return 90;
-}
-
-async function fetchRealPlayerHistoryFromSportmonks(playerId, match, market, limit) {
-  if (!hasValidToken() || !playerId || String(playerId).startsWith('squad-')) {
-    return null;
-  }
-
-  try {
-    const url = new URL(`https://api.sportmonks.com/v3/football/fixtures/by-player/${playerId}`);
-    url.searchParams.set('api_token', SPORTMONKS_API_TOKEN);
-    url.searchParams.set('include', 'participants;league;lineups.details;state');
-    url.searchParams.set('per_page', String(Math.max(limit * 2, 20)));
-    url.searchParams.set('order', 'desc');
-
-    const json = await fetchJsonWithTimeout(url, 8000);
-    const fixtures = Array.isArray(json?.data) ? json.data : [];
-
-    const finished = fixtures
-      .filter((f) => {
-        const st = extractStatus(f, false);
-        const isSameMatch = `m${f.id}` === String(match.id);
-        return !isSameMatch && (st === 'FT' || Boolean(f.result_info));
-      })
-      .slice(0, limit);
-
-    if (finished.length === 0) return null;
-
-    const games = finished
-      .map((f, idx) => {
-        const lineups = Array.isArray(f.lineups) ? f.lineups : [];
-        const pLineup = lineups.find((l) => String(l.player_id) === String(playerId));
-        if (!pLineup) return null;
-
-        const participants = Array.isArray(f.participants) ? f.participants : [];
-        const playerTeamId = pLineup.team_id;
-        const rivalParticipant = participants.find((p) => String(p.id) !== String(playerTeamId));
-        const rival = rivalParticipant?.name || 'Rival';
-        const rivalLogo = rivalParticipant?.image_path || null;
-
-        const val = extractStatValueFromLineupItem(pLineup, market);
-        const minutes = extractMinutesFromLineupItem(pLineup, f);
-        const dateObj = f.starting_at ? new Date(String(f.starting_at).replace(' ', 'T')) : new Date();
-        const dateLabel = Number.isNaN(dateObj.getTime())
-          ? 'Partido'
-          : dateObj.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
-
-        return {
-          index: idx + 1,
-          dateLabel,
-          rival,
-          rivalLogo,
-          minutes,
-          value: val,
-          hit: false,
-        };
-      })
-      .filter(Boolean)
-      .reverse();
-
-    return games.length > 0 ? games : null;
-  } catch (err) {
-    console.warn(`[sportmonks] historial real jugador ${playerId}: ${err.message}`);
-    return null;
-  }
 }
 
 // ===================== Comunidad: reportes de jugadores =====================
@@ -674,29 +570,33 @@ function findCachedMatch(matchId) {
   );
 }
 
-// ---- Rate limit en memoria para /api/reports: 30 requests por minuto por IP ----
-const reportsRateLimit = new Map(); // ip -> { windowStart, count }
-setInterval(() => {
-  const now = Date.now();
-  reportsRateLimit.forEach((entry, ip) => {
-    if (now - entry.windowStart >= 60 * 1000) reportsRateLimit.delete(ip);
-  });
-}, 60 * 1000).unref();
+// ---- Rate limit en memoria por IP (ventana de 1 minuto). Cada ruta tiene su propio contador. ----
+function createIpRateLimiter(maxPerMinute) {
+  const hits = new Map(); // ip -> { windowStart, count }
+  setInterval(() => {
+    const now = Date.now();
+    hits.forEach((entry, ip) => {
+      if (now - entry.windowStart >= 60 * 1000) hits.delete(ip);
+    });
+  }, 60 * 1000).unref();
 
-function reportsRateLimiter(req, res, next) {
-  const ip = req.ip || 'unknown';
-  const now = Date.now();
-  const entry = reportsRateLimit.get(ip);
-  if (!entry || now - entry.windowStart >= 60 * 1000) {
-    reportsRateLimit.set(ip, { windowStart: now, count: 1 });
+  return function ipRateLimiter(req, res, next) {
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const entry = hits.get(ip);
+    if (!entry || now - entry.windowStart >= 60 * 1000) {
+      hits.set(ip, { windowStart: now, count: 1 });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > maxPerMinute) {
+      return sendError(res, 429, 'Demasiadas solicitudes. Probá de nuevo en un minuto.');
+    }
     return next();
-  }
-  entry.count += 1;
-  if (entry.count > REPORTS_RATE_LIMIT) {
-    return sendError(res, 429, 'Demasiadas solicitudes. Probá de nuevo en un minuto.');
-  }
-  return next();
+  };
 }
+
+const reportsRateLimiter = createIpRateLimiter(REPORTS_RATE_LIMIT); // /api/reports: 30 por minuto por IP
 
 function requireFirebase(_req, res, next) {
   if (!firebaseReady) return sendError(res, 503, 'La comunidad no está disponible en este momento.');
@@ -1034,11 +934,13 @@ const MP_TEST_PAYER_EMAIL = (process.env.MP_TEST_PAYER_EMAIL || '').trim();
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
 const MP_ENABLED = process.env.MP_ENABLED === 'true';
 const MP_ONLY_ADMINS = process.env.MP_ONLY_ADMINS === 'true';
-const MP_CONFIGURED = Boolean(MP_ACCESS_TOKEN) && MP_PRICE_ARS > 0 && Boolean(PUBLIC_URL);
+const MP_CONFIGURED = Boolean(MP_ACCESS_TOKEN) && Boolean(MP_WEBHOOK_SECRET) && MP_PRICE_ARS > 0 && Boolean(PUBLIC_URL);
 const BILLING_ENDED_STATUSES = ['cancelled', 'paused'];
+const SUBSCRIBE_RATE_LIMIT = 10; // POST /api/billing/subscribe: pedidos por minuto por IP
+const SUBSCRIBE_LOCK_MS = 2 * 60 * 1000; // candado mientras se crea una suscripción (vence solo si algo falla)
 
 if (MP_ENABLED && !MP_CONFIGURED) {
-  console.warn('⚠️  MP_ENABLED=true pero faltan MP_ACCESS_TOKEN, MP_PRICE_ARS o PUBLIC_URL: la suscripción queda deshabilitada.');
+  console.warn('⚠️  MP_ENABLED=true pero faltan MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, MP_PRICE_ARS o PUBLIC_URL: la suscripción queda deshabilitada.');
 }
 
 function isBillingEnabled() {
@@ -1088,6 +990,25 @@ function isPastDate(value) {
   return Number.isFinite(ms) && ms <= Date.now();
 }
 
+const BILLING_RESYNC_MS = 24 * 60 * 60 * 1000; // una suscripción autorizada se vuelve a consultar cada 24 h
+
+// updatedAt puede ser un Timestamp de Firestore o un texto ISO
+function getTimestampMs(value) {
+  if (value && typeof value.toMillis === 'function') return value.toMillis();
+  const ms = Date.parse(value || '');
+  return Number.isFinite(ms) ? ms : null;
+}
+
+// ¿Hay que consultar a Mercado Pago antes de responder el estado?
+function needsBillingSync(billing) {
+  if (!billing?.preapprovalId || billing.status === 'cancelled') return false;
+  if (billing.status !== 'authorized') return true;
+  // Autorizada: si pasó la fecha del cobro o hace más de 24 h que no se consulta
+  // (por si la cancelaron desde Mercado Pago y el webhook no llegó)
+  const updatedMs = getTimestampMs(billing.updatedAt);
+  return isPastDate(billing.nextPaymentDate) || updatedMs === null || Date.now() - updatedMs > BILLING_RESYNC_MS;
+}
+
 // GET /api/billing/config: público
 app.get('/api/billing/config', (_req, res) => {
   res.json({
@@ -1098,7 +1019,9 @@ app.get('/api/billing/config', (_req, res) => {
 });
 
 // POST /api/billing/subscribe: crea la suscripción (pending) y devuelve el link de pago
-app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res) => {
+app.post('/api/billing/subscribe', createIpRateLimiter(SUBSCRIBE_RATE_LIMIT), requireFirebase, requireAuth, async (req, res) => {
+  let billingRef = null;
+  let locked = false;
   try {
     if (!isBillingEnabled()) return sendError(res, 503, 'La suscripción Pro todavía no está disponible.');
     const uid = req.user.uid;
@@ -1114,9 +1037,22 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
     const payerEmail = MP_TEST_PAYER_EMAIL || req.user.email || '';
     if (!payerEmail) return sendError(res, 400, 'Tu cuenta no tiene un email para la suscripción.');
 
+    // Candado por usuario: si ya se está creando una suscripción (dos clics seguidos), no se crea otra.
+    // Va en un campo aparte (creatingUntil) para no pisar el estado real de la suscripción anterior.
+    billingRef = firestore.doc(`billing/${uid}`);
+    const previousData = await firestore.runTransaction(async (tx) => {
+      const snap = await tx.get(billingRef);
+      const data = snap.exists ? snap.data() : {};
+      if (Number(data.creatingUntil || 0) > Date.now()) {
+        throw new HttpError(409, 'Ya estamos creando tu suscripción. Esperá unos segundos.');
+      }
+      tx.set(billingRef, { creatingUntil: Date.now() + SUBSCRIBE_LOCK_MS }, { merge: true });
+      return data;
+    });
+    locked = true;
+
     // Si ya hay una suscripción creada, primero se sincroniza para no generar otra encima
-    const previousSnap = await firestore.doc(`billing/${uid}`).get();
-    const previousId = previousSnap.exists ? String(previousSnap.data()?.preapprovalId || '') : '';
+    const previousId = String(previousData.preapprovalId || '');
     if (previousId) {
       const previous = await syncPreapproval(previousId);
       if (!previous.found && previous.httpStatus !== 404) {
@@ -1153,7 +1089,8 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
       return sendError(res, 502, 'Mercado Pago no pudo crear la suscripción. Probá de nuevo en un rato.');
     }
 
-    await firestore.doc(`billing/${uid}`).set({
+    // set sin merge: reemplaza el documento y con eso también libera el candado
+    await billingRef.set({
       preapprovalId: String(result.data.id),
       status: 'pending',
       nextPaymentDate: null,
@@ -1161,17 +1098,37 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
       createdAt: FieldValue.serverTimestamp(),
     });
 
+    locked = false;
+
     console.log(`[mp] suscripción creada para ${uid}: ${result.data.id}`);
     return res.json({ initPoint });
   } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
     console.error('Error en POST /api/billing/subscribe:', err.message);
     return sendError(res, 500, 'No se pudo iniciar la suscripción.');
+  } finally {
+    // Si se cortó antes de crear la suscripción, se libera el candado (si falla, vence solo a los 2 minutos)
+    if (locked && billingRef) {
+      await billingRef.set({ creatingUntil: FieldValue.delete() }, { merge: true }).catch((err) => {
+        console.error('[mp] no se pudo liberar el candado de suscripción:', err.message);
+      });
+    }
   }
 });
 
-// Firma del aviso: HMAC-SHA256 de "id:{data.id};request-id:{x-request-id};ts:{ts};"
+const MP_WEBHOOK_MAX_AGE_MS = 10 * 60 * 1000; // avisos con ts de más de 10 minutos se rechazan
+
+// ts del header: Mercado Pago lo manda en segundos o en milisegundos según el aviso
+function parseMpTimestampMs(ts) {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n < 1e12 ? n * 1000 : n;
+}
+
+// Firma del aviso: HMAC-SHA256 de "id:{data.id};request-id:{x-request-id};ts:{ts};".
+// Devuelve '' si está bien, o el motivo del rechazo.
 function verifyMpSignature(req) {
-  if (!MP_WEBHOOK_SECRET) return false;
+  if (!MP_WEBHOOK_SECRET) return 'firma inválida';
   let ts = '';
   let v1 = '';
   String(req.headers['x-signature'] || '')
@@ -1182,7 +1139,7 @@ function verifyMpSignature(req) {
       if (key.trim() === 'ts') ts = value;
       if (key.trim() === 'v1') v1 = value;
     });
-  if (!ts || !/^[0-9a-f]+$/i.test(v1)) return false;
+  if (!ts || !/^[0-9a-f]+$/i.test(v1)) return 'firma inválida';
 
   let dataId = String(req.query['data.id'] ?? '');
   if (/^[a-z0-9]+$/i.test(dataId)) dataId = dataId.toLowerCase();
@@ -1196,7 +1153,12 @@ function verifyMpSignature(req) {
 
   const expected = Buffer.from(crypto.createHmac('sha256', MP_WEBHOOK_SECRET).update(manifest).digest('hex'), 'hex');
   const received = Buffer.from(v1, 'hex');
-  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+  if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) return 'firma inválida';
+
+  // El ts va firmado: si el aviso es viejo (o viene del futuro), se rechaza para que no se pueda reenviar
+  const tsMs = parseMpTimestampMs(ts);
+  if (tsMs === null || Math.abs(Date.now() - tsMs) > MP_WEBHOOK_MAX_AGE_MS) return 'aviso vencido';
+  return '';
 }
 
 // Lee la suscripción en Mercado Pago y actualiza billing/{uid} y users/{uid} (idempotente).
@@ -1323,13 +1285,15 @@ app.post('/api/mp/webhook', (req, res) => {
     console.warn('[mp-webhook] error: Mercado Pago o Firebase no están configurados (503)');
     return sendError(res, 503, 'Servicio no disponible.');
   }
-  if (!verifyMpSignature(req)) {
-    console.warn(`[mp-webhook] firma inválida (x-request-id: ${req.headers['x-request-id'] || '-'})`);
-    return sendError(res, 401, 'Firma inválida.');
+  const rejection = verifyMpSignature(req);
+  if (rejection) {
+    console.warn(`[mp-webhook] ${rejection} (x-request-id: ${req.headers['x-request-id'] || '-'})`);
+    return sendError(res, 401, rejection === 'aviso vencido' ? 'Aviso vencido.' : 'Firma inválida.');
   }
 
   const type = String(body.type || req.query.type || req.query.topic || '');
-  const id = String(body.data?.id || req.query['data.id'] || '');
+  // Solo el id de la query va firmado: el del body no se usa
+  const id = String(req.query['data.id'] || '');
   res.sendStatus(200);
 
   setImmediate(async () => {
@@ -1360,9 +1324,10 @@ app.get('/api/billing/status', requireFirebase, requireAuth, async (req, res) =>
     const billingRef = firestore.doc(`billing/${uid}`);
     let billingSnap = await billingRef.get();
 
-    // Plan B por si el webhook no llega: si la suscripción no está autorizada ni cancelada, se consulta a Mercado Pago
+    // Plan B por si el webhook no llega: se consulta a Mercado Pago si la suscripción no está autorizada ni cancelada,
+    // o si está autorizada pero pasó la fecha del cobro o hace más de 24 h que no se revisa
     const stored = billingSnap.exists ? billingSnap.data() : null;
-    if (MP_ACCESS_TOKEN && stored?.preapprovalId && !['authorized', 'cancelled'].includes(stored.status)) {
+    if (MP_ACCESS_TOKEN && needsBillingSync(stored)) {
       try {
         const result = await syncPreapproval(String(stored.preapprovalId));
         if (result.found && result.status !== stored.status) {
@@ -1484,112 +1449,9 @@ app.get('/api/live-matches', async (_req, res) => {
   });
 });
 
-app.get('/api/matches', async (_req, res) => {
-  const result = await fetchSportmonksLivescores(false);
-  res.json({
-    cached: result.cached,
-    matches: result.matches || [],
-    stale: result.stale || false,
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.get('/api/player-stats', async (req, res) => {
-  try {
-    const matchId = String(req.query.matchId || '').trim();
-    const playerId = String(req.query.playerId || '').trim();
-    if (!matchId || !playerId) {
-      return res.status(400).json({
-        source: 'none',
-        error: 'Faltan matchId o playerId',
-        games: [],
-      });
-    }
-
-    const market = String(req.query.market || 'shots_total');
-    const line = Math.max(0.5, Number(req.query.line || 2.5));
-    const limit = Math.min(15, Math.max(1, Number(req.query.limit || 10)));
-
-    let payload = await fetchSportmonksLivescores(false);
-    let matches = Array.isArray(payload.matches) ? payload.matches : [];
-    if (matches.length === 0 && hasValidToken()) {
-      payload = await fetchSportmonksLivescores(true);
-      matches = Array.isArray(payload.matches) ? payload.matches : [];
-    }
-
-    const match = matches.find((m) => String(m.id) === matchId) || null;
-    const player = match?.players?.find((p) => String(p.id) === playerId) || null;
-
-    if (!match || !player) {
-      return res.status(404).json({
-        source: 'none',
-        error: 'Partido o jugador no encontrado',
-        games: [],
-      });
-    }
-
-    let source = 'sportmonks_history';
-    let games = await fetchRealPlayerHistoryFromSportmonks(player.id, match, market, limit);
-
-    if (!Array.isArray(games) || games.length === 0) {
-      // Sin historial real: no se inventan datos; las métricas quedan en 0
-      source = 'none';
-      games = [];
-    } else {
-      games = games.map((g, idx) => ({
-        ...g,
-        index: idx + 1,
-        hit: Number(g.value) >= line,
-      }));
-    }
-
-    const total = games.length;
-    const hits = games.filter((g) => g.hit).length;
-    const avg = total
-      ? Number((games.reduce((acc, g) => acc + Number(g.value || 0), 0) / total).toFixed(2))
-      : 0;
-    const avgMinutes = total
-      ? Math.round(games.reduce((acc, g) => acc + Number(g.minutes || 0), 0) / total)
-      : 0;
-    const hitRate = total ? Math.round((hits / total) * 100) : 0;
-
-    res.json({
-      source,
-      player: {
-        id: player.id,
-        name: player.name,
-        team: player.team || match.home,
-        pos: player.pos || 'Jugador',
-      },
-      match: {
-        id: match.id,
-        league: match.league,
-        home: match.home,
-        away: match.away,
-        homeLogo: match.homeLogo || null,
-        awayLogo: match.awayLogo || null,
-        starting_at: match.starting_at,
-        status: match.status,
-      },
-      market,
-      line,
-      limit,
-      games,
-      metrics: { avg, hitRate, hits, total, avgMinutes },
-    });
-  } catch (err) {
-    console.error('Error en /api/player-stats:', err);
-    res.status(500).json({ error: 'Error al obtener estadísticas del jugador' });
-  }
-});
-
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
 app.listen(PORT, () => {
   console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
