@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const helmet = require('helmet');
 const path = require('path');
 const crypto = require('crypto');
 const { initializeApp: initializeFirebaseApp, cert } = require('firebase-admin/app');
@@ -17,6 +18,42 @@ const BLOCKED_WORDS = [
 const app = express();
 // Render está detrás de un proxy: req.ip tiene que ser la IP real del usuario (rate limit)
 app.set('trust proxy', 1);
+
+// Headers de seguridad. La CSP está en modo REPORT-ONLY: no bloquea nada, solo avisa en la consola
+// del navegador lo que no esté en la lista. Cuando no haya avisos, se puede pasar a modo estricto.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      reportOnly: true,
+      directives: {
+        defaultSrc: ["'self'"],
+        // La página tiene scripts y onclick inline; Firebase se carga desde gstatic y Analytics desde Google Tag Manager
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://www.gstatic.com', 'https://www.googletagmanager.com', 'https://apis.google.com'],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        // Logos de los equipos (CDN de Sportmonks) y foto de perfil de Google
+        imgSrc: ["'self'", 'data:', 'https://cdn.sportmonks.com', 'https://*.googleusercontent.com'],
+        connectSrc: [
+          "'self'",
+          'https://*.googleapis.com', // firestore, identitytoolkit, securetoken, firebaseinstallations
+          'https://www.google-analytics.com',
+          'https://*.google-analytics.com',
+          'https://www.gstatic.com',
+        ],
+        // Login con Google: Firebase abre un iframe del authDomain
+        frameSrc: ['https://*.firebaseapp.com', 'https://accounts.google.com', 'https://apis.google.com'],
+        formAction: ["'self'", 'https://*.mercadopago.com', 'https://*.mercadopago.com.ar'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'self'"],
+        upgradeInsecureRequests: null,
+      },
+    },
+    // El login con Google usa una ventana emergente: con "same-origin" se corta la comunicación con ella
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  })
+);
+
 app.use(express.json({ limit: '10kb' }));
 const PORT = process.env.PORT || 3000;
 const SPORTMONKS_API_TOKEN = (process.env.SPORTMONKS_API_TOKEN || '').trim();
@@ -870,6 +907,12 @@ app.post('/api/reports/:id/restore', requireFirebase, requireAuth, requireAdmin,
     const reportRef = getReportRef(req.params.id);
     const snap = await reportRef.get();
     if (!snap.exists) return sendError(res, 404, 'Reporte no encontrado.');
+    const authorUid = String(snap.data().authorUid || '');
+    if (authorUid && (await firestore.doc(`banned/${authorUid}`).get()).exists) {
+      return sendError(res, 409, 'El autor está baneado');
+    }
+    // Se borran también los reportes de abuso ya hechos, para que el contador arranque de cero de verdad
+    await firestore.recursiveDelete(reportRef.collection('flags'));
     await reportRef.update({ hidden: false, flags: 0 });
     console.log(`[reports] reporte ${reportRef.id} restaurado por ${req.user.uid}`);
     return res.json({ ok: true });
@@ -883,13 +926,15 @@ app.post('/api/reports/:id/restore', requireFirebase, requireAuth, requireAdmin,
 // DELETE /api/reports/:id: solo admin
 app.delete('/api/reports/:id', requireFirebase, requireAuth, requireAdmin, async (req, res) => {
   try {
-    const ref = firestore.collection('reports').doc(String(req.params.id));
+    const ref = getReportRef(req.params.id);
     const snap = await ref.get();
     if (!snap.exists) return sendError(res, 404, 'Reporte no encontrado.');
-    await ref.delete();
+    // Borra el reporte con sus subcolecciones (votes y flags), para no dejar documentos huérfanos
+    await firestore.recursiveDelete(ref);
     console.log(`[reports] reporte ${ref.id} borrado por ${req.user.uid}`);
     return res.json({ ok: true });
   } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
     console.error('Error en DELETE /api/reports:', err.message);
     return sendError(res, 500, 'No se pudo borrar el reporte.');
   }
@@ -902,6 +947,8 @@ app.post('/api/admin/ban', requireFirebase, requireAuth, requireAdmin, async (re
     const uid = String(body.uid ?? '').trim();
     const reason = String(body.reason ?? '').trim().slice(0, 300);
     if (!uid || uid.includes('/')) return sendError(res, 400, 'Falta un uid válido.');
+    if (uid === req.user.uid) return sendError(res, 400, 'No podés banearte a vos mismo.');
+    if (await isAdmin(uid)) return sendError(res, 400, 'No se puede banear a un administrador.');
 
     await firestore.doc(`banned/${uid}`).set({
       bannedAt: FieldValue.serverTimestamp(),
@@ -1407,7 +1454,20 @@ app.use('/api', (err, _req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/health', (_req, res) => {
+// GET /api/health: público responde solo { status: 'ok' }; el detalle, solo para un admin autenticado
+app.get('/api/health', async (req, res) => {
+  let showDetail = false;
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+  if (match && firebaseReady) {
+    try {
+      const decoded = await getAuth().verifyIdToken(match[1].trim());
+      showDetail = await isAdmin(decoded.uid);
+    } catch (_err) {
+      showDetail = false;
+    }
+  }
+  if (!showDetail) return res.json({ status: 'ok' });
+
   const ageSeconds = cache.timestamp
     ? Number(((Date.now() - cache.timestamp.getTime()) / 1000).toFixed(1))
     : null;
