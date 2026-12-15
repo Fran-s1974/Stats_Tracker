@@ -304,20 +304,11 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
   }
 
   if (SPORTMONKS_LEAGUE_IDS.length > 0) {
-    const before = allFixtures.length;
-    const filtered = allFixtures.filter((f) => {
+    return allFixtures.filter((f) => {
       const lid = String(f.league_id || f.league?.id || '');
       return SPORTMONKS_LEAGUE_IDS.includes(lid);
     });
-    console.log(
-      `[sportmonks] fixtures/between (${startDate}..${endDate}) crudos: ${before}, filtrados: ${filtered.length}`
-    );
-    return filtered;
   }
-
-  console.log(
-    `[sportmonks] fixtures/between (${startDate}..${endDate}) crudos: ${allFixtures.length}`
-  );
   return allFixtures;
 }
 
@@ -343,16 +334,10 @@ async function refreshLiveMatches() {
   let liveFixtures = Array.isArray(liveJson.data) ? liveJson.data : [];
 
   if (SPORTMONKS_LEAGUE_IDS.length > 0) {
-    const before = liveFixtures.length;
     liveFixtures = liveFixtures.filter((f) => {
       const lid = String(f.league_id || f.league?.id || '');
       return SPORTMONKS_LEAGUE_IDS.includes(lid);
     });
-    console.log(
-      `[sportmonks] livescores/inplay crudos: ${before}, filtrados: ${liveFixtures.length}`
-    );
-  } else {
-    console.log(`[sportmonks] livescores/inplay crudos: ${liveFixtures.length}`);
   }
 
   const inplayMatches = liveFixtures.map((f) => transformSportmonksPayload(f, true));
@@ -434,11 +419,7 @@ function combineMatches() {
     upcoming.push(m);
   });
 
-  const matches = [...live, ...finished, ...upcoming];
-  console.log(
-    `[sportmonks] Partidos combinados: ${matches.length} (${live.length} en vivo, ${finished.length} recién terminados, ${upcoming.length} próximos).`
-  );
-  return matches;
+  return [...live, ...finished, ...upcoming];
 }
 
 async function refreshAndCombine(forceRefresh) {

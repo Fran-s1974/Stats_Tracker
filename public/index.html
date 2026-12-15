@@ -2252,7 +2252,6 @@
 
     const PLAN_SUBTITLE_SOON = 'Arrancá gratis. El plan Pro llega pronto.';
     const PLAN_SUBTITLE_AVAILABLE = 'Arrancá gratis o pasate a Pro cuando quieras.';
-    let lastProDisabledReason = null;
 
     // Mismo flag de admin que usa Novedades (state.isAdmin, de /api/me)
     function getProUnavailableReason() {
@@ -2305,7 +2304,6 @@
         disabled = billing.busy;
       }
 
-      console.log('[billing]', { enabled: billing.enabled, onlyAdmins: billing.onlyAdmins, isAdmin: state.isAdmin, logged: Boolean(state.user) });
       btn.textContent = text;
       btn.disabled = disabled;
       btn.className = `${PRO_BTN_BASE} ${cls}${billing.busy ? ' opacity-70' : ''}`;
@@ -2313,12 +2311,6 @@
       const subtitle = document.getElementById('plan-modal-subtitle');
       if (subtitle) subtitle.textContent = canSubscribeToPro() ? PLAN_SUBTITLE_AVAILABLE : PLAN_SUBTITLE_SOON;
 
-      // Diagnóstico en la consola del navegador: por qué el botón Pro no está habilitado
-      const reason = isPro ? '' : getProUnavailableReason();
-      if (reason !== lastProDisabledReason) {
-        lastProDisabledReason = reason;
-        if (reason && billing.configLoaded && !community.adminCheckPending) console.info(`[plan] botón Pro deshabilitado: ${reason}`);
-      }
       if (note) {
         note.textContent = noteText;
         note.classList.toggle('hidden', !noteText);
