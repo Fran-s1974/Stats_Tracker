@@ -934,13 +934,13 @@ const MP_TEST_PAYER_EMAIL = (process.env.MP_TEST_PAYER_EMAIL || '').trim();
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
 const MP_ENABLED = process.env.MP_ENABLED === 'true';
 const MP_ONLY_ADMINS = process.env.MP_ONLY_ADMINS === 'true';
-const MP_CONFIGURED = Boolean(MP_ACCESS_TOKEN) && MP_PRICE_ARS > 0 && Boolean(PUBLIC_URL);
+const MP_CONFIGURED = Boolean(MP_ACCESS_TOKEN) && Boolean(MP_WEBHOOK_SECRET) && MP_PRICE_ARS > 0 && Boolean(PUBLIC_URL);
 const BILLING_ENDED_STATUSES = ['cancelled', 'paused'];
 const SUBSCRIBE_RATE_LIMIT = 10; // POST /api/billing/subscribe: pedidos por minuto por IP
 const SUBSCRIBE_LOCK_MS = 2 * 60 * 1000; // candado mientras se crea una suscripción (vence solo si algo falla)
 
 if (MP_ENABLED && !MP_CONFIGURED) {
-  console.warn('⚠️  MP_ENABLED=true pero faltan MP_ACCESS_TOKEN, MP_PRICE_ARS o PUBLIC_URL: la suscripción queda deshabilitada.');
+  console.warn('⚠️  MP_ENABLED=true pero faltan MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, MP_PRICE_ARS o PUBLIC_URL: la suscripción queda deshabilitada.');
 }
 
 function isBillingEnabled() {
