@@ -849,7 +849,6 @@
 
     const state = {
       matches: [],
-      isAdmin: false, // resultado de /api/me: lo leen Novedades y el modal de planes
       selectedMatchId: '',
       selectedPlayerId: '',
       draftSelections: [],
@@ -862,7 +861,6 @@
       confirmClearAllTimeout: null,
       tabAlertEnabled: false,
       user: null,
-      plan: 'free',
       planSelected: false,
       acceptedRulesAt: '',
       filters: {
@@ -2109,7 +2107,6 @@
       state.historyTickets = [];
       state.confirmDeleteTicketId = '';
       state.confirmClearAll = false;
-      state.plan = 'free';
       state.planSelected = false;
       state.acceptedRulesAt = '';
       state.leaderboard = {
@@ -2119,7 +2116,7 @@
         losses: 0,
         monthKey: getCurrentMonthKey(),
       };
-      applyPlanVisualState();
+      setPlanState({ plan: 'free' });
       renderDraftBox();
       renderActiveTickets();
       renderHistoryTickets();
@@ -2145,10 +2142,9 @@
         monthKey: currentMonth,
       };
 
-      state.plan = data.plan === 'pro' ? 'pro' : 'free';
       state.planSelected = Boolean(data.planSelected);
       state.acceptedRulesAt = typeof data.acceptedRulesAt === 'string' ? data.acceptedRulesAt : '';
-      applyPlanVisualState();
+      setPlanState({ plan: data.plan === 'pro' ? 'pro' : 'free' });
 
       renderDraftBox();
       renderActiveTickets();
@@ -2201,17 +2197,31 @@
       },
     };
 
-    // ---- Suscripción Pro (Mercado Pago) ----
-    const billing = {
-      enabled: false,
-      priceArs: 0,
-      onlyAdmins: false,
-      configLoaded: false,
-      status: 'none', // estado de la suscripción del usuario logueado
-      preapprovalId: null,
-      proUntil: null,
-      busy: false,
-      confirmCancel: false,
+    // ---- Plan y suscripción Pro (Mercado Pago) ----
+    // Todo lo que se dibuja del plan vive en planState. Se cambia SOLO con setPlanState(),
+    // que es el único lugar que llama a renderPlanUI().
+    const planState = {
+      plan: 'free', // 'free' | 'pro': se lee de Firestore, el cliente nunca lo cambia
+      isAdmin: false, // resultado de /api/me: lo leen Novedades y el modal de planes
+      adminCheckPending: false, // /api/me todavía en camino
+      logged: false,
+      billingConfig: { loaded: false, enabled: false, priceArs: 0, onlyAdmins: false },
+      billingStatus: { status: 'none', preapprovalId: null, proUntil: null }, // suscripción del usuario logueado
+      ui: { busy: false, confirmCancel: false }, // botón Pro: pedido en curso y confirmación de cancelar
+    };
+
+    // Los objetos (billingConfig, billingStatus, ui) se combinan con lo que ya había
+    function setPlanState(patch = {}) {
+      Object.entries(patch).forEach(([key, value]) => {
+        const current = planState[key];
+        const isObject = current && typeof current === 'object' && value && typeof value === 'object';
+        planState[key] = isObject ? { ...current, ...value } : value;
+      });
+      renderPlanUI();
+    }
+
+    // Flujo de pago y timers: no se dibujan, por eso no van en planState
+    const billingFlow = {
       confirmCancelTimeout: null,
       paymentCheckPending: new URLSearchParams(window.location.search).get('pago') === 'ok',
       paymentCheckRunning: false,
@@ -2229,7 +2239,8 @@
     }
 
     function getProPriceLabel() {
-      return billing.priceArs > 0 ? `${formatArs(billing.priceArs)} / mes` : '';
+      const { priceArs } = planState.billingConfig;
+      return priceArs > 0 ? `${formatArs(priceArs)} / mes` : '';
     }
 
     function getProPriceSuffix() {
@@ -2246,13 +2257,14 @@
     const PLAN_SUBTITLE_SOON = 'Arrancá gratis. El plan Pro llega pronto.';
     const PLAN_SUBTITLE_AVAILABLE = 'Arrancá gratis o pasate a Pro cuando quieras.';
 
-    // Mismo flag de admin que usa Novedades (state.isAdmin, de /api/me)
+    // Mismo flag de admin que usa Novedades (planState.isAdmin, de /api/me)
     function getProUnavailableReason() {
-      if (!billing.configLoaded) return 'todavía no cargó /api/billing/config';
-      if (!billing.enabled) return '/api/billing/config devolvió enabled: false';
-      if (billing.onlyAdmins && !state.isAdmin) {
-        if (!state.user) return 'solo admins y no hay sesión iniciada';
-        if (community.adminCheckPending) return 'esperando el chequeo de admin (/api/me)';
+      const { billingConfig } = planState;
+      if (!billingConfig.loaded) return 'todavía no cargó /api/billing/config';
+      if (!billingConfig.enabled) return '/api/billing/config devolvió enabled: false';
+      if (billingConfig.onlyAdmins && !planState.isAdmin) {
+        if (!planState.logged) return 'solo admins y no hay sesión iniciada';
+        if (planState.adminCheckPending) return 'esperando el chequeo de admin (/api/me)';
         return 'solo admins y /api/me no confirmó que sos admin';
       }
       return '';
@@ -2263,7 +2275,7 @@
     }
 
     function isBillingCancelled() {
-      return BILLING_ENDED_STATUSES.includes(billing.status);
+      return BILLING_ENDED_STATUSES.includes(planState.billingStatus.status);
     }
 
     // Botón Pro del modal según plan, sesión y estado de la suscripción
@@ -2271,20 +2283,21 @@
       const btn = document.getElementById('btn-select-plan-pro');
       const note = document.getElementById('plan-pro-note');
       if (!btn) return;
-      const price = billing.priceArs > 0 ? `${formatArs(billing.priceArs)}/mes` : '';
+      const { billingConfig, billingStatus, ui } = planState;
+      const price = billingConfig.priceArs > 0 ? `${formatArs(billingConfig.priceArs)}/mes` : '';
       let text = '';
       let cls = PRO_BTN_DISABLED;
       let disabled = true;
       let noteText = '';
 
       if (isPro) {
-        if (isBillingCancelled() && billing.proUntil) {
+        if (isBillingCancelled() && billingStatus.proUntil) {
           text = 'Suscripción cancelada';
-          noteText = `Sos Pro hasta el ${formatProUntilDate(billing.proUntil)}`;
-        } else if (billing.preapprovalId && billing.status === 'authorized') {
-          text = billing.confirmCancel ? 'Tocá de nuevo para cancelar' : 'Cancelar suscripción';
-          cls = billing.confirmCancel ? PRO_BTN_CANCEL_CONFIRM : PRO_BTN_CANCEL;
-          disabled = billing.busy;
+          noteText = `Sos Pro hasta el ${formatProUntilDate(billingStatus.proUntil)}`;
+        } else if (billingStatus.preapprovalId && billingStatus.status === 'authorized') {
+          text = ui.confirmCancel ? 'Tocá de nuevo para cancelar' : 'Cancelar suscripción';
+          cls = ui.confirmCancel ? PRO_BTN_CANCEL_CONFIRM : PRO_BTN_CANCEL;
+          disabled = ui.busy;
           noteText = 'Plan Pro activo';
         } else {
           text = 'Plan Pro activo';
@@ -2292,14 +2305,14 @@
       } else if (!canSubscribeToPro()) {
         text = price ? `Próximamente · ${price}` : 'Próximamente';
       } else {
-        text = billing.busy ? 'Redirigiendo a Mercado Pago…' : `Suscribirme · ${price}`;
+        text = ui.busy ? 'Redirigiendo a Mercado Pago…' : `Suscribirme · ${price}`;
         cls = PRO_BTN_ACTIVE;
-        disabled = billing.busy;
+        disabled = ui.busy;
       }
 
       btn.textContent = text;
       btn.disabled = disabled;
-      btn.className = `${PRO_BTN_BASE} ${cls}${billing.busy ? ' opacity-70' : ''}`;
+      btn.className = `${PRO_BTN_BASE} ${cls}${ui.busy ? ' opacity-70' : ''}`;
 
       const subtitle = document.getElementById('plan-modal-subtitle');
       if (subtitle) subtitle.textContent = canSubscribeToPro() ? PLAN_SUBTITLE_AVAILABLE : PLAN_SUBTITLE_SOON;
@@ -2311,58 +2324,61 @@
     }
 
     async function loadBillingConfig() {
+      const config = { loaded: true };
       try {
         const res = await fetch('/api/billing/config');
         const data = res.ok ? await res.json() : null;
         if (data) {
-          billing.enabled = Boolean(data.enabled);
-          billing.priceArs = Number(data.priceArs || 0);
-          billing.onlyAdmins = Boolean(data.onlyAdmins);
+          config.enabled = Boolean(data.enabled);
+          config.priceArs = Number(data.priceArs || 0);
+          config.onlyAdmins = Boolean(data.onlyAdmins);
         }
       } catch (_err) {
         // Sin configuración: el botón Pro queda en "Próximamente"
       }
-      billing.configLoaded = true;
-      applyPlanVisualState(); // redibuja el botón Pro al terminar /api/billing/config
+      setPlanState({ billingConfig: config });
     }
 
     function applyBillingStatus(data) {
-      billing.status = data?.status || 'none';
-      billing.preapprovalId = data?.preapprovalId || null;
-      billing.proUntil = data?.proUntil || null;
+      setPlanState({
+        billingStatus: {
+          status: data?.status || 'none',
+          preapprovalId: data?.preapprovalId || null,
+          proUntil: data?.proUntil || null,
+        },
+      });
     }
 
     // Al iniciar sesión: estado de la suscripción (y vuelta a Free si ya venció)
     async function refreshBillingForUser(user) {
-      billing.status = 'none';
-      billing.preapprovalId = null;
-      billing.proUntil = null;
-      resetCancelConfirm();
-      applyPlanVisualState();
+      clearTimeout(billingFlow.confirmCancelTimeout);
+      setPlanState({
+        billingStatus: { status: 'none', preapprovalId: null, proUntil: null },
+        ui: { confirmCancel: false },
+      });
       if (!user) return;
       const result = await apiFetch('/api/billing/status');
       if (state.user?.uid !== user.uid) return;
       if (result.ok) {
         applyBillingStatus(result.data);
-        if (result.data?.plan === 'free' && state.plan === 'pro') {
+        if (result.data?.plan === 'free' && planState.plan === 'pro') {
           await window.reloadUserData?.();
         }
-        applyPlanVisualState();
       }
-      if (billing.paymentCheckPending) startPaymentConfirmation();
+      if (billingFlow.paymentCheckPending) startPaymentConfirmation();
     }
 
     function removePagoParamFromUrl() {
       const url = new URL(window.location.href);
       url.searchParams.delete('pago');
       window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-      billing.paymentCheckPending = false;
+      billingFlow.paymentCheckPending = false;
     }
 
     // Vuelta de Mercado Pago (?pago=ok): consultar cada 5 s hasta 60 s
     async function startPaymentConfirmation() {
-      if (billing.paymentCheckRunning || !state.user) return;
-      billing.paymentCheckRunning = true;
+      if (billingFlow.paymentCheckRunning || !state.user) return;
+      billingFlow.paymentCheckRunning = true;
       showToast('Confirmando tu pago…', 'Esperamos el aviso de Mercado Pago. Puede tardar unos segundos.', 'amber');
       const uid = state.user.uid;
       const startedAt = Date.now();
@@ -2373,14 +2389,13 @@
         if (result.ok && result.data?.plan === 'pro') {
           applyBillingStatus(result.data);
           await window.reloadUserData?.();
-          applyPlanVisualState();
           removePagoParamFromUrl();
-          billing.paymentCheckRunning = false;
+          billingFlow.paymentCheckRunning = false;
           showToast('¡Ya sos Pro!', 'Tu suscripción quedó activa.', 'emerald');
           return;
         }
       }
-      billing.paymentCheckRunning = false;
+      billingFlow.paymentCheckRunning = false;
       removePagoParamFromUrl();
       showToast(
         'Pago en proceso',
@@ -2389,68 +2404,62 @@
       );
     }
 
-    function resetCancelConfirm() {
-      clearTimeout(billing.confirmCancelTimeout);
-      billing.confirmCancel = false;
-    }
-
     async function handleProPlanButtonClick() {
-      if (billing.busy) return;
-      const isPro = state.plan === 'pro';
+      const { billingStatus, ui } = planState;
+      if (ui.busy) return;
 
-      if (isPro) {
-        if (!(billing.preapprovalId && billing.status === 'authorized')) return;
+      if (planState.plan === 'pro') {
+        if (!(billingStatus.preapprovalId && billingStatus.status === 'authorized')) return;
         // Confirmación de dos toques, como en el historial
-        if (!billing.confirmCancel) {
-          billing.confirmCancel = true;
-          applyPlanVisualState();
-          clearTimeout(billing.confirmCancelTimeout);
-          billing.confirmCancelTimeout = setTimeout(() => {
-            billing.confirmCancel = false;
-            applyPlanVisualState();
+        if (!ui.confirmCancel) {
+          setPlanState({ ui: { confirmCancel: true } });
+          clearTimeout(billingFlow.confirmCancelTimeout);
+          billingFlow.confirmCancelTimeout = setTimeout(() => {
+            setPlanState({ ui: { confirmCancel: false } });
           }, 3500);
           return;
         }
-        resetCancelConfirm();
-        billing.busy = true;
-        applyPlanVisualState();
+        clearTimeout(billingFlow.confirmCancelTimeout);
+        setPlanState({ ui: { confirmCancel: false, busy: true } });
         const result = await apiFetch('/api/billing/cancel', { method: 'POST' });
-        billing.busy = false;
         if (result.ok) {
-          billing.status = result.data?.status || 'cancelled';
-          billing.proUntil = result.data?.proUntil || null;
-          showToast('Suscripción cancelada', `Seguís siendo Pro hasta el ${escapeHtml(formatProUntilDate(billing.proUntil))}.`, 'amber');
+          const proUntil = result.data?.proUntil || null;
+          setPlanState({
+            ui: { busy: false },
+            billingStatus: { status: result.data?.status || 'cancelled', proUntil },
+          });
+          showToast('Suscripción cancelada', `Seguís siendo Pro hasta el ${escapeHtml(formatProUntilDate(proUntil))}.`, 'amber');
         } else {
+          setPlanState({ ui: { busy: false } });
           showToast('No se pudo cancelar', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
         }
-        applyPlanVisualState();
         return;
       }
 
       if (!canSubscribeToPro()) return;
-      if (!state.user) {
+      if (!planState.logged) {
         closePlanModal();
         openAuthModal('login');
         return;
       }
 
-      billing.busy = true;
-      applyPlanVisualState();
+      setPlanState({ ui: { busy: true } });
       const result = await apiFetch('/api/billing/subscribe', { method: 'POST' });
       if (result.ok && result.data?.initPoint) {
         window.location.href = result.data.initPoint;
         return;
       }
-      billing.busy = false;
-      applyPlanVisualState();
+      setPlanState({ ui: { busy: false } });
       showToast('No se pudo iniciar la suscripción', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
     }
 
     function getCurrentPlanConfig() {
-      return PLAN_CONFIG[state.plan] || PLAN_CONFIG.free;
+      return PLAN_CONFIG[planState.plan] || PLAN_CONFIG.free;
     }
 
-    function applyPlanVisualState() {
+    // Dibuja todo lo que depende del plan: banners, header, badge del sidebar, modal de planes y alertas Pro.
+    // Se llama solo desde setPlanState().
+    function renderPlanUI() {
       const cfg = getCurrentPlanConfig();
       const isPro = cfg.id === 'pro';
 
@@ -2477,7 +2486,8 @@
         btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
       }
       const proPriceEl = document.getElementById('plan-pro-price');
-      if (proPriceEl) proPriceEl.textContent = billing.priceArs > 0 ? formatArs(billing.priceArs) : '—';
+      const { priceArs } = planState.billingConfig;
+      if (proPriceEl) proPriceEl.textContent = priceArs > 0 ? formatArs(priceArs) : '—';
       if (btnPro) renderProPlanButton(isPro);
 
       // Habilitar o poner en gris el checkbox de "+1 en este mercado" según el plan
@@ -2533,13 +2543,12 @@
     async function selectUserPlan(planId) {
       if (planId !== 'free') return;
 
-      if (state.plan === 'pro') {
+      if (planState.plan === 'pro') {
         showToast('Cambio de plan', 'Para cambiar tu plan escribinos', 'amber');
         return;
       }
 
       state.planSelected = true;
-      applyPlanVisualState();
       closePlanModal();
 
       await persistCurrentUserData();
@@ -2548,7 +2557,6 @@
     }
 
     window.openPlanModal = openPlanModal;
-    window.applyPlanVisualState = applyPlanVisualState;
 
     function saveDraftAsTicket() {
       if (state.draftSelections.length === 0) return;
@@ -2769,7 +2777,6 @@
       reports: [],
       hiddenReports: [],
       feedError: false,
-      adminCheckPending: false,
       tab: 'feed',
       onlyMatch: false,
       open: false,
@@ -2984,7 +2991,7 @@
       if (!player) return showToast('Falta el jugador', 'Elegí un jugador del partido.', 'amber');
       if (!community.status) return showToast('Falta el estado', 'Elegí qué pasa con el jugador.', 'amber');
       // Primera vez: aceptar las normas antes de publicar (los admins están exentos)
-      if (!state.isAdmin && !state.acceptedRulesAt) {
+      if (!planState.isAdmin && !state.acceptedRulesAt) {
         openRulesModal(true);
         return;
       }
@@ -3137,7 +3144,7 @@
                  ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
                  : 'bg-brand-elevated border-brand-border text-slate-400 hover:text-white'
              }">⚑ ${myFlag ? 'Reportado' : 'Reportar'}</button>`;
-        if (state.isAdmin) {
+        if (planState.isAdmin) {
           actions += `
             ${renderCommunityConfirmButton('delete', r.id, 'Borrar', '¿Confirmar?')}
             ${r.official || isOwn ? '' : renderCommunityConfirmButton('ban', r.id, 'Banear autor', '¿Banear?')}`;
@@ -3175,7 +3182,7 @@
       if (hiddenCountEl) hiddenCountEl.textContent = String(community.hiddenReports.length);
 
       // Pestañas Feed / Ocultos (solo admin)
-      document.getElementById('community-tabs')?.classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('community-tabs')?.classList.toggle('hidden', !planState.isAdmin);
       document.querySelectorAll('[data-community-tab]').forEach((btn) => {
         const active = btn.getAttribute('data-community-tab') === community.tab;
         btn.classList.toggle('bg-emerald-500/15', active);
@@ -3221,22 +3228,19 @@
 
     // Al cambiar de usuario: ver si es admin y activar o cortar la pestaña Ocultos
     async function refreshCommunityUser(user) {
-      state.isAdmin = false;
+      // Al iniciar o cerrar sesión: sin admin hasta que responda /api/me
+      setPlanState({ isAdmin: false, adminCheckPending: Boolean(user), logged: Boolean(user) });
       community.tab = 'feed';
       community.hiddenReports = [];
       window.subscribeHiddenReports?.(false);
       renderCommunityForm();
       renderCommunityFeed();
-      community.adminCheckPending = Boolean(user);
-      applyPlanVisualState(); // al iniciar o cerrar sesión, el botón Pro se redibuja sin admin
       if (!user) return;
       const result = await apiFetch('/api/me');
       if (state.user?.uid !== user.uid) return; // cambió de usuario: la llamada nueva redibuja
-      community.adminCheckPending = false;
-      state.isAdmin = Boolean(result.ok && result.data?.admin);
+      setPlanState({ adminCheckPending: false, isAdmin: Boolean(result.ok && result.data?.admin) });
       if (!result.ok) console.warn(`[comunidad] /api/me respondió ${result.status}: no se pudo confirmar si sos admin`);
-      if (state.isAdmin) window.subscribeHiddenReports?.(true);
-      applyPlanVisualState(); // redibuja el botón Pro al terminar el chequeo de admin
+      if (planState.isAdmin) window.subscribeHiddenReports?.(true);
       renderCommunityFeed();
     }
 
@@ -3606,7 +3610,7 @@
     }
 
     loadLeaderboardState();
-    applyPlanVisualState();
+    setPlanState(); // dibujo inicial del plan
     renderDayFilterOptions();
     bindEvents();
     bindCommunityEvents();
