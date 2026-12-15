@@ -172,6 +172,16 @@
             <div class="text-[11px] font-bold uppercase text-emerald-400">Sesión iniciada</div>
             <div id="auth-current-user-email" class="text-sm font-bold text-white break-all"></div>
             <div id="auth-current-user-name" class="text-xs text-slate-400"></div>
+            <div id="auth-email-verify-row" class="hidden pt-1 flex items-center justify-between gap-2">
+              <span id="auth-email-verify-status" class="text-[11px] font-bold"></span>
+              <button
+                id="btn-auth-resend-verification"
+                type="button"
+                class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer"
+              >
+                Reenviar mail de verificación
+              </button>
+            </div>
           </div>
           <div class="flex items-center justify-between gap-2">
             <button
@@ -757,6 +767,14 @@
         <button id="btn-community-login" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">Iniciar sesión</button>
       </div>
 
+      <!-- Email sin verificar (se muestra cuando el servidor responde "Verificá tu email…") -->
+      <div id="community-verify-box" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 space-y-2 text-xs text-amber-200">
+        <p>Verificá tu email para publicar, votar o reportar. Si no te llegó el mail, pedilo de nuevo.</p>
+        <button id="btn-community-resend-verification" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold cursor-pointer">
+          Reenviar mail de verificación
+        </button>
+      </div>
+
       <!-- Formulario de reporte -->
       <form id="community-form" class="hidden space-y-3" autocomplete="off">
         <div class="space-y-1.5">
@@ -901,8 +919,38 @@
       setTimeout(() => el.remove(), 4000);
     }
 
+    // ---- Verificación de email (las cuentas de Google no la necesitan) ----
+    const emailVerification = { needed: false, verified: true };
+    function setEmailVerificationState(user) {
+      const isGoogle = Boolean(user?.providerData?.some((p) => p?.providerId === 'google.com'));
+      emailVerification.needed = Boolean(user) && !isGoogle;
+      emailVerification.verified = !emailVerification.needed || Boolean(user?.emailVerified);
+      renderEmailVerificationUI();
+    }
+    function renderEmailVerificationUI() {
+      const row = document.getElementById('auth-email-verify-row');
+      const statusEl = document.getElementById('auth-email-verify-status');
+      const resendBtn = document.getElementById('btn-auth-resend-verification');
+      row?.classList.toggle('hidden', !emailVerification.needed);
+      if (statusEl) {
+        statusEl.textContent = emailVerification.verified ? 'Email verificado ✓' : 'Email sin verificar';
+        statusEl.className = `text-[11px] font-bold ${emailVerification.verified ? 'text-emerald-400' : 'text-amber-300'}`;
+      }
+      resendBtn?.classList.toggle('hidden', emailVerification.verified);
+      if (emailVerification.verified) document.getElementById('community-verify-box')?.classList.add('hidden');
+    }
+    function isEmailNotVerifiedError(result) {
+      return result?.status === 403 && /^Verificá tu email/.test(String(result?.data?.error || ''));
+    }
+    function showCommunityVerifyBox() {
+      if (emailVerification.needed && !emailVerification.verified) {
+        document.getElementById('community-verify-box')?.classList.remove('hidden');
+      }
+    }
+
     function updateAuthUI(user) {
       state.user = user || null;
+      setEmailVerificationState(user);
       const btn = document.getElementById('btn-connect');
       const loggedBox = document.getElementById('auth-logged-in-box');
       const formBox = document.getElementById('auth-form-box');
@@ -943,6 +991,7 @@
       const modal = document.getElementById('auth-modal');
       setAuthMode(mode);
       modal?.classList.remove('hidden');
+      if (state.user && emailVerification.needed && !emailVerification.verified) window.refreshEmailVerification?.();
     }
 
     function closeAuthModal() {
@@ -2799,7 +2848,10 @@
         headers['Content-Type'] = 'application/json';
       }
       try {
-        const token = typeof window.getIdToken === 'function' ? await window.getIdToken() : null;
+        const isCommunityApi = path.startsWith('/api/reports');
+        const token = typeof window.getIdToken === 'function'
+          ? await window.getIdToken({ checkEmailVerified: isCommunityApi })
+          : null;
         if (token) headers.Authorization = `Bearer ${token}`;
       } catch (_err) {
         // Sin token: el servidor responde 401 si hace falta
@@ -3021,6 +3073,7 @@
       }
 
       if (!result.ok) {
+        if (isEmailNotVerifiedError(result)) showCommunityVerifyBox();
         showToast('No se pudo publicar', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
         return;
       }
@@ -3312,6 +3365,7 @@
         community.busy.delete(busyKey);
       }
       if (result && !result.ok && result.status !== 409) {
+        if (isEmailNotVerifiedError(result)) showCommunityVerifyBox();
         showToast('No se pudo completar', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
       }
       renderCommunityFeed();
@@ -3325,6 +3379,8 @@
         if (!communityXlQuery.matches) setCommunityOpen(!community.open);
       });
       document.getElementById('btn-community-login')?.addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
+      document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
 
       document.getElementById('community-match-select')?.addEventListener('change', (e) => {
         community.matchOverride = e.target.value;
@@ -3631,6 +3687,7 @@
       GoogleAuthProvider,
       signOut,
       updateProfile,
+      sendEmailVerification,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
     import {
       getFirestore,
@@ -3666,8 +3723,69 @@
     const db = getFirestore(app);
     const googleProvider = new GoogleAuthProvider();
 
-    // Token del usuario logueado para los endpoints de la comunidad (/api/reports)
-    window.getIdToken = () => auth.currentUser?.getIdToken();
+    // Token del usuario logueado. Con checkEmailVerified (API de la comunidad): si el email
+    // todavía figura sin verificar, recarga el usuario y, si ya se verificó, pide un token nuevo
+    // (el token viejo dice email_verified: false hasta que se renueva).
+    window.getIdToken = async ({ checkEmailVerified = false } = {}) => {
+      const user = auth.currentUser;
+      if (!user) return null;
+      if (checkEmailVerified && !user.emailVerified) {
+        const verifiedNow = await window.refreshEmailVerification();
+        if (verifiedNow) return auth.currentUser.getIdToken(true);
+      }
+      return user.getIdToken();
+    };
+
+    // Recarga el usuario desde Firebase. Devuelve true si el email pasó a verificado.
+    window.refreshEmailVerification = async () => {
+      const user = auth.currentUser;
+      if (!user || user.emailVerified) return false;
+      try {
+        await user.reload();
+      } catch (_err) {
+        return false;
+      }
+      const current = auth.currentUser;
+      setEmailVerificationState(current);
+      return Boolean(current?.emailVerified);
+    };
+
+    // Mail de verificación: como máximo uno por minuto (también cuenta el del registro)
+    const VERIFY_EMAIL_INTERVAL_MS = 60 * 1000;
+    const VERIFY_EMAIL_SENT_KEY = 'stats_tracker_verify_email_sent_at';
+    const VERIFY_EMAIL_SENT_MESSAGE = 'Te mandamos un mail para verificar tu cuenta. Revisá tu bandeja (y spam).';
+    function getVerifyEmailWaitSeconds() {
+      const last = Number(localStorage.getItem(VERIFY_EMAIL_SENT_KEY) || 0);
+      const waitMs = last + VERIFY_EMAIL_INTERVAL_MS - Date.now();
+      return waitMs > 0 ? Math.ceil(waitMs / 1000) : 0;
+    }
+    async function sendVerificationEmailTo(user) {
+      localStorage.setItem(VERIFY_EMAIL_SENT_KEY, String(Date.now()));
+      await sendEmailVerification(user);
+    }
+    window.resendVerificationEmail = async () => {
+      const user = auth.currentUser;
+      if (!user) return;
+      if (await window.refreshEmailVerification()) {
+        showToast('Email verificado', 'Tu email ya está verificado. Ya podés participar.', 'emerald');
+        return;
+      }
+      const wait = getVerifyEmailWaitSeconds();
+      if (wait > 0) {
+        showToast('Esperá un momento', `Podés pedir otro mail en ${wait} s.`, 'amber');
+        return;
+      }
+      try {
+        await sendVerificationEmailTo(auth.currentUser);
+        showToast('Mail enviado', VERIFY_EMAIL_SENT_MESSAGE, 'emerald');
+      } catch (err) {
+        const msg =
+          err?.code === 'auth/too-many-requests'
+            ? 'Pediste muchos mails seguidos. Probá de nuevo en unos minutos.'
+            : 'No se pudo enviar el mail. Probá de nuevo en un rato.';
+        showToast('No se pudo enviar', msg, 'rose');
+      }
+    };
 
     // ---- Novedades: feed en tiempo real ----
     // Requiere el índice compuesto reports (hidden ASC, createdAt DESC). Si falta, Firestore
@@ -3803,8 +3921,19 @@
             await updateProfile(cred.user, { displayName });
             updateAuthUI({ ...cred.user, displayName });
           }
+          let verificationSent = false;
+          try {
+            await sendVerificationEmailTo(cred.user);
+            verificationSent = true;
+          } catch (_err) {
+            // Se puede reenviar después desde el modal de sesión o desde Novedades
+          }
           closeAuthModal();
-          showToast('Cuenta creada', 'Elegí tu plan para comenzar.', 'emerald');
+          showToast(
+            'Cuenta creada',
+            verificationSent ? VERIFY_EMAIL_SENT_MESSAGE : 'No pudimos mandarte el mail de verificación. Pedilo de nuevo desde tu cuenta.',
+            verificationSent ? 'emerald' : 'amber'
+          );
           window.openPlanModal?.();
         } else {
           await signInWithEmailAndPassword(auth, email, password);
