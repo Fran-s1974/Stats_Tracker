@@ -782,11 +782,25 @@
         </button>
       </div>
 
-      <!-- Formulario de reporte -->
+      <!-- Botón para desplegar / plegar el formulario -->
+      <button id="btn-community-form-toggle" type="button" class="hidden"></button>
+
+      <!-- Formulario de reporte (arranca plegado) -->
       <form id="community-form" class="hidden space-y-3" autocomplete="off">
-        <div class="space-y-1.5">
-          <label for="community-match-select" class="block text-xs font-bold text-slate-200">Partido</label>
-          <select id="community-match-select" class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500 cursor-pointer"></select>
+        <div id="community-match-picker" class="space-y-1.5 relative">
+          <label for="community-match-input" class="block text-xs font-bold text-slate-200">Partido</label>
+          <input
+            id="community-match-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Buscá un equipo…"
+            class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2.5 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          />
+          <div
+            id="community-match-results"
+            class="hidden absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain bg-brand-elevated border border-brand-border rounded-xl shadow-2xl"
+          ></div>
         </div>
 
         <div id="community-player-picker" class="space-y-1.5 relative">
@@ -1108,13 +1122,14 @@
     }
 
     // ¿El partido pasa los filtros? day: 'ALL' o 'YYYY-MM-DD'. includeSearch: aplicar el buscador de texto.
-    function matchPassesFilters(m, day, includeSearch) {
+    // includeStatus: aplicar el filtro de estado (el buscador de partido de Novedades solo usa liga y día).
+    function matchPassesFilters(m, day, includeSearch, includeStatus = true) {
       const isLive = m.status === 'LIVE';
       const isFinished = m.status === 'FT';
       const isUpcoming = !isLive && !isFinished;
 
-      if (state.filters.status === 'LIVE' && !isLive) return false;
-      if (state.filters.status === 'UPCOMING' && !isUpcoming) return false;
+      if (includeStatus && state.filters.status === 'LIVE' && !isLive) return false;
+      if (includeStatus && state.filters.status === 'UPCOMING' && !isUpcoming) return false;
 
       if (state.filters.league !== 'ALL') {
         const normLeague = normalizeLeagueName(m.league);
@@ -1394,12 +1409,13 @@
         return;
       }
 
-      list.innerHTML = renderPlayerGroupsHtml(groups, state.selectedPlayerId, ticketReports.byPlayer);
+      list.innerHTML = renderPlayerGroupsHtml(groups, state.selectedPlayerId, ticketReports.byPlayer, true);
     }
 
     // HTML de la lista de resultados (compartido con el buscador de Novedades)
     // reportsByPlayer es opcional: solo el buscador del ticket muestra los badges de la comunidad
-    function renderPlayerGroupsHtml(groups, selectedPlayerId, reportsByPlayer = null) {
+    // withReportButton: botón ⚑ al lado de cada jugador para reportarlo en Novedades (solo en el ticket)
+    function renderPlayerGroupsHtml(groups, selectedPlayerId, reportsByPlayer = null, withReportButton = false) {
       return groups
         .map(
           (g) => `
@@ -1409,11 +1425,11 @@
             ${g.players
               .map((p) => {
                 const isSelected = String(p.id) === String(selectedPlayerId);
-                return `
+                const row = `
                   <button
                     type="button"
                     data-player-id="${escapeHtml(p.id)}"
-                    class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs cursor-pointer transition hover:bg-emerald-500/10 ${isSelected ? 'bg-emerald-500/15 text-emerald-200' : 'text-slate-100'}"
+                    class="${withReportButton ? 'flex-1 min-w-0' : 'w-full'} flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs cursor-pointer transition hover:bg-emerald-500/10 ${isSelected ? 'bg-emerald-500/15 text-emerald-200' : 'text-slate-100'}"
                   >
                     <span class="flex items-center gap-1.5 min-w-0">
                       <span class="truncate font-semibold">${escapeHtml(p.name)}</span>
@@ -1421,6 +1437,19 @@
                     </span>
                     <span class="shrink-0 font-mono text-[10px] text-slate-400">${escapeHtml(p.pos || '')}</span>
                   </button>
+                `;
+                if (!withReportButton) return row;
+                return `
+                  <div class="flex items-stretch">
+                    ${row}
+                    <button
+                      type="button"
+                      data-report-player-id="${escapeHtml(p.id)}"
+                      title="Reportar novedad de ${escapeHtml(p.name)}"
+                      aria-label="Reportar novedad de ${escapeHtml(p.name)}"
+                      class="shrink-0 px-3 text-xs text-slate-500 hover:text-amber-300 hover:bg-amber-500/10 cursor-pointer transition"
+                    >⚑</button>
+                  </div>
                 `;
               })
               .join('')}
@@ -1442,6 +1471,35 @@
       const list = document.getElementById('player-search-results');
       if (list) list.classList.add('hidden');
       if (input) input.value = getSelectedPickerPlayer()?.name || '';
+    }
+
+    // ⚑ en el buscador del ticket: abre el formulario de Novedades con ese partido y jugador.
+    // No cambia el jugador elegido para el ticket.
+    function reportPlayerFromTicket(playerId) {
+      const match = playerPicker.match;
+      const player = playerPicker.players.find((p) => String(p.id) === String(playerId));
+      if (!match || !player) return;
+      closePlayerResults();
+      document.getElementById('player-search-input')?.blur();
+
+      community.matchOverride = String(match.id);
+      community.playerId = player.id;
+      if (!communityXlQuery.matches) setCommunityOpen(true);
+      setCommunityFormOpen(true);
+
+      if (!state.user) {
+        document.getElementById('community-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('Iniciá sesión', 'Iniciá sesión para reportar una novedad.', 'amber');
+        return;
+      }
+      document.getElementById('community-form')?.scrollIntoView({
+        behavior: 'smooth',
+        block: communityXlQuery.matches ? 'nearest' : 'start',
+      });
+      const chips = document.getElementById('community-status-chips');
+      (chips?.querySelector(`[data-status="${community.status}"]`) || chips?.querySelector('[data-status]'))?.focus({
+        preventScroll: true,
+      });
     }
 
     function choosePickerPlayer(playerId) {
@@ -2838,10 +2896,11 @@
       onlyMatch: false,
       open: false,
       matchOverride: '',
+      matchInputLabel: '',
+      formOpen: false,
       playerId: '',
       status: '',
       publishing: false,
-      matchOptionsKey: '',
       confirmKey: '',
       confirmTimeout: null,
       busy: new Set(),
@@ -2938,9 +2997,94 @@
       return players.find((p) => String(p.id) === String(community.playerId)) || null;
     }
 
+    // "En vivo 34'", "Final" o "sáb 19 12:30"
+    function getCommunityMatchWhen(m) {
+      if (m.status === 'LIVE') return `En vivo ${m.period === 'HT' ? 'ET' : `${m.minute || 0}'`}`;
+      if (m.status === 'FT') return 'Final';
+      return formatMatchStartLabel(m).replace(' · ', ' ');
+    }
+
     function getCommunityMatchLabel(m) {
-      const when = m.status === 'LIVE' ? `${m.minute || 0}'` : formatMatchStartLabel(m);
-      return `${m.home} vs ${m.away} · ${when}`;
+      return `${m.home} vs ${m.away} · ${getCommunityMatchWhen(m)}`;
+    }
+
+    // ---- Buscador de partido del formulario: respeta los filtros de liga y día de arriba ----
+    // Orden: en vivo primero, después por fecha
+    function getCommunityMatchOptions(query) {
+      const q = normalizeSearchText(query);
+      const time = (m) => parseMatchDate(m)?.getTime() ?? Infinity;
+      return state.matches
+        .filter((m) => matchPassesFilters(m, state.filters.day, false, false))
+        .filter((m) => !q || normalizeSearchText(`${m.home} ${m.away}`).includes(q))
+        .sort((a, b) => (a.status === 'LIVE' ? 0 : 1) - (b.status === 'LIVE' ? 0 : 1) || time(a) - time(b));
+    }
+
+    // Si el input muestra el partido ya elegido, se busca sobre la lista completa
+    function getCommunityMatchQuery() {
+      const value = document.getElementById('community-match-input')?.value || '';
+      return value === community.matchInputLabel ? '' : value;
+    }
+
+    function isCommunityMatchResultsOpen() {
+      return !document.getElementById('community-match-results')?.classList.contains('hidden');
+    }
+
+    function renderCommunityMatchResults() {
+      const input = document.getElementById('community-match-input');
+      const list = document.getElementById('community-match-results');
+      if (!input || !list) return;
+      const query = getCommunityMatchQuery();
+      const options = getCommunityMatchOptions(query);
+      if (options.length === 0) {
+        const message =
+          state.matches.length === 0
+            ? 'No hay partidos disponibles.'
+            : query
+            ? `Sin resultados para "${escapeHtml(input.value)}"`
+            : 'No hay partidos con los filtros de liga y día de arriba.';
+        list.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400">${message}</div>`;
+        return;
+      }
+      const selectedId = String(getCommunityMatch()?.id ?? '');
+      list.innerHTML = options
+        .map((m) => {
+          const isSelected = String(m.id) === selectedId;
+          return `
+            <button
+              type="button"
+              data-match-id="${escapeHtml(m.id)}"
+              class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs cursor-pointer transition hover:bg-emerald-500/10 ${isSelected ? 'bg-emerald-500/15 text-emerald-200' : 'text-slate-100'}"
+            >
+              <span class="truncate font-semibold">${escapeHtml(`${m.home} vs ${m.away}`)}</span>
+              <span class="shrink-0 font-mono text-[10px] ${m.status === 'LIVE' ? 'text-emerald-400' : 'text-slate-400'}">${escapeHtml(getCommunityMatchWhen(m))}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function openCommunityMatchResults() {
+      renderCommunityMatchResults();
+      document.getElementById('community-match-results')?.classList.remove('hidden');
+    }
+
+    // Cierra la lista y vuelve a mostrar en el input el partido elegido (o vacío)
+    function closeCommunityMatchResults() {
+      document.getElementById('community-match-results')?.classList.add('hidden');
+      const input = document.getElementById('community-match-input');
+      const match = getCommunityMatch();
+      community.matchInputLabel = match ? getCommunityMatchLabel(match) : '';
+      if (input) input.value = community.matchInputLabel;
+    }
+
+    function chooseCommunityMatch(matchId) {
+      const match = state.matches.find((m) => String(m.id) === String(matchId));
+      if (!match) return;
+      if (String(getCommunityMatch()?.id ?? '') !== String(match.id)) community.playerId = '';
+      community.matchOverride = String(match.id);
+      closeCommunityMatchResults();
+      document.getElementById('community-match-input')?.blur();
+      renderCommunityForm();
     }
 
     function renderCommunityStatusChips() {
@@ -2956,27 +3100,34 @@
         .join('');
     }
 
+    function setCommunityFormOpen(open) {
+      community.formOpen = Boolean(open);
+      renderCommunityForm();
+    }
+
     function renderCommunityForm() {
       const loggedIn = Boolean(state.user);
       document.getElementById('community-login-hint')?.classList.toggle('hidden', loggedIn);
-      document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn);
+      const toggle = document.getElementById('btn-community-form-toggle');
+      if (toggle) {
+        toggle.textContent = community.formOpen ? '✕ Cerrar' : '+ Reportar novedad';
+        toggle.className = `${loggedIn ? '' : 'hidden '}w-full py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+          community.formOpen
+            ? 'bg-brand-elevated hover:bg-slate-800 border-brand-border text-slate-300'
+            : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
+        }`;
+      }
+      document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn || !community.formOpen);
       if (!loggedIn) return;
 
-      // Selector de partido: solo se reconstruye si cambió la lista (el feed se actualiza cada 15 s)
-      const select = document.getElementById('community-match-select');
+      // Buscador de partido: mientras se escribe no se pisa el input (el feed se actualiza cada 15 s)
       const match = getCommunityMatch();
-      if (select) {
-        const key = state.matches.map((m) => `${m.id}:${m.status}`).join('|');
-        if (key !== community.matchOptionsKey) {
-          community.matchOptionsKey = key;
-          select.innerHTML =
-            `<option value="">-- Elegí un partido --</option>` +
-            state.matches
-              .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(getCommunityMatchLabel(m))}</option>`)
-              .join('');
-        }
-        select.value = match ? String(match.id) : '';
+      const matchInput = document.getElementById('community-match-input');
+      if (matchInput && document.activeElement !== matchInput) {
+        community.matchInputLabel = match ? getCommunityMatchLabel(match) : '';
+        matchInput.value = community.matchInputLabel;
       }
+      if (isCommunityMatchResultsOpen()) renderCommunityMatchResults();
 
       // El jugador elegido tiene que seguir existiendo en el partido
       if (community.playerId && !getCommunityPlayer()) community.playerId = '';
@@ -3097,6 +3248,7 @@
       if (noteEl) noteEl.value = '';
       updateCommunityNoteCounter();
       renderCommunityStatusChips();
+      setCommunityFormOpen(false);
       showToast('Reporte publicado', `${escapeHtml(player.name)} · ${REPORT_STATUS_META[status].label}`, 'emerald');
     }
 
@@ -3395,13 +3547,36 @@
         if (!communityXlQuery.matches) setCommunityOpen(!community.open);
       });
       document.getElementById('btn-community-login')?.addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('btn-community-form-toggle')?.addEventListener('click', () => setCommunityFormOpen(!community.formOpen));
       document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
 
-      document.getElementById('community-match-select')?.addEventListener('change', (e) => {
-        community.matchOverride = e.target.value;
-        community.playerId = '';
-        renderCommunityForm();
+      const matchInput = document.getElementById('community-match-input');
+      const matchResults = document.getElementById('community-match-results');
+      matchInput?.addEventListener('focus', () => {
+        matchInput.select();
+        openCommunityMatchResults();
+      });
+      matchInput?.addEventListener('input', openCommunityMatchResults);
+      matchInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const query = getCommunityMatchQuery();
+          const first = !query && getCommunityMatch() ? getCommunityMatch() : getCommunityMatchOptions(query)[0];
+          if (first) chooseCommunityMatch(first.id);
+        } else if (e.key === 'Escape') {
+          closeCommunityMatchResults();
+          matchInput.blur();
+        }
+      });
+      // mousedown con preventDefault: el input no pierde el foco antes del click en un resultado
+      matchResults?.addEventListener('mousedown', (e) => e.preventDefault());
+      matchResults?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-match-id]');
+        if (btn) chooseCommunityMatch(btn.getAttribute('data-match-id'));
+      });
+      document.getElementById('community-match-picker')?.addEventListener('focusout', (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) closeCommunityMatchResults();
       });
 
       const input = document.getElementById('community-player-input');
@@ -3591,6 +3766,11 @@
       // mousedown con preventDefault: el input no pierde el foco antes del click en un resultado
       playerSearchResults?.addEventListener('mousedown', (e) => e.preventDefault());
       playerSearchResults?.addEventListener('click', (e) => {
+        const reportBtn = e.target.closest('[data-report-player-id]');
+        if (reportBtn) {
+          reportPlayerFromTicket(reportBtn.getAttribute('data-report-player-id'));
+          return;
+        }
         const btn = e.target.closest('[data-player-id]');
         if (btn) choosePickerPlayer(btn.getAttribute('data-player-id'));
       });

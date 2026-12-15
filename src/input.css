@@ -27,3 +27,38 @@ html:not(.dark) body {
   background-color: #f1f5f9;
   color: #0f172a;
 }
+
+/* Barras de scroll finas, acordes al tema (página, Novedades, buscadores y modales) */
+/* Chrome / Edge / Safari */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
+html:not(.dark) *::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+}
+html:not(.dark) *::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+/* Firefox. Va solo donde no existe ::-webkit-scrollbar: en Chrome 121+ estas propiedades
+   anulan el estilo de arriba (6px, bordes redondeados, hover). */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #334155 transparent;
+  }
+  html:not(.dark) * {
+    scrollbar-color: #cbd5e1 transparent;
+  }
+}
