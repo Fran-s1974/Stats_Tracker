@@ -2476,7 +2476,10 @@
       if (state.user?.uid !== user.uid) return;
       if (result.ok) {
         applyBillingStatus(result.data);
-        if (result.data?.plan === 'free' && planState.plan === 'pro') {
+        // El servidor puede haber cambiado el plan al sincronizar con Mercado Pago (a Pro si el pago se
+        // aprobó, a Free si venció): se vuelven a leer los datos del usuario para aplicarlo
+        const serverPlan = result.data?.plan;
+        if ((serverPlan === 'pro' || serverPlan === 'free') && serverPlan !== planState.plan) {
           await window.reloadUserData?.();
         }
       }
@@ -2598,7 +2601,12 @@
       const btnFree = document.getElementById('btn-select-plan-free');
       const btnPro = document.getElementById('btn-select-plan-pro');
       if (btnFree) {
-        btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
+        // Un Pro no vuelve a Free desde acá: tiene que cancelar la suscripción
+        btnFree.textContent = isPro ? 'Para volver a Free, cancelá tu suscripción' : 'Plan Free activo ($0)';
+        btnFree.disabled = isPro;
+        btnFree.className = isPro
+          ? 'w-full py-3 px-4 rounded-xl text-xs font-semibold bg-transparent border border-brand-border text-slate-500 cursor-default'
+          : 'w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer';
       }
       const proPriceEl = document.getElementById('plan-pro-price');
       const { priceArs } = planState.billingConfig;
