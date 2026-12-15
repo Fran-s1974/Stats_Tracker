@@ -379,6 +379,10 @@
             Próximamente
           </button>
           <p id="plan-pro-note" class="hidden -mt-3 text-center text-[11px] font-semibold text-amber-300"></p>
+          <p id="plan-terms-note" class="hidden -mt-3 text-center text-[11px] text-slate-400">
+            Al suscribirte aceptás los
+            <a href="/terminos.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
+          </p>
         </div>
       </div>
     </div>
@@ -648,6 +652,13 @@
 
   </main>
   </div>
+
+  <!-- Pie de página -->
+  <footer class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+    <a href="/terminos.html" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
+    <span aria-hidden="true">·</span>
+    <button id="btn-footer-rules" type="button" class="underline underline-offset-2 hover:text-emerald-300 cursor-pointer">Normas de la comunidad</button>
+  </footer>
 
   <!-- Modal / Panel Leaderboard Mensual -->
   <!-- Modal Normas de la comunidad -->
@@ -2436,6 +2447,7 @@
         note.textContent = noteText;
         note.classList.toggle('hidden', !noteText);
       }
+      document.getElementById('plan-terms-note')?.classList.toggle('hidden', isPro || !canSubscribeToPro());
     }
 
     async function loadBillingConfig() {
@@ -3699,6 +3711,7 @@
       document.getElementById('btn-plans')?.addEventListener('click', openPlanModal);
       document.getElementById('btn-close-plan-modal')?.addEventListener('click', closePlanModal);
       document.getElementById('btn-open-rules')?.addEventListener('click', () => openRulesModal(false));
+      document.getElementById('btn-footer-rules')?.addEventListener('click', () => openRulesModal(false));
       document.getElementById('btn-close-rules-modal')?.addEventListener('click', closeRulesModal);
       document.getElementById('rules-modal')?.addEventListener('click', (e) => {
         if (e.target.id === 'rules-modal') closeRulesModal();
