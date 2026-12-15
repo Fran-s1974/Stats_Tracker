@@ -1,7 +1,7 @@
 {
-  "name": "skillscore",
+  "name": "stats-tracker",
   "version": "1.0.0",
-  "description": "Backend con caché para consumir Sportmonks API de forma segura",
+  "description": "Stats Tracker: seguimiento en vivo de selecciones de fútbol, comunidad de reportes de jugadores y plan Pro con Mercado Pago",
   "main": "server.js",
   "engines": {
     "node": ">=22"

@@ -183,16 +183,9 @@ function isBreakState(stateDev) {
 // El estado del partido manda, aunque venga de inplay
 function extractStatus(fixture, isLive) {
   const stateDev = getStateDev(fixture);
-  if (stateDev) {
-    if (FINISHED_STATES.includes(stateDev) || stateDev.includes('FT')) return 'FT';
-    if (isBreakState(stateDev)) return 'LIVE';
-    if (stateDev.startsWith('INPLAY_')) return 'LIVE';
-  }
-  if (isLive) return 'LIVE';
-  if (stateDev.includes('LIVE') || stateDev.includes('INPLAY')) return 'LIVE';
-  if (stateDev.includes('FT') || stateDev.includes('FULL_TIME') || stateDev.includes('FINISHED')) {
-    return 'FT';
-  }
+  if (FINISHED_STATES.includes(stateDev) || stateDev.includes('FT')) return 'FT';
+  if (isLive || isBreakState(stateDev) || stateDev.includes('LIVE') || stateDev.includes('INPLAY')) return 'LIVE';
+  if (stateDev.includes('FULL_TIME') || stateDev.includes('FINISHED')) return 'FT';
   return 'SCHEDULED';
 }
 
@@ -337,6 +330,11 @@ async function fetchSportmonksFixturesBetween(startDate, endDate) {
 
     const nextPage = json.pagination?.next_page;
     hasMore = Boolean(nextPage);
+    if (page === 5) {
+      console.warn(
+        `[sportmonks] fixtures/between llegó a la página 5 (el máximo)${hasMore ? ': quedaron partidos sin pedir' : ''}`
+      );
+    }
     page += 1;
   }
 
@@ -409,9 +407,10 @@ async function refreshLiveMatches() {
 }
 
 async function refreshUpcomingMatches() {
+  // Hasta hoy + 7 (en UTC, la fecha del servidor): así se cubre el séptimo día completo en hora argentina
   const hoy = new Date();
   const hasta = new Date();
-  hasta.setDate(hoy.getDate() + 6);
+  hasta.setDate(hoy.getDate() + 7);
 
   const upcomingFixtures = await fetchSportmonksFixturesBetween(toISODate(hoy), toISODate(hasta));
 
@@ -564,7 +563,7 @@ function sendError(res, status, message) {
 function normalizeText(value) {
   return String(value || '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
 
@@ -1487,18 +1486,6 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
-app.get('/api/firebase-config', (_req, res) => {
-  res.json({
-    apiKey: process.env.FIREBASE_API_KEY || '',
-    authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'stats-tracker-2026.firebaseapp.com',
-    projectId: process.env.FIREBASE_PROJECT_ID || 'stats-tracker-2026',
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'stats-tracker-2026.firebasestorage.app',
-    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || '658221342772',
-    appId: process.env.FIREBASE_APP_ID || '1:658221342772:web:199d040c589da7de2a2a61',
-    measurementId: process.env.FIREBASE_MEASUREMENT_ID || 'G-HR5TW9MM4Q',
-  });
-});
-
 app.get('/api/live-matches', async (_req, res) => {
   const result = await fetchSportmonksLivescores(false);
   res.json({
@@ -1510,8 +1497,8 @@ app.get('/api/live-matches', async (_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
+  console.log(`🚀 Stats Tracker servidor escuchando en http://localhost:${PORT}`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
