@@ -1783,15 +1783,6 @@
     const lastNotifiedActionCount = new Map();
     const triggeredTicketMinuteKeys = new Set();
 
-    function countActiveTicketAlerts() {
-      return state.activeTickets.reduce((total, ticket) => {
-        const sels = Array.isArray(ticket.selections) ? ticket.selections : [];
-        const perActionCount = sels.filter((s) => Boolean(s.alertEveryAction)).length;
-        const minuteCount = Array.isArray(ticket.minuteAlerts) ? ticket.minuteAlerts.length : 0;
-        return total + perActionCount + minuteCount;
-      }, 0);
-    }
-
     function toggleTicketAlertMenu(ticketId) {
       if (getCurrentPlanConfig().id !== 'pro') {
         showToast(
@@ -2199,17 +2190,13 @@
       free: {
         id: 'free',
         label: 'Free',
-        price: 0,
         maxActiveTickets: 5,
-        maxAlerts: 0,
         showAds: true,
       },
       pro: {
         id: 'pro',
         label: 'Pro',
-        price: 1.99,
         maxActiveTickets: 25,
-        maxAlerts: 999,
         showAds: false,
       },
     };

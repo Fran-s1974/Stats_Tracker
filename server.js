@@ -183,16 +183,9 @@ function isBreakState(stateDev) {
 // El estado del partido manda, aunque venga de inplay
 function extractStatus(fixture, isLive) {
   const stateDev = getStateDev(fixture);
-  if (stateDev) {
-    if (FINISHED_STATES.includes(stateDev) || stateDev.includes('FT')) return 'FT';
-    if (isBreakState(stateDev)) return 'LIVE';
-    if (stateDev.startsWith('INPLAY_')) return 'LIVE';
-  }
-  if (isLive) return 'LIVE';
-  if (stateDev.includes('LIVE') || stateDev.includes('INPLAY')) return 'LIVE';
-  if (stateDev.includes('FT') || stateDev.includes('FULL_TIME') || stateDev.includes('FINISHED')) {
-    return 'FT';
-  }
+  if (FINISHED_STATES.includes(stateDev) || stateDev.includes('FT')) return 'FT';
+  if (isLive || isBreakState(stateDev) || stateDev.includes('LIVE') || stateDev.includes('INPLAY')) return 'LIVE';
+  if (stateDev.includes('FULL_TIME') || stateDev.includes('FINISHED')) return 'FT';
   return 'SCHEDULED';
 }
 
