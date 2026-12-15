@@ -280,7 +280,7 @@
     </div>
   </div>
 
-  <!-- Modal Selección de Plan (Free vs Pro USD 1.99) -->
+  <!-- Modal Selección de Plan (Free vs Pro) -->
   <div id="plan-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
       <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between gap-3">
@@ -341,7 +341,7 @@
           </button>
         </div>
 
-        <!-- PLAN PRO (USD 1.99) -->
+        <!-- PLAN PRO (precio en ARS desde /api/billing/config) -->
         <div class="bg-brand-elevated border-2 border-amber-500/50 rounded-2xl p-5 flex flex-col justify-between space-y-5 relative">
           <div class="space-y-4">
             <div class="flex items-start justify-between gap-2">
@@ -352,8 +352,8 @@
                 <h3 class="text-xl font-extrabold text-white mt-1">Pro</h3>
               </div>
               <div class="text-right font-mono">
-                <span class="text-2xl font-black text-amber-400">USD 1.99</span>
-                <span class="block text-[11px] text-slate-400">por mes</span>
+                <span id="plan-pro-price" class="text-2xl font-black text-amber-400">—</span>
+                <span class="block text-[11px] text-slate-400">/ mes</span>
               </div>
             </div>
 
@@ -375,8 +375,9 @@
             disabled
             class="w-full py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"
           >
-            Próximamente · USD 1.99
+            Próximamente
           </button>
+          <p id="plan-pro-note" class="hidden -mt-3 text-center text-[11px] font-semibold text-amber-300"></p>
         </div>
       </div>
     </div>
@@ -567,7 +568,7 @@
               <span id="badge-alert-pro" class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">PRO</span>
             </label>
             <span id="alert-plan-hint" class="text-[11px] text-slate-500">
-              Exclusivo Plan Pro (USD 1.99)
+              Exclusivo Plan Pro
             </span>
           </div>
 
@@ -1072,6 +1073,7 @@
 
       renderLeaderboardModal();
       refreshCommunityUser(user || null);
+      refreshBillingForUser(user || null);
     }
 
     function openAuthModal(mode = 'login') {
@@ -1977,7 +1979,7 @@
             <button
               type="button"
               disabled
-              title="Alertas de minuto disponibles solo en Plan Pro (USD 1.99)"
+              title="Alertas de minuto disponibles solo en Plan Pro${getProPriceSuffix()}"
               class="px-2 py-1 rounded-lg text-xs border bg-slate-900/70 border-slate-800 text-slate-600 opacity-50 grayscale cursor-not-allowed select-none"
             >
               🔔
@@ -2341,6 +2343,232 @@
       },
     };
 
+    // ---- Suscripción Pro (Mercado Pago) ----
+    const billing = {
+      enabled: false,
+      priceArs: 0,
+      onlyAdmins: false,
+      status: 'none', // estado de la suscripción del usuario logueado
+      preapprovalId: null,
+      proUntil: null,
+      busy: false,
+      confirmCancel: false,
+      confirmCancelTimeout: null,
+      paymentCheckPending: new URLSearchParams(window.location.search).get('pago') === 'ok',
+      paymentCheckRunning: false,
+    };
+    const BILLING_ENDED_STATUSES = ['cancelled', 'paused'];
+    const PRO_BTN_BASE = 'w-full py-3 px-4 rounded-xl text-xs font-extrabold transition';
+    const PRO_BTN_DISABLED = 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed';
+    const PRO_BTN_ACTIVE = 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer';
+    const PRO_BTN_CANCEL = 'bg-brand-card hover:bg-rose-500/15 border border-rose-500/40 text-rose-300 cursor-pointer';
+    const PRO_BTN_CANCEL_CONFIRM = 'bg-rose-500/20 border border-rose-500/60 text-rose-200 cursor-pointer';
+
+    // "$2.500" (formato es-AR)
+    function formatArs(value) {
+      return `$${Number(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+    }
+
+    function getProPriceLabel() {
+      return billing.priceArs > 0 ? `${formatArs(billing.priceArs)} / mes` : '';
+    }
+
+    function getProPriceSuffix() {
+      const label = getProPriceLabel();
+      return label ? ` (${label})` : '';
+    }
+
+    function formatProUntilDate(value) {
+      const ms = Date.parse(value || '');
+      if (!Number.isFinite(ms)) return '';
+      return new Date(ms).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function canSubscribeToPro() {
+      if (!billing.enabled) return false;
+      if (billing.onlyAdmins && !community.isAdmin) return false;
+      return true;
+    }
+
+    function isBillingCancelled() {
+      return BILLING_ENDED_STATUSES.includes(billing.status);
+    }
+
+    // Botón Pro del modal según plan, sesión y estado de la suscripción
+    function renderProPlanButton(isPro) {
+      const btn = document.getElementById('btn-select-plan-pro');
+      const note = document.getElementById('plan-pro-note');
+      if (!btn) return;
+      const price = billing.priceArs > 0 ? `${formatArs(billing.priceArs)}/mes` : '';
+      let text = '';
+      let cls = PRO_BTN_DISABLED;
+      let disabled = true;
+      let noteText = '';
+
+      if (isPro) {
+        if (isBillingCancelled() && billing.proUntil) {
+          text = 'Suscripción cancelada';
+          noteText = `Sos Pro hasta el ${formatProUntilDate(billing.proUntil)}`;
+        } else if (billing.preapprovalId && billing.status === 'authorized') {
+          text = billing.confirmCancel ? 'Tocá de nuevo para cancelar' : 'Cancelar suscripción';
+          cls = billing.confirmCancel ? PRO_BTN_CANCEL_CONFIRM : PRO_BTN_CANCEL;
+          disabled = billing.busy;
+          noteText = 'Plan Pro activo';
+        } else {
+          text = 'Plan Pro activo';
+        }
+      } else if (!canSubscribeToPro()) {
+        text = price ? `Próximamente · ${price}` : 'Próximamente';
+      } else {
+        text = billing.busy ? 'Redirigiendo a Mercado Pago…' : `Suscribirme · ${price}`;
+        cls = PRO_BTN_ACTIVE;
+        disabled = billing.busy;
+      }
+
+      btn.textContent = text;
+      btn.disabled = disabled;
+      btn.className = `${PRO_BTN_BASE} ${cls}${billing.busy ? ' opacity-70' : ''}`;
+      if (note) {
+        note.textContent = noteText;
+        note.classList.toggle('hidden', !noteText);
+      }
+    }
+
+    async function loadBillingConfig() {
+      try {
+        const res = await fetch('/api/billing/config');
+        const data = res.ok ? await res.json() : null;
+        if (data) {
+          billing.enabled = Boolean(data.enabled);
+          billing.priceArs = Number(data.priceArs || 0);
+          billing.onlyAdmins = Boolean(data.onlyAdmins);
+        }
+      } catch (_err) {
+        // Sin configuración: el botón Pro queda en "Próximamente"
+      }
+      applyPlanVisualState();
+    }
+
+    function applyBillingStatus(data) {
+      billing.status = data?.status || 'none';
+      billing.preapprovalId = data?.preapprovalId || null;
+      billing.proUntil = data?.proUntil || null;
+    }
+
+    // Al iniciar sesión: estado de la suscripción (y vuelta a Free si ya venció)
+    async function refreshBillingForUser(user) {
+      billing.status = 'none';
+      billing.preapprovalId = null;
+      billing.proUntil = null;
+      resetCancelConfirm();
+      applyPlanVisualState();
+      if (!user) return;
+      const result = await apiFetch('/api/billing/status');
+      if (state.user?.uid !== user.uid) return;
+      if (result.ok) {
+        applyBillingStatus(result.data);
+        if (result.data?.plan === 'free' && state.plan === 'pro') {
+          await window.reloadUserData?.();
+        }
+        applyPlanVisualState();
+      }
+      if (billing.paymentCheckPending) startPaymentConfirmation();
+    }
+
+    function removePagoParamFromUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('pago');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      billing.paymentCheckPending = false;
+    }
+
+    // Vuelta de Mercado Pago (?pago=ok): consultar cada 5 s hasta 60 s
+    async function startPaymentConfirmation() {
+      if (billing.paymentCheckRunning || !state.user) return;
+      billing.paymentCheckRunning = true;
+      showToast('Confirmando tu pago…', 'Esperamos el aviso de Mercado Pago. Puede tardar unos segundos.', 'amber');
+      const uid = state.user.uid;
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < 60000) {
+        await new Promise((r) => setTimeout(r, 5000));
+        if (state.user?.uid !== uid) break;
+        const result = await apiFetch('/api/billing/status');
+        if (result.ok && result.data?.plan === 'pro') {
+          applyBillingStatus(result.data);
+          await window.reloadUserData?.();
+          applyPlanVisualState();
+          removePagoParamFromUrl();
+          billing.paymentCheckRunning = false;
+          showToast('¡Ya sos Pro!', 'Tu suscripción quedó activa.', 'emerald');
+          return;
+        }
+      }
+      billing.paymentCheckRunning = false;
+      removePagoParamFromUrl();
+      showToast(
+        'Pago en proceso',
+        'Mercado Pago todavía no confirmó el pago. Cuando se acredite, tu plan pasa a Pro solo.',
+        'amber'
+      );
+    }
+
+    function resetCancelConfirm() {
+      clearTimeout(billing.confirmCancelTimeout);
+      billing.confirmCancel = false;
+    }
+
+    async function handleProPlanButtonClick() {
+      if (billing.busy) return;
+      const isPro = state.plan === 'pro';
+
+      if (isPro) {
+        if (!(billing.preapprovalId && billing.status === 'authorized')) return;
+        // Confirmación de dos toques, como en el historial
+        if (!billing.confirmCancel) {
+          billing.confirmCancel = true;
+          applyPlanVisualState();
+          clearTimeout(billing.confirmCancelTimeout);
+          billing.confirmCancelTimeout = setTimeout(() => {
+            billing.confirmCancel = false;
+            applyPlanVisualState();
+          }, 3500);
+          return;
+        }
+        resetCancelConfirm();
+        billing.busy = true;
+        applyPlanVisualState();
+        const result = await apiFetch('/api/billing/cancel', { method: 'POST' });
+        billing.busy = false;
+        if (result.ok) {
+          billing.status = result.data?.status || 'cancelled';
+          billing.proUntil = result.data?.proUntil || null;
+          showToast('Suscripción cancelada', `Seguís siendo Pro hasta el ${escapeHtml(formatProUntilDate(billing.proUntil))}.`, 'amber');
+        } else {
+          showToast('No se pudo cancelar', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
+        }
+        applyPlanVisualState();
+        return;
+      }
+
+      if (!canSubscribeToPro()) return;
+      if (!state.user) {
+        closePlanModal();
+        openAuthModal('login');
+        return;
+      }
+
+      billing.busy = true;
+      applyPlanVisualState();
+      const result = await apiFetch('/api/billing/subscribe', { method: 'POST' });
+      if (result.ok && result.data?.initPoint) {
+        window.location.href = result.data.initPoint;
+        return;
+      }
+      billing.busy = false;
+      applyPlanVisualState();
+      showToast('No se pudo iniciar la suscripción', escapeHtml(getApiErrorMessage(result, 'Probá de nuevo en un rato.')), 'rose');
+    }
+
     function getCurrentPlanConfig() {
       return PLAN_CONFIG[state.plan] || PLAN_CONFIG.free;
     }
@@ -2355,12 +2583,12 @@
 
       const headerLabel = document.getElementById('header-plan-label');
       if (headerLabel) {
-        headerLabel.textContent = isPro ? 'PRO (USD 1.99)' : 'FREE';
+        headerLabel.textContent = isPro ? `PRO${getProPriceSuffix()}` : 'FREE';
       }
 
       const badge = document.getElementById('sidebar-plan-badge');
       if (badge) {
-        badge.textContent = isPro ? 'PRO · USD 1.99' : 'FREE';
+        badge.textContent = isPro ? ['PRO', getProPriceLabel()].filter(Boolean).join(' · ') : 'FREE';
         badge.className = isPro
           ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
           : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
@@ -2371,11 +2599,9 @@
       if (btnFree) {
         btnFree.textContent = !isPro ? 'Plan Free activo ($0)' : 'Cambiar a Plan Free ($0)';
       }
-      // Mientras no haya cobro, el botón Pro queda deshabilitado ("Próximamente").
-      // Solo se actualiza el texto si el usuario ya es Pro (p. ej. guardado en Firestore).
-      if (btnPro) {
-        btnPro.textContent = isPro ? 'Plan Pro activo (USD 1.99)' : 'Próximamente · USD 1.99';
-      }
+      const proPriceEl = document.getElementById('plan-pro-price');
+      if (proPriceEl) proPriceEl.textContent = billing.priceArs > 0 ? formatArs(billing.priceArs) : '—';
+      if (btnPro) renderProPlanButton(isPro);
 
       // Habilitar o poner en gris el checkbox de "+1 en este mercado" según el plan
       const alertCheckbox = document.getElementById('checkbox-alert-every-action');
@@ -2403,7 +2629,7 @@
             alertBadge.className = 'text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-500 border border-slate-700/70';
           }
           if (alertHint) {
-            alertHint.textContent = 'Exclusivo Plan Pro (USD 1.99)';
+            alertHint.textContent = `Exclusivo Plan Pro${getProPriceSuffix()}`;
             alertHint.className = 'text-[11px] text-slate-500';
           }
         }
@@ -3129,6 +3355,7 @@
       if (state.user?.uid !== user.uid) return; // cambió de usuario mientras tanto
       community.isAdmin = Boolean(result.ok && result.data?.admin);
       if (community.isAdmin) window.subscribeHiddenReports?.(true);
+      applyPlanVisualState(); // MP_ONLY_ADMINS: el botón Pro depende de si es admin
       renderCommunityFeed();
     }
 
@@ -3345,6 +3572,7 @@
         if (e.target.id === 'plan-modal') closePlanModal();
       });
       document.getElementById('btn-select-plan-free')?.addEventListener('click', () => selectUserPlan('free'));
+      document.getElementById('btn-select-plan-pro')?.addEventListener('click', handleProPlanButtonClick);
       document.getElementById('btn-open-plan-modal')?.addEventListener('click', () => {
         closeSidebar();
         openPlanModal();
@@ -3511,6 +3739,7 @@
     bindCommunityEvents();
     syncLiveMatchesFromBackend();
     setInterval(syncLiveMatchesFromBackend, 15000);
+    loadBillingConfig();
   </script>
 
   <script type="module">
@@ -3624,6 +3853,9 @@
       if (!uid) return;
       await setDoc(doc(db, 'users', uid), payload, { merge: true });
     };
+
+    // Después de un pago: volver a leer el plan y los datos desde Firestore
+    window.reloadUserData = () => loadUserDataFromFirestore(auth.currentUser);
 
     async function loadUserDataFromFirestore(user) {
       if (!user) return;

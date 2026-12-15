@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const crypto = require('crypto');
 const { initializeApp: initializeFirebaseApp, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -1024,6 +1025,346 @@ app.post('/api/admin/ban', requireFirebase, requireAuth, requireAdmin, async (re
   }
 });
 
+// ===================== Suscripción Pro (Mercado Pago, preapproval sin plan) =====================
+const MP_API = 'https://api.mercadopago.com';
+const MP_ACCESS_TOKEN = (process.env.MP_ACCESS_TOKEN || '').trim();
+const MP_WEBHOOK_SECRET = (process.env.MP_WEBHOOK_SECRET || '').trim();
+const MP_PRICE_ARS = Number(process.env.MP_PRICE_ARS || 0);
+const MP_TEST_PAYER_EMAIL = (process.env.MP_TEST_PAYER_EMAIL || '').trim();
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+const MP_ENABLED = process.env.MP_ENABLED === 'true';
+const MP_ONLY_ADMINS = process.env.MP_ONLY_ADMINS === 'true';
+const MP_CONFIGURED = Boolean(MP_ACCESS_TOKEN) && MP_PRICE_ARS > 0 && Boolean(PUBLIC_URL);
+const BILLING_ENDED_STATUSES = ['cancelled', 'paused'];
+
+if (MP_ENABLED && !MP_CONFIGURED) {
+  console.warn('⚠️  MP_ENABLED=true pero faltan MP_ACCESS_TOKEN, MP_PRICE_ARS o PUBLIC_URL: la suscripción queda deshabilitada.');
+}
+
+function isBillingEnabled() {
+  return MP_ENABLED && MP_CONFIGURED && firebaseReady;
+}
+
+// Llamada a la API de Mercado Pago. Si responde error, se loguea el body completo.
+async function mpFetch(method, apiPath, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(MP_API + apiPath, {
+      method,
+      headers: {
+        Authorization: `Bearer ${MP_ACCESS_TOKEN}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (_err) {
+      data = { raw: text };
+    }
+    if (!res.ok) {
+      console.error(`[mp] ${method} ${apiPath} → HTTP ${res.status}: ${text}`);
+    }
+    return { ok: res.ok, status: res.status, data };
+  } catch (err) {
+    console.error(`[mp] ${method} ${apiPath} falló: ${err.message}`);
+    return { ok: false, status: 0, data: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function isValidUid(uid) {
+  return typeof uid === 'string' && uid.length > 0 && uid.length <= 128 && !uid.includes('/');
+}
+
+function isPastDate(value) {
+  const ms = Date.parse(value || '');
+  return Number.isFinite(ms) && ms <= Date.now();
+}
+
+// GET /api/billing/config: público
+app.get('/api/billing/config', (_req, res) => {
+  res.json({
+    enabled: isBillingEnabled(),
+    priceArs: MP_PRICE_ARS > 0 ? MP_PRICE_ARS : 0,
+    onlyAdmins: MP_ONLY_ADMINS,
+  });
+});
+
+// POST /api/billing/subscribe: crea la suscripción (pending) y devuelve el link de pago
+app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    if (!isBillingEnabled()) return sendError(res, 503, 'La suscripción Pro todavía no está disponible.');
+    const uid = req.user.uid;
+    if (MP_ONLY_ADMINS && !(await isAdmin(uid))) {
+      return sendError(res, 403, 'La suscripción Pro todavía no está disponible para tu cuenta.');
+    }
+
+    const userSnap = await firestore.doc(`users/${uid}`).get();
+    if (userSnap.exists && userSnap.data()?.plan === 'pro') {
+      return sendError(res, 409, 'Ya tenés el plan Pro.');
+    }
+
+    const payerEmail = MP_TEST_PAYER_EMAIL || req.user.email || '';
+    if (!payerEmail) return sendError(res, 400, 'Tu cuenta no tiene un email para la suscripción.');
+
+    const result = await mpFetch('POST', '/preapproval', {
+      reason: 'Stats Tracker Pro',
+      external_reference: uid,
+      payer_email: payerEmail,
+      back_url: `${PUBLIC_URL}/?pago=ok`,
+      status: 'pending',
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: 'months',
+        transaction_amount: MP_PRICE_ARS,
+        currency_id: 'ARS',
+      },
+    });
+
+    const initPoint = result.data?.init_point;
+    if (!result.ok || !result.data?.id || !initPoint) {
+      return sendError(res, 502, 'Mercado Pago no pudo crear la suscripción. Probá de nuevo en un rato.');
+    }
+
+    await firestore.doc(`billing/${uid}`).set({
+      preapprovalId: String(result.data.id),
+      status: 'pending',
+      nextPaymentDate: null,
+      proUntil: null,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    console.log(`[mp] suscripción creada para ${uid}: ${result.data.id}`);
+    return res.json({ initPoint });
+  } catch (err) {
+    console.error('Error en POST /api/billing/subscribe:', err.message);
+    return sendError(res, 500, 'No se pudo iniciar la suscripción.');
+  }
+});
+
+// Firma del aviso: HMAC-SHA256 de "id:{data.id};request-id:{x-request-id};ts:{ts};"
+function verifyMpSignature(req) {
+  if (!MP_WEBHOOK_SECRET) return false;
+  let ts = '';
+  let v1 = '';
+  String(req.headers['x-signature'] || '')
+    .split(',')
+    .forEach((part) => {
+      const [key, ...rest] = part.split('=');
+      const value = rest.join('=').trim();
+      if (key.trim() === 'ts') ts = value;
+      if (key.trim() === 'v1') v1 = value;
+    });
+  if (!ts || !/^[0-9a-f]+$/i.test(v1)) return false;
+
+  let dataId = String(req.query['data.id'] ?? '');
+  if (/^[a-z0-9]+$/i.test(dataId)) dataId = dataId.toLowerCase();
+  const requestId = String(req.headers['x-request-id'] || '');
+
+  // Si falta data.id o x-request-id, esa parte no va en el manifest
+  let manifest = '';
+  if (dataId) manifest += `id:${dataId};`;
+  if (requestId) manifest += `request-id:${requestId};`;
+  manifest += `ts:${ts};`;
+
+  const expected = Buffer.from(crypto.createHmac('sha256', MP_WEBHOOK_SECRET).update(manifest).digest('hex'), 'hex');
+  const received = Buffer.from(v1, 'hex');
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+}
+
+// Suscripción: cada aviso vuelve a leer el estado actual en Mercado Pago (idempotente)
+async function handlePreapprovalNotification(preapprovalId) {
+  const result = await mpFetch('GET', `/preapproval/${encodeURIComponent(preapprovalId)}`);
+  if (!result.ok || !result.data) return;
+  const pre = result.data;
+  const uid = String(pre.external_reference || '');
+  if (!isValidUid(uid)) {
+    console.warn(`[mp] preapproval ${pre.id} sin external_reference válido`);
+    return;
+  }
+
+  const billingRef = firestore.doc(`billing/${uid}`);
+  const billingSnap = await billingRef.get();
+  const billing = billingSnap.exists ? billingSnap.data() : {};
+  const isCurrent = !billing.preapprovalId || String(billing.preapprovalId) === String(pre.id);
+  const status = String(pre.status || '');
+  const nextPaymentDate = pre.next_payment_date || null;
+
+  if (status === 'authorized') {
+    // Una suscripción autorizada pasa a ser la vigente, aunque se haya creado otra después
+    const batch = firestore.batch();
+    batch.set(firestore.doc(`users/${uid}`), { plan: 'pro', planSelected: true }, { merge: true });
+    batch.set(
+      billingRef,
+      { preapprovalId: String(pre.id), status, nextPaymentDate, proUntil: null, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+    await batch.commit();
+    console.log(`[mp] ${uid} Pro activo (preapproval ${pre.id})`);
+    return;
+  }
+
+  if (!isCurrent) {
+    console.log(`[mp] aviso de una suscripción anterior de ${uid} (${pre.id}, ${status}): se ignora`);
+    return;
+  }
+
+  if (BILLING_ENDED_STATUSES.includes(status)) {
+    // Si ya había una fecha de fin (p. ej. al cancelar desde la app), se mantiene
+    const alreadyEnded = BILLING_ENDED_STATUSES.includes(billing.status) && billing.proUntil;
+    const proUntil = alreadyEnded ? billing.proUntil : nextPaymentDate || new Date().toISOString();
+    await billingRef.set(
+      { preapprovalId: String(pre.id), status, nextPaymentDate, proUntil, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+    console.log(`[mp] ${uid} suscripción ${status}, Pro hasta ${proUntil}`);
+    return;
+  }
+
+  await billingRef.set(
+    { preapprovalId: String(pre.id), status, nextPaymentDate, updatedAt: FieldValue.serverTimestamp() },
+    { merge: true }
+  );
+}
+
+// A qué usuario corresponde un pago: por la suscripción o por external_reference
+async function resolvePaymentUid(payment) {
+  const preapprovalId = String(
+    payment.metadata?.preapproval_id || payment.point_of_interaction?.transaction_data?.subscription_id || ''
+  );
+  if (preapprovalId) {
+    const snap = await firestore.collection('billing').where('preapprovalId', '==', preapprovalId).limit(1).get();
+    if (!snap.empty) return snap.docs[0].id;
+  }
+  const ext = String(payment.external_reference || '');
+  if (isValidUid(ext) && (await firestore.doc(`billing/${ext}`).get()).exists) return ext;
+  return '';
+}
+
+// Pago: se guarda en el historial (también los rechazados). Mismo id → mismo documento.
+async function handlePaymentNotification(paymentId) {
+  const result = await mpFetch('GET', `/v1/payments/${encodeURIComponent(paymentId)}`);
+  if (!result.ok || !result.data) return;
+  const payment = result.data;
+  const uid = await resolvePaymentUid(payment);
+  if (!uid) {
+    console.warn(`[mp] pago ${payment.id} sin usuario asociado: no se guarda`);
+    return;
+  }
+  await firestore.doc(`billing/${uid}/payments/${String(payment.id)}`).set(
+    {
+      status: payment.status || '',
+      statusDetail: payment.status_detail || '',
+      amount: Number(payment.transaction_amount || 0),
+      currency: payment.currency_id || '',
+      date: payment.date_approved || payment.date_created || null,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+  console.log(`[mp] pago ${payment.id} de ${uid}: ${payment.status}`);
+}
+
+// POST /api/mp/webhook: la firma usa solo query y headers. Se responde 200 enseguida y se procesa después.
+app.post('/api/mp/webhook', (req, res) => {
+  if (!firebaseReady || !MP_ACCESS_TOKEN || !MP_WEBHOOK_SECRET) {
+    console.warn('[mp] webhook recibido pero Mercado Pago o Firebase no están configurados');
+    return sendError(res, 503, 'Servicio no disponible.');
+  }
+  if (!verifyMpSignature(req)) {
+    console.warn(`[mp] webhook con firma inválida (x-request-id: ${req.headers['x-request-id'] || '-'})`);
+    return sendError(res, 401, 'Firma inválida.');
+  }
+
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const type = String(body.type || req.query.type || req.query.topic || '');
+  const id = String(body.data?.id || req.query['data.id'] || '');
+  res.sendStatus(200);
+
+  setImmediate(async () => {
+    try {
+      if (!id) return;
+      if (type === 'subscription_preapproval') await handlePreapprovalNotification(id);
+      else if (type === 'payment') await handlePaymentNotification(id);
+    } catch (err) {
+      console.error(`[mp] error procesando aviso ${type} ${id}:`, err.message);
+    }
+  });
+});
+
+// GET /api/billing/status: estado de la suscripción; si terminó y pasó la fecha, vuelve a Free
+app.get('/api/billing/status', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const [billingSnap, userSnap] = await Promise.all([
+      firestore.doc(`billing/${uid}`).get(),
+      firestore.doc(`users/${uid}`).get(),
+    ]);
+    const billing = billingSnap.exists ? billingSnap.data() : null;
+    let plan = userSnap.exists && userSnap.data()?.plan === 'pro' ? 'pro' : 'free';
+
+    if (billing && plan === 'pro' && BILLING_ENDED_STATUSES.includes(billing.status) && isPastDate(billing.proUntil)) {
+      await firestore.doc(`users/${uid}`).set({ plan: 'free' }, { merge: true });
+      plan = 'free';
+      console.log(`[mp] ${uid} volvió a Free (Pro hasta ${billing.proUntil})`);
+    }
+
+    return res.json({
+      plan,
+      status: billing?.status || 'none',
+      preapprovalId: billing?.preapprovalId || null,
+      nextPaymentDate: billing?.nextPaymentDate || null,
+      proUntil: billing?.proUntil || null,
+    });
+  } catch (err) {
+    console.error('Error en GET /api/billing/status:', err.message);
+    return sendError(res, 500, 'No se pudo consultar tu suscripción.');
+  }
+});
+
+// POST /api/billing/cancel: cancela en Mercado Pago; sigue Pro hasta el próximo cobro
+app.post('/api/billing/cancel', requireFirebase, requireAuth, async (req, res) => {
+  try {
+    if (!MP_ACCESS_TOKEN) return sendError(res, 503, 'La suscripción Pro no está disponible en este momento.');
+    const uid = req.user.uid;
+    const billingRef = firestore.doc(`billing/${uid}`);
+    const billingSnap = await billingRef.get();
+    const billing = billingSnap.exists ? billingSnap.data() : null;
+    if (!billing?.preapprovalId) return sendError(res, 404, 'No tenés una suscripción activa.');
+    if (BILLING_ENDED_STATUSES.includes(billing.status)) {
+      return sendError(res, 409, 'Tu suscripción ya está cancelada.');
+    }
+
+    const preapprovalPath = `/preapproval/${encodeURIComponent(billing.preapprovalId)}`;
+    // La fecha del próximo cobro se lee antes de cancelar (después puede no venir)
+    const current = await mpFetch('GET', preapprovalPath);
+    const result = await mpFetch('PUT', preapprovalPath, { status: 'cancelled' });
+    if (!result.ok) return sendError(res, 502, 'Mercado Pago no pudo cancelar la suscripción. Probá de nuevo en un rato.');
+
+    const proUntil =
+      current.data?.next_payment_date ||
+      result.data?.next_payment_date ||
+      billing.nextPaymentDate ||
+      new Date().toISOString();
+    await billingRef.set(
+      { status: 'cancelled', proUntil, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+    console.log(`[mp] ${uid} canceló la suscripción; Pro hasta ${proUntil}`);
+    return res.json({ status: 'cancelled', proUntil });
+  } catch (err) {
+    console.error('Error en POST /api/billing/cancel:', err.message);
+    return sendError(res, 500, 'No se pudo cancelar la suscripción.');
+  }
+});
+
 // Errores del body (JSON mal formado o más de 10 kb) en las rutas de la API
 app.use('/api', (err, _req, res, next) => {
   if (err?.type === 'entity.too.large') return sendError(res, 413, 'El pedido es demasiado grande.');
@@ -1180,7 +1521,7 @@ app.get('/', (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Skill Score servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/matches, GET /api/player-stats, GET /api/firebase-config, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 
