@@ -870,6 +870,12 @@ app.post('/api/reports/:id/restore', requireFirebase, requireAuth, requireAdmin,
     const reportRef = getReportRef(req.params.id);
     const snap = await reportRef.get();
     if (!snap.exists) return sendError(res, 404, 'Reporte no encontrado.');
+    const authorUid = String(snap.data().authorUid || '');
+    if (authorUid && (await firestore.doc(`banned/${authorUid}`).get()).exists) {
+      return sendError(res, 409, 'El autor está baneado');
+    }
+    // Se borran también los reportes de abuso ya hechos, para que el contador arranque de cero de verdad
+    await firestore.recursiveDelete(reportRef.collection('flags'));
     await reportRef.update({ hidden: false, flags: 0 });
     console.log(`[reports] reporte ${reportRef.id} restaurado por ${req.user.uid}`);
     return res.json({ ok: true });
@@ -883,13 +889,15 @@ app.post('/api/reports/:id/restore', requireFirebase, requireAuth, requireAdmin,
 // DELETE /api/reports/:id: solo admin
 app.delete('/api/reports/:id', requireFirebase, requireAuth, requireAdmin, async (req, res) => {
   try {
-    const ref = firestore.collection('reports').doc(String(req.params.id));
+    const ref = getReportRef(req.params.id);
     const snap = await ref.get();
     if (!snap.exists) return sendError(res, 404, 'Reporte no encontrado.');
-    await ref.delete();
+    // Borra el reporte con sus subcolecciones (votes y flags), para no dejar documentos huérfanos
+    await firestore.recursiveDelete(ref);
     console.log(`[reports] reporte ${ref.id} borrado por ${req.user.uid}`);
     return res.json({ ok: true });
   } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
     console.error('Error en DELETE /api/reports:', err.message);
     return sendError(res, 500, 'No se pudo borrar el reporte.');
   }
@@ -902,6 +910,8 @@ app.post('/api/admin/ban', requireFirebase, requireAuth, requireAdmin, async (re
     const uid = String(body.uid ?? '').trim();
     const reason = String(body.reason ?? '').trim().slice(0, 300);
     if (!uid || uid.includes('/')) return sendError(res, 400, 'Falta un uid válido.');
+    if (uid === req.user.uid) return sendError(res, 400, 'No podés banearte a vos mismo.');
+    if (await isAdmin(uid)) return sendError(res, 400, 'No se puede banear a un administrador.');
 
     await firestore.doc(`banned/${uid}`).set({
       bannedAt: FieldValue.serverTimestamp(),
