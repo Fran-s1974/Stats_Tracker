@@ -1103,9 +1103,19 @@ app.post('/api/billing/subscribe', requireFirebase, requireAuth, async (req, res
   }
 });
 
-// Firma del aviso: HMAC-SHA256 de "id:{data.id};request-id:{x-request-id};ts:{ts};"
+const MP_WEBHOOK_MAX_AGE_MS = 10 * 60 * 1000; // avisos con ts de más de 10 minutos se rechazan
+
+// ts del header: Mercado Pago lo manda en segundos o en milisegundos según el aviso
+function parseMpTimestampMs(ts) {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n < 1e12 ? n * 1000 : n;
+}
+
+// Firma del aviso: HMAC-SHA256 de "id:{data.id};request-id:{x-request-id};ts:{ts};".
+// Devuelve '' si está bien, o el motivo del rechazo.
 function verifyMpSignature(req) {
-  if (!MP_WEBHOOK_SECRET) return false;
+  if (!MP_WEBHOOK_SECRET) return 'firma inválida';
   let ts = '';
   let v1 = '';
   String(req.headers['x-signature'] || '')
@@ -1116,7 +1126,7 @@ function verifyMpSignature(req) {
       if (key.trim() === 'ts') ts = value;
       if (key.trim() === 'v1') v1 = value;
     });
-  if (!ts || !/^[0-9a-f]+$/i.test(v1)) return false;
+  if (!ts || !/^[0-9a-f]+$/i.test(v1)) return 'firma inválida';
 
   let dataId = String(req.query['data.id'] ?? '');
   if (/^[a-z0-9]+$/i.test(dataId)) dataId = dataId.toLowerCase();
@@ -1130,7 +1140,12 @@ function verifyMpSignature(req) {
 
   const expected = Buffer.from(crypto.createHmac('sha256', MP_WEBHOOK_SECRET).update(manifest).digest('hex'), 'hex');
   const received = Buffer.from(v1, 'hex');
-  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+  if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) return 'firma inválida';
+
+  // El ts va firmado: si el aviso es viejo (o viene del futuro), se rechaza para que no se pueda reenviar
+  const tsMs = parseMpTimestampMs(ts);
+  if (tsMs === null || Math.abs(Date.now() - tsMs) > MP_WEBHOOK_MAX_AGE_MS) return 'aviso vencido';
+  return '';
 }
 
 // Lee la suscripción en Mercado Pago y actualiza billing/{uid} y users/{uid} (idempotente).
@@ -1257,13 +1272,15 @@ app.post('/api/mp/webhook', (req, res) => {
     console.warn('[mp-webhook] error: Mercado Pago o Firebase no están configurados (503)');
     return sendError(res, 503, 'Servicio no disponible.');
   }
-  if (!verifyMpSignature(req)) {
-    console.warn(`[mp-webhook] firma inválida (x-request-id: ${req.headers['x-request-id'] || '-'})`);
-    return sendError(res, 401, 'Firma inválida.');
+  const rejection = verifyMpSignature(req);
+  if (rejection) {
+    console.warn(`[mp-webhook] ${rejection} (x-request-id: ${req.headers['x-request-id'] || '-'})`);
+    return sendError(res, 401, rejection === 'aviso vencido' ? 'Aviso vencido.' : 'Firma inválida.');
   }
 
   const type = String(body.type || req.query.type || req.query.topic || '');
-  const id = String(body.data?.id || req.query['data.id'] || '');
+  // Solo el id de la query va firmado: el del body no se usa
+  const id = String(req.query['data.id'] || '');
   res.sendStatus(200);
 
   setImmediate(async () => {
