@@ -286,7 +286,7 @@
       <div class="px-6 py-4 border-b border-brand-border flex items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-extrabold text-white">Elegí tu plan en Stats Tracker</h2>
-          <p class="text-xs text-slate-400">
+          <p id="plan-modal-subtitle" class="text-xs text-slate-400">
             Arrancá gratis. El plan Pro llega pronto.
           </p>
         </div>
@@ -2348,6 +2348,7 @@
       enabled: false,
       priceArs: 0,
       onlyAdmins: false,
+      configLoaded: false,
       status: 'none', // estado de la suscripción del usuario logueado
       preapprovalId: null,
       proUntil: null,
@@ -2384,10 +2385,24 @@
       return new Date(ms).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
+    const PLAN_SUBTITLE_SOON = 'Arrancá gratis. El plan Pro llega pronto.';
+    const PLAN_SUBTITLE_AVAILABLE = 'Arrancá gratis o pasate a Pro cuando quieras.';
+    let lastProDisabledReason = null;
+
+    // Mismo flag de admin que usa Novedades (community.isAdmin, de /api/me)
+    function getProUnavailableReason() {
+      if (!billing.configLoaded) return 'todavía no cargó /api/billing/config';
+      if (!billing.enabled) return '/api/billing/config devolvió enabled: false';
+      if (billing.onlyAdmins && !community.isAdmin) {
+        if (!state.user) return 'solo admins y no hay sesión iniciada';
+        if (community.adminCheckPending) return 'esperando el chequeo de admin (/api/me)';
+        return 'solo admins y /api/me no confirmó que sos admin';
+      }
+      return '';
+    }
+
     function canSubscribeToPro() {
-      if (!billing.enabled) return false;
-      if (billing.onlyAdmins && !community.isAdmin) return false;
-      return true;
+      return getProUnavailableReason() === '';
     }
 
     function isBillingCancelled() {
@@ -2428,6 +2443,16 @@
       btn.textContent = text;
       btn.disabled = disabled;
       btn.className = `${PRO_BTN_BASE} ${cls}${billing.busy ? ' opacity-70' : ''}`;
+
+      const subtitle = document.getElementById('plan-modal-subtitle');
+      if (subtitle) subtitle.textContent = canSubscribeToPro() ? PLAN_SUBTITLE_AVAILABLE : PLAN_SUBTITLE_SOON;
+
+      // Diagnóstico en la consola del navegador: por qué el botón Pro no está habilitado
+      const reason = isPro ? '' : getProUnavailableReason();
+      if (reason !== lastProDisabledReason) {
+        lastProDisabledReason = reason;
+        if (reason && billing.configLoaded && !community.adminCheckPending) console.info(`[plan] botón Pro deshabilitado: ${reason}`);
+      }
       if (note) {
         note.textContent = noteText;
         note.classList.toggle('hidden', !noteText);
@@ -2446,7 +2471,8 @@
       } catch (_err) {
         // Sin configuración: el botón Pro queda en "Próximamente"
       }
-      applyPlanVisualState();
+      billing.configLoaded = true;
+      applyPlanVisualState(); // redibuja el botón Pro al terminar /api/billing/config
     }
 
     function applyBillingStatus(data) {
@@ -2893,6 +2919,7 @@
       hiddenReports: [],
       feedError: false,
       isAdmin: false,
+      adminCheckPending: false,
       tab: 'feed',
       onlyMatch: false,
       open: false,
@@ -3350,12 +3377,16 @@
       window.subscribeHiddenReports?.(false);
       renderCommunityForm();
       renderCommunityFeed();
+      community.adminCheckPending = Boolean(user);
+      applyPlanVisualState(); // al iniciar o cerrar sesión, el botón Pro se redibuja sin admin
       if (!user) return;
       const result = await apiFetch('/api/me');
-      if (state.user?.uid !== user.uid) return; // cambió de usuario mientras tanto
+      if (state.user?.uid !== user.uid) return; // cambió de usuario: la llamada nueva redibuja
+      community.adminCheckPending = false;
       community.isAdmin = Boolean(result.ok && result.data?.admin);
+      if (!result.ok) console.warn(`[comunidad] /api/me respondió ${result.status}: no se pudo confirmar si sos admin`);
       if (community.isAdmin) window.subscribeHiddenReports?.(true);
-      applyPlanVisualState(); // MP_ONLY_ADMINS: el botón Pro depende de si es admin
+      applyPlanVisualState(); // redibuja el botón Pro al terminar el chequeo de admin
       renderCommunityFeed();
     }
 
