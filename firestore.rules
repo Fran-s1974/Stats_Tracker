@@ -22,5 +22,13 @@ service cloud.firestore {
     }
     match /banned/{uid}    { allow read, write: if false; }
     match /userStats/{uid} { allow read, write: if false; }
+    match /billing/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+      match /payments/{p} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
   }
 }
