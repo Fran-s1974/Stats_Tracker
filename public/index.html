@@ -41,22 +41,6 @@
           <span>Live Tracker &amp; Espejo</span>
           <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald"></span>
         </button>
-
-        <!-- ESTADISTICAS DE JUGADOR (BLOQUEADO TEMPORALMENTE) -->
-        <div class="pt-2 border-t border-brand-border/60 space-y-1">
-          <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-500">Módulos</p>
-          <button
-            id="btn-nav-player-stats"
-            type="button"
-            disabled
-            aria-disabled="true"
-            data-nav-target="player-stats"
-            class="w-full flex items-center justify-between text-left px-3 py-2.5 rounded-xl text-slate-500 bg-brand-elevated/40 border border-brand-border/60 opacity-55 cursor-not-allowed select-none"
-          >
-            <span>Estadísticas Jugador</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">PRONTO</span>
-          </button>
-        </div>
       </nav>
 
       <div class="pt-3 border-t border-brand-border space-y-2">
@@ -645,126 +629,6 @@
       </section>
     </div>
 
-    <!-- Módulo 2: Estadísticas de Jugador (1 a 15 partidos) -->
-    <section id="module-player-stats" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-lg font-extrabold text-white">Estadísticas de Jugador · Últimos Partidos</h1>
-          <p class="text-xs text-slate-400">
-            Elegí un cruce, seleccioná un jugador de cada lado y ajustá de 1 a 15 partidos (sin efecto Super Sub)
-          </p>
-        </div>
-        <button
-          type="button"
-          data-nav-target="tracker"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-emerald-300 transition cursor-pointer"
-        >
-          ← Volver a Live Tracker
-        </button>
-      </div>
-
-      <div id="shared-filters-slot-stats"></div>
-
-      <div class="space-y-2">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Cruces disponibles</h2>
-        <div id="stats-matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-      </div>
-
-      <div id="stats-teams-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between border-b border-brand-border pb-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img id="stats-home-logo" src="" alt="" class="w-5 h-5 object-contain hidden" />
-              <span id="stats-home-title" class="text-xs font-extrabold text-white truncate">Equipo Local</span>
-            </div>
-            <span id="stats-home-count" class="text-[11px] font-mono text-slate-400">0</span>
-          </div>
-          <div id="stats-home-players" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
-        </div>
-
-        <div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between border-b border-brand-border pb-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <img id="stats-away-logo" src="" alt="" class="w-5 h-5 object-contain hidden" />
-              <span id="stats-away-title" class="text-xs font-extrabold text-white truncate">Equipo Visitante</span>
-            </div>
-            <span id="stats-away-count" class="text-[11px] font-mono text-slate-400">0</span>
-          </div>
-          <div id="stats-away-players" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <div id="stats-player-panel" class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-brand-border pb-4">
-          <div class="flex items-center gap-3.5">
-            <div class="w-14 h-14 rounded-full bg-brand-elevated border border-brand-border flex items-center justify-center text-lg font-black text-emerald-400" id="stats-player-avatar">
-              --
-            </div>
-            <div>
-              <h3 id="stats-player-name" class="text-lg font-extrabold text-white">Seleccioná un jugador</h3>
-              <p id="stats-player-meta" class="text-xs text-slate-400">Elegí un cruce y tocá un jugador de la izquierda o la derecha</p>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-end gap-3">
-            <div>
-              <label for="stats-market-select" class="block text-[11px] font-bold text-slate-400 mb-1">Estadística</label>
-              <select id="stats-market-select" class="bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white">
-                <option value="shots_total">Remates</option>
-                <option value="shots_on_target">Remates al arco</option>
-                <option value="fouls_committed">Faltas cometidas</option>
-                <option value="fouls_drawn">Faltas recibidas</option>
-                <option value="passes">Pases</option>
-                <option value="tackles">Entradas</option>
-                <option value="saves">Atajadas</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="stats-line-input" class="block text-[11px] font-bold text-slate-400 mb-1">Línea (+)</label>
-              <input id="stats-line-input" type="number" step="0.5" min="0.5" max="100" value="2.5" class="w-20 bg-brand-elevated border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-emerald-400 text-center" />
-            </div>
-
-            <div>
-              <label for="stats-limit-range" class="block text-[11px] font-bold text-slate-400 mb-1">
-                Partidos: <span id="stats-limit-label" class="text-emerald-400 font-mono">10</span> / 15
-              </label>
-              <input id="stats-limit-range" type="range" min="1" max="15" value="10" class="w-32 accent-emerald-500 cursor-pointer" />
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Promedio</div>
-            <div id="metric-avg" class="text-base font-mono font-extrabold text-white mt-0.5">0.00</div>
-          </div>
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Hit Rate</div>
-            <div id="metric-hit-rate" class="text-base font-mono font-extrabold text-emerald-400 mt-0.5">0% (0/0)</div>
-          </div>
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Promedio Mins</div>
-            <div id="metric-avg-mins" class="text-base font-mono font-extrabold text-white mt-0.5">0'</div>
-          </div>
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Ventana activa</div>
-            <div id="metric-window" class="text-base font-mono font-extrabold text-amber-400 mt-0.5">Últimos 10</div>
-          </div>
-        </div>
-
-        <div class="bg-brand-elevated/70 border border-brand-border rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between text-xs">
-            <span id="stats-chart-title" class="font-bold text-slate-200">Historial reciente</span>
-            <div class="flex items-center gap-3 text-[11px]">
-              <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Supera línea</span>
-              <span class="flex items-center gap-1 text-rose-400"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> Debajo</span>
-            </div>
-          </div>
-          <div id="stats-bars-container" class="grid gap-2 items-end h-44 pt-4 border-b border-brand-border/70 pb-2"></div>
-        </div>
-      </div>
-    </section>
   </main>
   </div>
 
@@ -3722,15 +3586,7 @@
       }
 
       document.querySelectorAll('[data-nav-target]').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          const target = btn.getAttribute('data-nav-target');
-          if (btn.disabled || btn.getAttribute('aria-disabled') === 'true' || target === 'player-stats') {
-            e.preventDefault();
-            showToast('Módulo en pausa', 'Estadísticas Jugador queda bloqueado por el momento.', 'amber');
-            return;
-          }
-          closeSidebar();
-        });
+        btn.addEventListener('click', () => closeSidebar());
       });
 
       document.getElementById('btn-open-sidebar')?.addEventListener('click', openSidebar);
