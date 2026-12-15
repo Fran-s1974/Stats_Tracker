@@ -1088,6 +1088,25 @@ function isPastDate(value) {
   return Number.isFinite(ms) && ms <= Date.now();
 }
 
+const BILLING_RESYNC_MS = 24 * 60 * 60 * 1000; // una suscripción autorizada se vuelve a consultar cada 24 h
+
+// updatedAt puede ser un Timestamp de Firestore o un texto ISO
+function getTimestampMs(value) {
+  if (value && typeof value.toMillis === 'function') return value.toMillis();
+  const ms = Date.parse(value || '');
+  return Number.isFinite(ms) ? ms : null;
+}
+
+// ¿Hay que consultar a Mercado Pago antes de responder el estado?
+function needsBillingSync(billing) {
+  if (!billing?.preapprovalId || billing.status === 'cancelled') return false;
+  if (billing.status !== 'authorized') return true;
+  // Autorizada: si pasó la fecha del cobro o hace más de 24 h que no se consulta
+  // (por si la cancelaron desde Mercado Pago y el webhook no llegó)
+  const updatedMs = getTimestampMs(billing.updatedAt);
+  return isPastDate(billing.nextPaymentDate) || updatedMs === null || Date.now() - updatedMs > BILLING_RESYNC_MS;
+}
+
 // GET /api/billing/config: público
 app.get('/api/billing/config', (_req, res) => {
   res.json({
@@ -1360,9 +1379,10 @@ app.get('/api/billing/status', requireFirebase, requireAuth, async (req, res) =>
     const billingRef = firestore.doc(`billing/${uid}`);
     let billingSnap = await billingRef.get();
 
-    // Plan B por si el webhook no llega: si la suscripción no está autorizada ni cancelada, se consulta a Mercado Pago
+    // Plan B por si el webhook no llega: se consulta a Mercado Pago si la suscripción no está autorizada ni cancelada,
+    // o si está autorizada pero pasó la fecha del cobro o hace más de 24 h que no se revisa
     const stored = billingSnap.exists ? billingSnap.data() : null;
-    if (MP_ACCESS_TOKEN && stored?.preapprovalId && !['authorized', 'cancelled'].includes(stored.status)) {
+    if (MP_ACCESS_TOKEN && needsBillingSync(stored)) {
       try {
         const result = await syncPreapproval(String(stored.preapprovalId));
         if (result.found && result.status !== stored.status) {
