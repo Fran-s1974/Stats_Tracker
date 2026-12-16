@@ -667,6 +667,32 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+// ---- Emails descartables: no se aceptan en el registro (lo controla la página) ni en la comunidad ----
+const DISPOSABLE_DOMAINS = [
+  '10mail.org', '10minutemail.com', '10minutemail.net', 'anonbox.net', 'burnermail.io', 'byom.de',
+  'discard.email', 'dispostable.com', 'dropmail.me', 'emailfake.com', 'emailondeck.com', 'fakeinbox.com',
+  'fakemail.net', 'getairmail.com', 'getnada.com', 'grr.la', 'guerrillamail.biz', 'guerrillamail.com',
+  'guerrillamail.de', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamailblock.com', 'harakirimail.com',
+  'inboxkitten.com', 'jetable.org', 'mail.gw', 'mail.tm', 'mailcatch.com', 'maildrop.cc', 'mailinator.com',
+  'mailnesia.com', 'mailpoof.com', 'mailsac.com', 'minuteinbox.com', 'mintemail.com', 'moakt.com', 'mohmal.com',
+  'mytemp.email', 'nada.email', 'pokemail.net', 'sharklasers.com', 'spam4.me', 'spamgourmet.com', 'temp-mail.io',
+  'temp-mail.org', 'tempail.com', 'tempmail.com', 'tempmail.net', 'tempmail.plus', 'tempmailo.com', 'tempr.email',
+  'throwawaymail.com', 'tmail.ws', 'tmpmail.net', 'tmpmail.org', 'trashmail.com', 'trashmail.de', 'trashmail.net',
+  'yopmail.com', 'yopmail.fr', 'yopmail.net',
+];
+const DISPOSABLE_EMAIL_MESSAGE = 'Usá un email permanente para participar en la comunidad.';
+
+// También cuenta los subdominios (x.mailinator.com)
+function isDisposableEmail(email) {
+  const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+  return Boolean(domain) && DISPOSABLE_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
+
+// GET /api/public-config: datos públicos que necesita la página (nunca secretos)
+app.get('/api/public-config', (_req, res) => {
+  res.json({ disposableDomains: DISPOSABLE_DOMAINS });
+});
+
 app.use('/api/reports', reportsRateLimiter);
 
 // POST /api/reports: publicar un reporte de jugador
@@ -678,6 +704,7 @@ app.post('/api/reports', requireFirebase, requireAuth, async (req, res) => {
     // a) Baneado
     const bannedSnap = await firestore.doc(`banned/${uid}`).get();
     if (bannedSnap.exists) return sendError(res, 403, 'Tu cuenta no puede publicar reportes.');
+    if (isDisposableEmail(req.user.email)) return sendError(res, 403, DISPOSABLE_EMAIL_MESSAGE);
 
     const official = await isAdmin(uid);
     const userRecord = await getAuth().getUser(uid);
@@ -800,6 +827,7 @@ async function checkParticipationBarriers(req) {
   const uid = req.user.uid;
   const bannedSnap = await firestore.doc(`banned/${uid}`).get();
   if (bannedSnap.exists) throw new HttpError(403, 'Tu cuenta no puede participar en la comunidad.');
+  if (isDisposableEmail(req.user.email)) throw new HttpError(403, DISPOSABLE_EMAIL_MESSAGE);
   const userIsAdmin = await isAdmin(uid);
   const isGoogle = req.user.firebase?.sign_in_provider === 'google.com';
   if (!userIsAdmin && !req.user.email_verified && !isGoogle) {
@@ -1498,7 +1526,7 @@ app.get('/api/live-matches', async (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Stats Tracker servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/me, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/me, GET /api/public-config, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 

@@ -1117,6 +1117,23 @@
       document.getElementById('auth-name-input')?.classList.toggle('border-rose-500/60', Boolean(message));
     }
 
+    // ---- Configuración pública del servidor (lista de emails descartables) ----
+    const publicConfig = { loaded: false, disposableDomains: [] };
+    async function loadPublicConfig() {
+      try {
+        const res = await fetch('/api/public-config');
+        const data = res.ok ? await res.json() : null;
+        if (Array.isArray(data?.disposableDomains)) publicConfig.disposableDomains = data.disposableDomains;
+      } catch (_err) {
+        // Sin la lista no se controla en la página; el servidor la controla igual en la comunidad
+      }
+      publicConfig.loaded = true;
+    }
+    function isDisposableEmail(email) {
+      const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+      return Boolean(domain) && publicConfig.disposableDomains.some((d) => domain === d || domain.endsWith(`.${d}`));
+    }
+
     // ---- Mayor de 18 y términos: obligatorios para crear una cuenta ----
     function areConsentBoxesChecked(prefix) {
       return Boolean(
@@ -3693,6 +3710,7 @@
       document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('auth-name-input')?.addEventListener('input', () => showNicknameError(''));
+      loadPublicConfig();
       ['register-age-checkbox', 'register-terms-checkbox', 'consent-age-checkbox', 'consent-terms-checkbox'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', renderRegisterConsentState);
       });
@@ -4291,6 +4309,11 @@
         if (nicknameError) {
           showNicknameError(nicknameError);
           nameInput?.focus();
+          return;
+        }
+        if (isDisposableEmail(email)) {
+          showToast('Usá un email permanente', 'No aceptamos emails temporales o descartables.', 'rose');
+          emailInput?.focus();
           return;
         }
         if (!areConsentBoxesChecked('register')) {
