@@ -253,13 +253,17 @@
 
           <form id="auth-email-form" class="space-y-3">
             <div id="auth-name-group" class="hidden space-y-1">
-              <label for="auth-name-input" class="block text-xs font-bold text-slate-200">Nombre o apodo</label>
+              <label for="auth-name-input" class="block text-xs font-bold text-slate-200">Apodo</label>
               <input
                 id="auth-name-input"
                 type="text"
+                maxlength="20"
+                autocomplete="nickname"
                 placeholder="Ej. Lucas_99"
                 class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
               />
+              <p id="auth-name-hint" class="text-[10px] text-slate-500">De 3 a 20 caracteres: letras, números y guion bajo.</p>
+              <p id="auth-name-error" class="hidden text-[11px] font-semibold text-rose-300"></p>
             </div>
 
             <div class="space-y-1">
@@ -1093,6 +1097,26 @@
       document.getElementById('auth-modal')?.classList.add('hidden');
     }
 
+    // ---- Apodo: de 3 a 20 caracteres, letras (con tildes y ñ), números y guion bajo, con al menos una letra ----
+    const NICKNAME_LETTERS = 'A-Za-zÁÉÍÓÚÜÑáéíóúüñ';
+    function getNicknameError(value) {
+      const name = String(value || '').trim();
+      if (!name) return 'Elegí un apodo para tu cuenta.';
+      if (name.length < 3 || name.length > 20) return 'El apodo tiene que tener entre 3 y 20 caracteres.';
+      if (!new RegExp(`^[${NICKNAME_LETTERS}0-9_]+$`).test(name)) {
+        return 'El apodo solo puede tener letras, números y guion bajo (_), sin espacios.';
+      }
+      if (!new RegExp(`[${NICKNAME_LETTERS}]`).test(name)) return 'El apodo tiene que tener al menos una letra.';
+      return '';
+    }
+    function showNicknameError(message) {
+      const el = document.getElementById('auth-name-error');
+      if (!el) return;
+      el.textContent = message || '';
+      el.classList.toggle('hidden', !message);
+      document.getElementById('auth-name-input')?.classList.toggle('border-rose-500/60', Boolean(message));
+    }
+
     // ---- Mayor de 18 y términos: obligatorios para crear una cuenta ----
     function areConsentBoxesChecked(prefix) {
       return Boolean(
@@ -1142,6 +1166,7 @@
           : 'Ingresá con tu cuenta para gestionar tu perfil y ranking';
       }
       if (nameGroup) nameGroup.classList.toggle('hidden', !isRegister);
+      showNicknameError('');
       document.getElementById('btn-auth-forgot-password')?.classList.toggle('hidden', isRegister);
       document.getElementById('auth-register-consent')?.classList.toggle('hidden', !isRegister);
       if (submitBtn) submitBtn.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
@@ -3667,6 +3692,7 @@
       document.getElementById('btn-community-form-toggle')?.addEventListener('click', () => setCommunityFormOpen(!community.formOpen));
       document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
+      document.getElementById('auth-name-input')?.addEventListener('input', () => showNicknameError(''));
       ['register-age-checkbox', 'register-terms-checkbox', 'consent-age-checkbox', 'consent-terms-checkbox'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', renderRegisterConsentState);
       });
@@ -4261,6 +4287,12 @@
 
       if (!email || !password) return;
       if (mode === 'register') {
+        const nicknameError = getNicknameError(displayName);
+        if (nicknameError) {
+          showNicknameError(nicknameError);
+          nameInput?.focus();
+          return;
+        }
         if (!areConsentBoxesChecked('register')) {
           showToast('Faltan confirmaciones', 'Confirmá que sos mayor de 18 años y que aceptás los términos.', 'amber');
           return;
