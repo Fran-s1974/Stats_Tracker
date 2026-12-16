@@ -194,6 +194,44 @@
           </div>
         </div>
 
+        <!-- Último paso de una cuenta nueva de Google creada desde "Iniciar sesión" -->
+        <div id="auth-consent-box" class="hidden space-y-4">
+          <div class="bg-brand-elevated border border-emerald-500/30 rounded-xl p-4 space-y-1">
+            <div class="text-[11px] font-bold uppercase text-emerald-400">Último paso</div>
+            <p class="text-xs text-slate-300">Para terminar de crear tu cuenta, confirmá estos dos puntos.</p>
+          </div>
+          <div class="space-y-2 text-[11px] text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input id="consent-age-checkbox" type="checkbox" class="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <span>Soy mayor de 18 años</span>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input id="consent-terms-checkbox" type="checkbox" class="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <span>
+                    Acepto los
+                    <a href="/terminos.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
+                    y la
+                    <a href="/privacidad.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Política de privacidad</a>
+                  </span>
+                </label>
+          </div>
+          <button
+            id="btn-consent-continue"
+            type="button"
+            disabled
+            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Continuar
+          </button>
+          <button
+            id="btn-consent-cancel"
+            type="button"
+            class="w-full py-2 px-4 rounded-xl text-xs font-bold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-300 transition cursor-pointer"
+          >
+            Cancelar y salir
+          </button>
+        </div>
+
         <!-- Vista de Login / Registro -->
         <div id="auth-form-box" class="space-y-4">
           <div class="grid grid-cols-2 gap-1.5 bg-brand-elevated p-1 rounded-xl border border-brand-border text-xs font-bold">
@@ -215,13 +253,17 @@
 
           <form id="auth-email-form" class="space-y-3">
             <div id="auth-name-group" class="hidden space-y-1">
-              <label for="auth-name-input" class="block text-xs font-bold text-slate-200">Nombre o apodo</label>
+              <label for="auth-name-input" class="block text-xs font-bold text-slate-200">Apodo</label>
               <input
                 id="auth-name-input"
                 type="text"
+                maxlength="20"
+                autocomplete="nickname"
                 placeholder="Ej. Lucas_99"
                 class="w-full bg-brand-elevated border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
               />
+              <p id="auth-name-hint" class="text-[10px] text-slate-500">De 3 a 20 caracteres: letras, números y guion bajo.</p>
+              <p id="auth-name-error" class="hidden text-[11px] font-semibold text-rose-300"></p>
             </div>
 
             <div class="space-y-1">
@@ -254,19 +296,30 @@
               </button>
             </div>
 
+            <div id="auth-register-consent" class="hidden space-y-2 text-[11px] text-slate-300">
+              <div id="register-captcha" class="flex justify-center empty:hidden"></div>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input id="register-age-checkbox" type="checkbox" class="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <span>Soy mayor de 18 años</span>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input id="register-terms-checkbox" type="checkbox" class="mt-0.5 accent-emerald-500 cursor-pointer" />
+                  <span>
+                    Acepto los
+                    <a href="/terminos.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
+                    y la
+                    <a href="/privacidad.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Política de privacidad</a>
+                  </span>
+                </label>
+            </div>
+
             <button
               id="btn-auth-submit"
               type="submit"
-              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Iniciar sesión
             </button>
-            <p id="auth-register-legal" class="hidden text-center text-[11px] text-slate-400">
-              Al registrarte aceptás los
-              <a href="/terminos.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
-              y la
-              <a href="/privacidad.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Política de privacidad</a>
-            </p>
           </form>
 
           <div class="relative py-1 flex items-center justify-center">
@@ -278,7 +331,7 @@
           <button
             id="btn-auth-google"
             type="button"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-white transition cursor-pointer"
+            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-brand-elevated hover:bg-slate-800 border border-brand-border text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Continuar con Google
           </button>
@@ -485,6 +538,23 @@
       <!-- Zona principal: Ticket Espejo + Seguimiento -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Armar Ticket Espejo -->
+        <!-- Email sin verificar (cuenta con email y contraseña): reemplaza al armado de tickets -->
+        <div id="verify-email-gate" class="hidden lg:col-span-5 bg-brand-card border border-amber-500/40 rounded-2xl p-5 space-y-3">
+          <h2 class="text-base font-extrabold text-white">Verificá tu email para empezar a usar Stats Tracker</h2>
+          <p class="text-xs text-slate-400">
+            Te mandamos un mail con un link de verificación. Tocalo y después volvé acá. Si no lo ves, revisá spam.
+          </p>
+          <p id="verify-email-gate-address" class="text-xs font-bold text-amber-300 break-all"></p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-gate-resend" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer">
+              Reenviar mail
+            </button>
+            <button id="btn-gate-check" type="button" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+              Ya lo verifiqué
+            </button>
+          </div>
+        </div>
+
         <div id="ticket-builder" class="scroll-mt-4 lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -867,6 +937,7 @@
           ></textarea>
         </div>
 
+        <div id="community-captcha" class="flex justify-center empty:hidden"></div>
         <button id="btn-community-publish" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
           Publicar
         </button>
@@ -921,6 +992,7 @@
       user: null,
       planSelected: false,
       acceptedRulesAt: '',
+      awaitingConsent: false, // cuenta nueva de Google esperando los checkboxes (último paso)
       filters: {
         league: 'ALL',
         status: 'ALL',
@@ -978,6 +1050,13 @@
       }
       resendBtn?.classList.toggle('hidden', emailVerification.verified);
       if (emailVerification.verified) document.getElementById('community-verify-box')?.classList.add('hidden');
+
+      // Sin verificar no se puede armar tickets: el panel ocupa su lugar
+      const blocked = emailVerification.needed && !emailVerification.verified;
+      document.getElementById('verify-email-gate')?.classList.toggle('hidden', !blocked);
+      document.getElementById('ticket-builder')?.classList.toggle('hidden', blocked);
+      const addressEl = document.getElementById('verify-email-gate-address');
+      if (addressEl) addressEl.textContent = blocked ? state.user?.email || '' : '';
     }
     function isEmailNotVerifiedError(result) {
       return result?.status === 403 && /^Verificá tu email/.test(String(result?.data?.error || ''));
@@ -994,6 +1073,7 @@
       const btn = document.getElementById('btn-connect');
       const loggedBox = document.getElementById('auth-logged-in-box');
       const formBox = document.getElementById('auth-form-box');
+      const consentBox = document.getElementById('auth-consent-box');
       const emailEl = document.getElementById('auth-current-user-email');
       const nameEl = document.getElementById('auth-current-user-name');
 
@@ -1014,11 +1094,14 @@
         state.leaderboard.userName = user.displayName || (user.email ? user.email.split('@')[0] : 'Vos');
         if (emailEl) emailEl.textContent = user.email || 'Cuenta activa';
         if (nameEl) nameEl.textContent = user.displayName ? `Usuario: ${user.displayName}` : 'Autenticado con Firebase';
-        loggedBox?.classList.remove('hidden');
+        loggedBox?.classList.toggle('hidden', Boolean(state.awaitingConsent));
+        consentBox?.classList.toggle('hidden', !state.awaitingConsent);
         formBox?.classList.add('hidden');
       } else {
+        state.awaitingConsent = false;
         state.leaderboard.userName = 'Vos';
         loggedBox?.classList.add('hidden');
+        consentBox?.classList.add('hidden');
         formBox?.classList.remove('hidden');
       }
 
@@ -1035,7 +1118,157 @@
     }
 
     function closeAuthModal() {
+      // Una cuenta nueva de Google sin el último paso no puede cerrar el modal: confirma o cancela
+      if (state.awaitingConsent) return;
       document.getElementById('auth-modal')?.classList.add('hidden');
+    }
+
+    // ---- Apodo: de 3 a 20 caracteres, letras (con tildes y ñ), números y guion bajo, con al menos una letra ----
+    const NICKNAME_LETTERS = 'A-Za-zÁÉÍÓÚÜÑáéíóúüñ';
+    function getNicknameError(value) {
+      const name = String(value || '').trim();
+      if (!name) return 'Elegí un apodo para tu cuenta.';
+      if (name.length < 3 || name.length > 20) return 'El apodo tiene que tener entre 3 y 20 caracteres.';
+      if (!new RegExp(`^[${NICKNAME_LETTERS}0-9_]+$`).test(name)) {
+        return 'El apodo solo puede tener letras, números y guion bajo (_), sin espacios.';
+      }
+      if (!new RegExp(`[${NICKNAME_LETTERS}]`).test(name)) return 'El apodo tiene que tener al menos una letra.';
+      return '';
+    }
+    function showNicknameError(message) {
+      const el = document.getElementById('auth-name-error');
+      if (!el) return;
+      el.textContent = message || '';
+      el.classList.toggle('hidden', !message);
+      document.getElementById('auth-name-input')?.classList.toggle('border-rose-500/60', Boolean(message));
+    }
+
+    // ---- Configuración pública del servidor (emails descartables y clave pública del captcha) ----
+    const publicConfig = { loaded: false, disposableDomains: [], turnstileSiteKey: '' };
+    async function loadPublicConfig() {
+      try {
+        const res = await fetch('/api/public-config');
+        const data = res.ok ? await res.json() : null;
+        if (Array.isArray(data?.disposableDomains)) publicConfig.disposableDomains = data.disposableDomains;
+        publicConfig.turnstileSiteKey = String(data?.turnstileSiteKey || '');
+      } catch (_err) {
+        // Sin la lista no se controla en la página; el servidor la controla igual en la comunidad
+      }
+      publicConfig.loaded = true;
+      if (isRegisterModeActive()) renderCaptcha('register', 'register-captcha');
+      if (community.formOpen && state.user) renderCaptcha('community', 'community-captcha');
+    }
+
+    // ---- Captcha (Cloudflare Turnstile): solo si el servidor tiene la clave configurada ----
+    const captcha = { scriptPromise: null, widgets: {}, tokens: {} };
+    function isCaptchaEnabled() {
+      return Boolean(publicConfig.turnstileSiteKey);
+    }
+    function loadTurnstileScript() {
+      if (window.turnstile) return Promise.resolve(window.turnstile);
+      if (!captcha.scriptPromise) {
+        captcha.scriptPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.onload = () => resolve(window.turnstile);
+          script.onerror = () => {
+            captcha.scriptPromise = null;
+            reject(new Error('No se pudo cargar el captcha'));
+          };
+          document.head.appendChild(script);
+        });
+      }
+      return captcha.scriptPromise;
+    }
+    // Dibuja el widget una sola vez por lugar ('register' o 'community')
+    async function renderCaptcha(name, containerId) {
+      if (!isCaptchaEnabled() || name in captcha.widgets) return;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      captcha.widgets[name] = null;
+      try {
+        const turnstile = await loadTurnstileScript();
+        captcha.widgets[name] = turnstile.render(container, {
+          sitekey: publicConfig.turnstileSiteKey,
+          theme: 'dark',
+          language: 'es',
+          callback: (token) => {
+            captcha.tokens[name] = token;
+          },
+          'expired-callback': () => {
+            captcha.tokens[name] = '';
+          },
+          'error-callback': () => {
+            captcha.tokens[name] = '';
+          },
+        });
+      } catch (_err) {
+        delete captcha.widgets[name];
+      }
+    }
+    function getCaptchaToken(name) {
+      return captcha.tokens[name] || '';
+    }
+    // Cada token sirve una sola vez: después de usarlo se pide otro
+    function resetCaptcha(name) {
+      captcha.tokens[name] = '';
+      const widgetId = captcha.widgets[name];
+      if (widgetId !== undefined && widgetId !== null) {
+        try {
+          window.turnstile?.reset(widgetId);
+        } catch (_err) {
+          // El widget se vuelve a dibujar la próxima vez
+        }
+      }
+    }
+    async function verifyCaptchaToken(token) {
+      try {
+        const res = await fetch('/api/verify-captcha', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, error: data?.error || 'No pudimos verificar que no seas un robot. Probá de nuevo.' };
+      } catch (_err) {
+        return { ok: false, error: 'No se pudo conectar con el servidor.' };
+      }
+    }
+    function isDisposableEmail(email) {
+      const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+      return Boolean(domain) && publicConfig.disposableDomains.some((d) => domain === d || domain.endsWith(`.${d}`));
+    }
+
+    // ---- Mayor de 18 y términos: obligatorios para crear una cuenta ----
+    function areConsentBoxesChecked(prefix) {
+      return Boolean(
+        document.getElementById(`${prefix}-age-checkbox`)?.checked &&
+          document.getElementById(`${prefix}-terms-checkbox`)?.checked
+      );
+    }
+    function isRegisterModeActive() {
+      return document.getElementById('auth-email-form')?.getAttribute('data-mode') === 'register';
+    }
+    // En "Registrarse", "Crear cuenta" y "Continuar con Google" quedan deshabilitados hasta tildar los dos
+    function renderRegisterConsentState() {
+      const blocked = isRegisterModeActive() && !areConsentBoxesChecked('register');
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const googleBtn = document.getElementById('btn-auth-google');
+      if (submitBtn) submitBtn.disabled = blocked;
+      if (googleBtn) googleBtn.disabled = blocked;
+      const continueBtn = document.getElementById('btn-consent-continue');
+      if (continueBtn) continueBtn.disabled = !areConsentBoxesChecked('consent');
+    }
+    function showAuthConsentStep(show) {
+      state.awaitingConsent = Boolean(show);
+      ['consent-age-checkbox', 'consent-terms-checkbox'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = false;
+      });
+      renderRegisterConsentState();
+      updateAuthUI(state.user);
+      if (show) document.getElementById('auth-modal')?.classList.remove('hidden');
     }
 
     function setAuthMode(mode) {
@@ -1056,9 +1289,12 @@
           : 'Ingresá con tu cuenta para gestionar tu perfil y ranking';
       }
       if (nameGroup) nameGroup.classList.toggle('hidden', !isRegister);
+      showNicknameError('');
       document.getElementById('btn-auth-forgot-password')?.classList.toggle('hidden', isRegister);
-      document.getElementById('auth-register-legal')?.classList.toggle('hidden', !isRegister);
+      document.getElementById('auth-register-consent')?.classList.toggle('hidden', !isRegister);
+      if (isRegister) renderCaptcha('register', 'register-captcha');
       if (submitBtn) submitBtn.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
+      renderRegisterConsentState();
 
       if (tabLogin && tabRegister) {
         if (isRegister) {
@@ -2293,6 +2529,8 @@
     async function persistCurrentUserData() {
       saveLeaderboardState();
       if (!state.user || typeof window.saveUserDataToFirestore !== 'function') return false;
+      if (state.awaitingConsent) return false;
+      if (emailVerification.needed && !emailVerification.verified) return false;
       if (state.historyTickets.length > MAX_HISTORY_TICKETS) {
         state.historyTickets = state.historyTickets.slice(0, MAX_HISTORY_TICKETS);
       }
@@ -3148,6 +3386,7 @@
       }
       document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn || !community.formOpen);
       if (!loggedIn) return;
+      if (community.formOpen) renderCaptcha('community', 'community-captcha');
 
       // Buscador de partido: mientras se escribe no se pisa el input (el feed se actualiza cada 15 s)
       const match = getCommunityMatch();
@@ -3243,6 +3482,9 @@
         openRulesModal(true);
         return;
       }
+      if (isCaptchaEnabled() && !getCaptchaToken('community')) {
+        return showToast('Falta la verificación', 'Completá la verificación anti-robots para publicar.', 'amber');
+      }
 
       const status = community.status;
       const noteEl = document.getElementById('community-note');
@@ -3260,8 +3502,10 @@
           status,
           source: document.getElementById('community-source-select')?.value || 'other',
           note: noteEl?.value || '',
+          captchaToken: getCaptchaToken('community'),
         },
       });
+      resetCaptcha('community');
       community.publishing = false;
       if (btn) {
         btn.disabled = false;
@@ -3579,6 +3823,26 @@
       document.getElementById('btn-community-form-toggle')?.addEventListener('click', () => setCommunityFormOpen(!community.formOpen));
       document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
+      document.getElementById('btn-gate-resend')?.addEventListener('click', () => window.resendVerificationEmail?.());
+      document.getElementById('btn-gate-check')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Revisando…';
+        // reload + getIdToken(true): el token nuevo ya dice email_verified y Firestore lo acepta
+        const verified = await window.recheckEmailVerification?.();
+        btn.disabled = false;
+        btn.textContent = 'Ya lo verifiqué';
+        if (verified) {
+          showToast('Email verificado', 'Ya podés usar Stats Tracker.', 'emerald');
+        } else {
+          showToast('Todavía sin verificar', 'Tocá el link del mail que te mandamos y probá de nuevo.', 'amber');
+        }
+      });
+      document.getElementById('auth-name-input')?.addEventListener('input', () => showNicknameError(''));
+      loadPublicConfig();
+      ['register-age-checkbox', 'register-terms-checkbox', 'consent-age-checkbox', 'consent-terms-checkbox'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('change', renderRegisterConsentState);
+      });
 
       const matchInput = document.getElementById('community-match-input');
       const matchResults = document.getElementById('community-match-results');
@@ -4100,13 +4364,25 @@
     // Después de un pago: volver a leer el plan y los datos desde Firestore
     window.reloadUserData = () => loadUserDataFromFirestore(auth.currentUser);
 
+    // Mayor de 18 y términos aceptados: se guardan al crear el documento del usuario
+    let pendingConsent = null;
+    function stampConsent() {
+      const now = new Date().toISOString();
+      pendingConsent = { ageConfirmedAt: now, termsAcceptedAt: now };
+    }
+
     async function loadUserDataFromFirestore(user) {
       if (!user) return;
       try {
         const snap = await getDoc(doc(db, 'users', user.uid));
         if (snap.exists()) {
           applyUserCloudData(snap.data());
+        } else if (!pendingConsent) {
+          // Cuenta nueva sin los checkboxes (Google desde "Iniciar sesión"): último paso antes de crearla
+          showAuthConsentStep(true);
         } else {
+          const consent = pendingConsent;
+          pendingConsent = null;
           const defaultName = user.displayName || (user.email ? user.email.split('@')[0] : 'Vos');
           const initialData = {
             activeTickets: [],
@@ -4125,6 +4401,7 @@
           await window.saveUserDataToFirestore(user.uid, {
             email: user.email || '',
             ...initialData,
+            ...consent,
             createdAt: new Date().toISOString(),
           });
         }
@@ -4135,6 +4412,7 @@
 
     onAuthStateChanged(auth, async (user) => {
       updateAuthUI(user);
+      if (user && !user.emailVerified) window.recheckEmailVerification?.();
       if (user) {
         await loadUserDataFromFirestore(user);
       } else {
@@ -4156,6 +4434,37 @@
       const displayName = String(nameInput?.value || '').trim();
 
       if (!email || !password) return;
+      if (mode === 'register') {
+        const nicknameError = getNicknameError(displayName);
+        if (nicknameError) {
+          showNicknameError(nicknameError);
+          nameInput?.focus();
+          return;
+        }
+        if (isDisposableEmail(email)) {
+          showToast('Usá un email permanente', 'No aceptamos emails temporales o descartables.', 'rose');
+          emailInput?.focus();
+          return;
+        }
+        if (!areConsentBoxesChecked('register')) {
+          showToast('Faltan confirmaciones', 'Confirmá que sos mayor de 18 años y que aceptás los términos.', 'amber');
+          return;
+        }
+        if (isCaptchaEnabled()) {
+          const token = getCaptchaToken('register');
+          if (!token) {
+            showToast('Falta la verificación', 'Completá la verificación anti-robots para crear tu cuenta.', 'amber');
+            return;
+          }
+          const captchaResult = await verifyCaptchaToken(token);
+          resetCaptcha('register');
+          if (!captchaResult.ok) {
+            showToast('No se pudo verificar', captchaResult.error, 'rose');
+            return;
+          }
+        }
+        stampConsent();
+      }
 
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -4197,11 +4506,12 @@
             : err?.code === 'auth/weak-password'
             ? 'La contraseña debe tener al menos 6 caracteres.'
             : err?.message || 'No se pudo completar la autenticación.';
+        pendingConsent = null;
         showToast('Error de acceso', msg, 'rose');
       } finally {
         if (submitBtn) {
-          submitBtn.disabled = false;
           submitBtn.textContent = mode === 'register' ? 'Crear cuenta' : 'Iniciar sesión';
+          renderRegisterConsentState();
         }
       }
     });
@@ -4235,6 +4545,13 @@
     });
 
     document.getElementById('btn-auth-google')?.addEventListener('click', async () => {
+      if (isRegisterModeActive()) {
+        if (!areConsentBoxesChecked('register')) {
+          showToast('Faltan confirmaciones', 'Confirmá que sos mayor de 18 años y que aceptás los términos.', 'amber');
+          return;
+        }
+        stampConsent();
+      }
       try {
         await signInWithPopup(auth, googleProvider);
         showToast('Conectado con Google', 'Tu sesión quedó activa.', 'emerald');
@@ -4244,8 +4561,39 @@
           err?.code === 'auth/popup-closed-by-user'
             ? 'Cerraste la ventana de Google antes de terminar.'
             : err?.message || 'No se pudo iniciar sesión con Google.';
+        pendingConsent = null;
         showToast('Error con Google', msg, 'rose');
       }
+    });
+
+    document.getElementById('btn-consent-continue')?.addEventListener('click', async () => {
+      const user = auth.currentUser;
+      if (!user || !areConsentBoxesChecked('consent')) return;
+      stampConsent();
+      showAuthConsentStep(false);
+      await loadUserDataFromFirestore(user);
+      closeAuthModal();
+      showToast('Cuenta creada', 'Ya podés usar Stats Tracker.', 'emerald');
+    });
+
+    // Cancelar: si la cuenta se acaba de crear, se borra; si no, solo se cierra la sesión
+    const NEW_ACCOUNT_WINDOW_MS = 30 * 60 * 1000;
+    document.getElementById('btn-consent-cancel')?.addEventListener('click', async () => {
+      const user = auth.currentUser;
+      showAuthConsentStep(false);
+      closeAuthModal();
+      if (!user) return;
+      const createdMs = Date.parse(user.metadata?.creationTime || '');
+      try {
+        if (Number.isFinite(createdMs) && Date.now() - createdMs < NEW_ACCOUNT_WINDOW_MS) {
+          await user.delete();
+        } else {
+          await signOut(auth);
+        }
+      } catch (_err) {
+        await signOut(auth);
+      }
+      showToast('Registro cancelado', 'No se creó tu cuenta.', 'amber');
     });
 
     document.getElementById('btn-auth-logout')?.addEventListener('click', async () => {
