@@ -538,6 +538,23 @@
       <!-- Zona principal: Ticket Espejo + Seguimiento -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Armar Ticket Espejo -->
+        <!-- Email sin verificar (cuenta con email y contraseña): reemplaza al armado de tickets -->
+        <div id="verify-email-gate" class="hidden lg:col-span-5 bg-brand-card border border-amber-500/40 rounded-2xl p-5 space-y-3">
+          <h2 class="text-base font-extrabold text-white">Verificá tu email para empezar a usar Stats Tracker</h2>
+          <p class="text-xs text-slate-400">
+            Te mandamos un mail con un link de verificación. Tocalo y después volvé acá. Si no lo ves, revisá spam.
+          </p>
+          <p id="verify-email-gate-address" class="text-xs font-bold text-amber-300 break-all"></p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-gate-resend" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer">
+              Reenviar mail
+            </button>
+            <button id="btn-gate-check" type="button" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+              Ya lo verifiqué
+            </button>
+          </div>
+        </div>
+
         <div id="ticket-builder" class="scroll-mt-4 lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -1033,6 +1050,13 @@
       }
       resendBtn?.classList.toggle('hidden', emailVerification.verified);
       if (emailVerification.verified) document.getElementById('community-verify-box')?.classList.add('hidden');
+
+      // Sin verificar no se puede armar tickets: el panel ocupa su lugar
+      const blocked = emailVerification.needed && !emailVerification.verified;
+      document.getElementById('verify-email-gate')?.classList.toggle('hidden', !blocked);
+      document.getElementById('ticket-builder')?.classList.toggle('hidden', blocked);
+      const addressEl = document.getElementById('verify-email-gate-address');
+      if (addressEl) addressEl.textContent = blocked ? state.user?.email || '' : '';
     }
     function isEmailNotVerifiedError(result) {
       return result?.status === 403 && /^Verificá tu email/.test(String(result?.data?.error || ''));
@@ -2506,6 +2530,7 @@
       saveLeaderboardState();
       if (!state.user || typeof window.saveUserDataToFirestore !== 'function') return false;
       if (state.awaitingConsent) return false;
+      if (emailVerification.needed && !emailVerification.verified) return false;
       if (state.historyTickets.length > MAX_HISTORY_TICKETS) {
         state.historyTickets = state.historyTickets.slice(0, MAX_HISTORY_TICKETS);
       }
@@ -3798,6 +3823,21 @@
       document.getElementById('btn-community-form-toggle')?.addEventListener('click', () => setCommunityFormOpen(!community.formOpen));
       document.getElementById('btn-community-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
       document.getElementById('btn-auth-resend-verification')?.addEventListener('click', () => window.resendVerificationEmail?.());
+      document.getElementById('btn-gate-resend')?.addEventListener('click', () => window.resendVerificationEmail?.());
+      document.getElementById('btn-gate-check')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Revisando…';
+        // reload + getIdToken(true): el token nuevo ya dice email_verified y Firestore lo acepta
+        const verified = await window.recheckEmailVerification?.();
+        btn.disabled = false;
+        btn.textContent = 'Ya lo verifiqué';
+        if (verified) {
+          showToast('Email verificado', 'Ya podés usar Stats Tracker.', 'emerald');
+        } else {
+          showToast('Todavía sin verificar', 'Tocá el link del mail que te mandamos y probá de nuevo.', 'amber');
+        }
+      });
       document.getElementById('auth-name-input')?.addEventListener('input', () => showNicknameError(''));
       loadPublicConfig();
       ['register-age-checkbox', 'register-terms-checkbox', 'consent-age-checkbox', 'consent-terms-checkbox'].forEach((id) => {
@@ -4372,6 +4412,7 @@
 
     onAuthStateChanged(auth, async (user) => {
       updateAuthUI(user);
+      if (user && !user.emailVerified) window.recheckEmailVerification?.();
       if (user) {
         await loadUserDataFromFirestore(user);
       } else {
