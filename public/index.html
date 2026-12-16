@@ -128,6 +128,13 @@
           <span id="header-plan-label">Plan Free</span>
         </button>
         <button
+          id="btn-my-stats"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
+        >
+          Mis estadísticas
+        </button>
+        <button
           id="btn-connect"
           type="button"
           class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border text-white transition cursor-pointer"
@@ -378,6 +385,10 @@
                 <span class="text-emerald-400 font-bold">✓</span>
                 <span>Historial de tus tickets cerrados</span>
               </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">✓</span>
+                <span>Estadísticas básicas (Profit, Loss, % de acierto y rachas)</span>
+              </li>
               <li class="flex items-start gap-2 text-slate-500">
                 <span class="font-bold">✕</span>
                 <span>Alertas por +1 acción y campanita de minutos (exclusivo Pro)</span>
@@ -418,6 +429,10 @@
               <li class="flex items-start gap-2">
                 <span class="text-amber-400 font-bold">★</span>
                 <span>Hasta 25 tickets activos en seguimiento</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-amber-400 font-bold">★</span>
+                <span>Estadísticas detalladas por mercado y evolución mensual</span>
               </li>
             </ul>
           </div>
@@ -767,6 +782,38 @@
         <button id="btn-accept-rules" type="button" disabled class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
           Aceptar
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Mis estadísticas (se calcula en el navegador con historyTickets) -->
+  <div id="my-stats-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="text-base font-extrabold text-white">Mis estadísticas</h2>
+          <div class="inline-flex rounded-lg border border-brand-border overflow-hidden text-[11px] font-bold">
+            <button type="button" data-stats-period="month" class="my-stats-period-btn px-3 py-1 cursor-pointer">Este mes</button>
+            <button type="button" data-stats-period="all" class="my-stats-period-btn px-3 py-1 cursor-pointer">Todo</button>
+          </div>
+        </div>
+        <button
+          id="btn-close-my-stats"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
+          aria-label="Cerrar mis estadísticas"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div id="my-stats-basic"></div>
+        <div id="my-stats-detail"></div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-brand-border bg-brand-elevated/50 text-[11px] text-slate-500">
+        Calculado sobre tus últimos 200 tickets cerrados.
       </div>
     </div>
   </div>
@@ -2737,6 +2784,7 @@
       if (typeof renderActiveTickets === 'function') {
         renderActiveTickets();
       }
+      if (isMyStatsModalOpen()) renderMyStatsModal();
     }
 
     function openPlanModal() {
@@ -2797,12 +2845,27 @@
       showToast('Ticket en seguimiento', 'Ya podés ver el ticket activo en el panel derecho.', 'emerald');
     }
 
+    // Valor de la estadística al cerrar el ticket. null si el partido o el jugador ya no están en los datos
+    // (por ejemplo, un partido que terminó hace más de 3 h o una selección general sin jugador).
+    function getSelectionFinalResult(sel) {
+      const liveMatch = state.matches.find((m) => String(m.id) === String(sel?.matchId));
+      const hasPlayer = sel?.playerId !== undefined && sel?.playerId !== null && sel?.playerId !== '';
+      const player = hasPlayer ? liveMatch?.players?.find((p) => String(p.id) === String(sel.playerId)) : null;
+      const raw = player?.stats?.[sel.market];
+      const finalValue = raw === undefined || raw === null || raw === '' ? NaN : Number(raw);
+      const target = Number(sel?.target);
+      if (!Number.isFinite(finalValue)) return { finalValue: null, hit: null };
+      return { finalValue, hit: Number.isFinite(target) ? finalValue >= target : null };
+    }
+
     function closeTicket(ticketId, outcome) {
       const idx = state.activeTickets.findIndex((t) => t.id === ticketId);
       if (idx === -1) return;
       const [closed] = state.activeTickets.splice(idx, 1);
+      const selections = Array.isArray(closed.selections) ? closed.selections : [];
       state.historyTickets.unshift({
         ...closed,
+        selections: selections.map((sel) => ({ ...sel, ...getSelectionFinalResult(sel) })),
         outcome,
         closedAt: new Date().toISOString(),
       });
@@ -2876,9 +2939,302 @@
       showToast('Ticket eliminado', 'El ticket fue borrado del historial.', 'rose');
     }
 
+    // ===== Mis estadísticas =====
+    const MY_STATS_DETAIL_SINCE = '16 de diciembre de 2026'; // desde acá se guarda finalValue/hit por selección
+    const MY_STATS_MIN_MARKET_SELECTIONS = 5;
+    const MONTH_SHORT_LABELS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const myStats = { period: 'month' }; // 'month' | 'all'
+
+    function getMonthKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getTicketClosedDate(ticket) {
+      const d = new Date(ticket?.closedAt || ticket?.createdAt || '');
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    // Tickets cerrados (Profit o Loss), del más reciente al más viejo
+    function getClosedTicketsForStats(period) {
+      const currentMonth = getMonthKey(new Date());
+      return state.historyTickets
+        .filter((t) => t && (t.outcome === 'PROFIT' || t.outcome === 'LOSS'))
+        .map((t) => ({ t, d: getTicketClosedDate(t) }))
+        .filter(({ d }) => period === 'all' || (d && getMonthKey(d) === currentMonth))
+        .sort((a, b) => (b.d ? b.d.getTime() : 0) - (a.d ? a.d.getTime() : 0))
+        .map(({ t }) => t);
+    }
+
+    function getHitRate(hits, total) {
+      return total > 0 ? hits / total : null;
+    }
+
+    function formatRate(rate) {
+      return rate === null ? '—' : `${Math.round(rate * 100)}%`;
+    }
+
+    function computeBasicStats(tickets) {
+      const profit = tickets.filter((t) => t.outcome === 'PROFIT').length;
+      const loss = tickets.length - profit;
+
+      let currentStreak = null;
+      if (tickets.length > 0) {
+        const outcome = tickets[0].outcome;
+        let count = 0;
+        while (count < tickets.length && tickets[count].outcome === outcome) count += 1;
+        currentStreak = { outcome, count };
+      }
+
+      let bestProfitStreak = 0;
+      let run = 0;
+      tickets.forEach((t) => {
+        run = t.outcome === 'PROFIT' ? run + 1 : 0;
+        bestProfitStreak = Math.max(bestProfitStreak, run);
+      });
+
+      return { closed: tickets.length, profit, loss, hitRate: getHitRate(profit, profit + loss), currentStreak, bestProfitStreak };
+    }
+
+    function computeMarketStats(tickets) {
+      const byMarket = new Map();
+      let totalSelections = 0;
+      tickets.forEach((t) => {
+        const selections = Array.isArray(t.selections) ? t.selections : [];
+        totalSelections += selections.length;
+        selections.forEach((sel) => {
+          if (sel?.hit !== true && sel?.hit !== false) return; // solo selecciones con resultado guardado
+          const row = byMarket.get(sel.market) || { market: sel.market, total: 0, hits: 0 };
+          row.total += 1;
+          if (sel.hit) row.hits += 1;
+          byMarket.set(sel.market, row);
+        });
+      });
+
+      const rows = [...byMarket.values()]
+        .map((r) => ({ ...r, rate: getHitRate(r.hits, r.total) }))
+        .sort((a, b) => b.total - a.total);
+      const ranked = rows.filter((r) => r.total >= MY_STATS_MIN_MARKET_SELECTIONS).sort((a, b) => b.rate - a.rate);
+
+      return {
+        rows,
+        best: ranked[0] || null,
+        worst: ranked.length >= 2 ? ranked[ranked.length - 1] : null,
+        avgSelections: tickets.length > 0 ? totalSelections / tickets.length : null,
+      };
+    }
+
+    // % de acierto de tickets (Profit / (Profit + Loss)) de los últimos 6 meses, incluido el actual
+    function computeMonthlyEvolution() {
+      const now = new Date();
+      const months = [];
+      for (let i = 5; i >= 0; i -= 1) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push({ key: getMonthKey(d), label: MONTH_SHORT_LABELS[d.getMonth()], profit: 0, loss: 0 });
+      }
+      getClosedTicketsForStats('all').forEach((t) => {
+        const d = getTicketClosedDate(t);
+        const month = d ? months.find((m) => m.key === getMonthKey(d)) : null;
+        if (!month) return;
+        if (t.outcome === 'PROFIT') month.profit += 1;
+        else month.loss += 1;
+      });
+      return months.map((m) => ({ ...m, rate: getHitRate(m.profit, m.profit + m.loss) }));
+    }
+
+    function renderStatCard(label, value, valueClass = 'text-white') {
+      return `
+        <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">${escapeHtml(label)}</div>
+          <div class="text-base font-mono font-extrabold mt-0.5 ${valueClass}">${escapeHtml(value)}</div>
+        </div>
+      `;
+    }
+
+    function renderBasicStatsHtml(tickets) {
+      if (tickets.length === 0) {
+        return `
+          <p class="text-xs text-slate-400 bg-brand-elevated border border-brand-border rounded-xl p-4">
+            Todavía no cerraste tickets. Cuando cierres el primero, acá vas a ver tus números.
+          </p>
+        `;
+      }
+      const s = computeBasicStats(tickets);
+      const streak = s.currentStreak;
+      const streakText = streak ? `${streak.count} en ${streak.outcome === 'PROFIT' ? 'Profit' : 'Loss'}` : '—';
+      const streakClass = streak?.outcome === 'PROFIT' ? 'text-emerald-400' : 'text-rose-400';
+      return `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${renderStatCard('Tickets cerrados', String(s.closed))}
+            ${renderStatCard('Profit', String(s.profit), 'text-emerald-400')}
+            ${renderStatCard('Loss', String(s.loss), 'text-rose-400')}
+            ${renderStatCard('% de acierto', formatRate(s.hitRate), 'text-amber-400')}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${renderStatCard('Racha actual', streakText, streakClass)}
+            ${renderStatCard('Mejor racha de Profit', String(s.bestProfitStreak), 'text-emerald-400')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMarketDetailHtml(tickets) {
+      const m = computeMarketStats(tickets);
+      const evolution = computeMonthlyEvolution();
+      const marketName = (market) => escapeHtml(MARKET_LABELS[market] || market);
+
+      const tableRows = m.rows.length
+        ? m.rows
+            .map(
+              (r) => `
+                <tr>
+                  <td class="py-2 px-3 text-slate-200">${marketName(r.market)}</td>
+                  <td class="py-2 px-3 text-center font-mono text-slate-300">${r.total}</td>
+                  <td class="py-2 px-3 text-center font-mono text-slate-300">${r.hits}</td>
+                  <td class="py-2 px-3 text-right font-mono font-bold text-amber-400">${formatRate(r.rate)}</td>
+                </tr>
+              `
+            )
+            .join('')
+        : `<tr><td colspan="4" class="py-3 px-3 text-center text-slate-500">Todavía no hay selecciones con resultado guardado.</td></tr>`;
+
+      const bestWorst = m.best
+        ? `
+          ${renderStatCard('Mejor mercado', `${MARKET_LABELS[m.best.market] || m.best.market} · ${formatRate(m.best.rate)}`, 'text-emerald-400')}
+          ${
+            m.worst
+              ? renderStatCard('Peor mercado', `${MARKET_LABELS[m.worst.market] || m.worst.market} · ${formatRate(m.worst.rate)}`, 'text-rose-400')
+              : renderStatCard('Peor mercado', '—', 'text-slate-500')
+          }
+        `
+        : `
+          <p class="col-span-2 text-[11px] text-slate-500">
+            Mejor y peor mercado aparecen cuando tengas al menos ${MY_STATS_MIN_MARKET_SELECTIONS} selecciones con resultado en un mercado.
+          </p>
+        `;
+
+      const evolutionRows = evolution
+        .map((mo) => {
+          const pct = mo.rate === null ? 0 : Math.round(mo.rate * 100);
+          const total = mo.profit + mo.loss;
+          return `
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="w-8 shrink-0 font-mono text-slate-400">${mo.label}</span>
+              <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full bg-emerald-500" style="width: ${pct}%"></div>
+              </div>
+              <span class="w-20 shrink-0 text-right font-mono text-slate-300">${formatRate(mo.rate)}<span class="text-slate-500"> · ${total}</span></span>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="space-y-4">
+          <div class="border border-brand-border rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-brand-elevated text-[11px] uppercase text-slate-400 border-b border-brand-border">
+                <tr>
+                  <th class="py-2.5 px-3">Mercado</th>
+                  <th class="py-2.5 px-3 text-center">Selecciones</th>
+                  <th class="py-2.5 px-3 text-center">Cumplidas</th>
+                  <th class="py-2.5 px-3 text-right">% de acierto</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-brand-border/70">${tableRows}</tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-slate-500 -mt-2">
+            El detalle por mercado se calcula con los tickets cerrados desde ${MY_STATS_DETAIL_SINCE}.
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            ${bestWorst}
+            ${renderStatCard('Promedio de selecciones por ticket', m.avgSelections === null ? '—' : m.avgSelections.toFixed(1))}
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-slate-300">Evolución · % de acierto de los últimos 6 meses</h3>
+            ${evolutionRows}
+          </div>
+        </div>
+      `;
+    }
+
+    // Vista de muestra para Free: solo formas grises, sin números
+    function renderMarketDetailPlaceholderHtml() {
+      const bar = (w) => `<div class="h-2 rounded-full bg-slate-700" style="width: ${w}%"></div>`;
+      const rows = [70, 55, 40, 62].map(
+        (w) => `<div class="flex items-center gap-3"><div class="h-2.5 w-24 rounded bg-slate-700"></div><div class="flex-1">${bar(w)}</div><div class="h-2.5 w-10 rounded bg-slate-700"></div></div>`
+      );
+      return `
+        <div class="space-y-4" aria-hidden="true">
+          <div class="border border-brand-border rounded-xl p-4 space-y-3">${rows.join('')}</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="h-14 rounded-xl bg-brand-elevated border border-brand-border"></div>
+            <div class="h-14 rounded-xl bg-brand-elevated border border-brand-border"></div>
+          </div>
+          <div class="space-y-2">${[45, 60, 35, 70, 50, 65].map(bar).join('')}</div>
+        </div>
+      `;
+    }
+
+    function renderMyStatsModal() {
+      const basicEl = document.getElementById('my-stats-basic');
+      const detailEl = document.getElementById('my-stats-detail');
+      if (!basicEl || !detailEl) return;
+
+      document.querySelectorAll('.my-stats-period-btn').forEach((btn) => {
+        const active = btn.dataset.statsPeriod === myStats.period;
+        btn.className = `my-stats-period-btn px-3 py-1 cursor-pointer transition ${
+          active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-brand-elevated text-slate-400 hover:text-white'
+        }`;
+      });
+
+      const tickets = getClosedTicketsForStats(myStats.period);
+      basicEl.innerHTML = renderBasicStatsHtml(tickets);
+
+      const title = `<h3 class="text-sm font-extrabold text-white mb-3">Detalle por mercado</h3>`;
+      if (planState.plan === 'pro') {
+        detailEl.innerHTML = title + renderMarketDetailHtml(tickets);
+        return;
+      }
+      detailEl.innerHTML = `
+        ${title}
+        <div class="relative">
+          <div class="blur-sm pointer-events-none select-none">${renderMarketDetailPlaceholderHtml()}</div>
+          <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="bg-brand-card/95 border border-amber-500/40 rounded-xl px-4 py-3 text-center space-y-2 shadow-xl">
+              <p class="text-xs font-bold text-amber-300">Estadísticas detalladas por mercado · Plan Pro</p>
+              <button id="btn-my-stats-upgrade" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">
+                Ver Plan Pro
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function isMyStatsModalOpen() {
+      const modal = document.getElementById('my-stats-modal');
+      return Boolean(modal && !modal.classList.contains('hidden'));
+    }
+
+    function openMyStatsModal() {
+      if (!state.user) {
+        openAuthModal('login');
+        return;
+      }
+      document.getElementById('my-stats-modal')?.classList.remove('hidden');
+      renderMyStatsModal();
+    }
+
+    function closeMyStatsModal() {
+      document.getElementById('my-stats-modal')?.classList.add('hidden');
+    }
+
     function renderHistoryTickets() {
       const list = document.getElementById('history-tickets-list');
       updateClearAllButtonUI();
+      if (isMyStatsModalOpen()) renderMyStatsModal();
       if (!list) return;
 
       const items = state.historyTickets.filter((t) =>
@@ -3783,6 +4139,25 @@
         openPlanModal();
       });
 
+      document.getElementById('btn-my-stats')?.addEventListener('click', openMyStatsModal);
+      document.getElementById('btn-close-my-stats')?.addEventListener('click', closeMyStatsModal);
+      document.getElementById('my-stats-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'my-stats-modal') {
+          closeMyStatsModal();
+          return;
+        }
+        if (e.target.closest('#btn-my-stats-upgrade')) {
+          closeMyStatsModal();
+          openPlanModal();
+          return;
+        }
+        const periodBtn = e.target.closest('.my-stats-period-btn');
+        if (periodBtn) {
+          myStats.period = periodBtn.dataset.statsPeriod === 'all' ? 'all' : 'month';
+          renderMyStatsModal();
+        }
+      });
+
       document.getElementById('filter-league')?.addEventListener('change', (e) => {
         state.filters.league = e.target.value;
         refreshActiveModuleView();
@@ -3895,6 +4270,7 @@
           closeSidebar();
           closeAuthModal();
           closePlanModal();
+          closeMyStatsModal();
           closeRulesModal();
         }
       });
