@@ -10,7 +10,8 @@ service cloud.firestore {
     function isValidUserData(d) {
       return d.keys().hasOnly([
           'activeTickets', 'historyTickets', 'leaderboard', 'planSelected',
-          'plan', 'acceptedRulesAt', 'email', 'createdAt', 'updatedAt'
+          'plan', 'acceptedRulesAt', 'email', 'createdAt', 'updatedAt',
+          'ageConfirmedAt', 'termsAcceptedAt'
         ])
         && (!('activeTickets' in d) || d.activeTickets is list)
         && (!('historyTickets' in d) || (d.historyTickets is list && d.historyTickets.size() <= 200))
@@ -33,8 +34,10 @@ service cloud.firestore {
         && request.resource.data.get('plan', 'free') == 'free'
         && isValidUserData(request.resource.data)
         && request.resource.data.get('activeTickets', []).size() <= 5;
-      // El cliente nunca puede cambiar su plan
+      // El cliente nunca puede cambiar su plan, y solo guarda cambios con el email verificado
+      // (el create de arriba sigue permitido sin verificar: es el documento inicial)
       allow update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
         && request.resource.data.get('plan', 'free') == resource.data.get('plan', 'free')
         && isValidUserData(request.resource.data)
         && isValidActiveTicketsUpdate(request.resource.data);
