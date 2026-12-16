@@ -261,6 +261,12 @@
             >
               Iniciar sesión
             </button>
+            <p id="auth-register-legal" class="hidden text-center text-[11px] text-slate-400">
+              Al registrarte aceptás los
+              <a href="/terminos.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
+              y la
+              <a href="/privacidad.html" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-emerald-300">Política de privacidad</a>
+            </p>
           </form>
 
           <div class="relative py-1 flex items-center justify-center">
@@ -657,6 +663,8 @@
   <footer class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
     <a href="/terminos.html" class="underline underline-offset-2 hover:text-emerald-300">Términos y condiciones</a>
     <span aria-hidden="true">·</span>
+    <a href="/privacidad.html" class="underline underline-offset-2 hover:text-emerald-300">Política de privacidad</a>
+    <span aria-hidden="true">·</span>
     <button id="btn-footer-rules" type="button" class="underline underline-offset-2 hover:text-emerald-300 cursor-pointer">Normas de la comunidad</button>
   </footer>
 
@@ -1049,6 +1057,7 @@
       }
       if (nameGroup) nameGroup.classList.toggle('hidden', !isRegister);
       document.getElementById('btn-auth-forgot-password')?.classList.toggle('hidden', isRegister);
+      document.getElementById('auth-register-legal')?.classList.toggle('hidden', !isRegister);
       if (submitBtn) submitBtn.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
 
       if (tabLogin && tabRegister) {
