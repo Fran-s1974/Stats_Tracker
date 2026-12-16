@@ -128,13 +128,6 @@
           <span id="header-plan-label">Plan Free</span>
         </button>
         <button
-          id="btn-leaderboard"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-elevated hover:bg-amber-500/15 border border-brand-border hover:border-amber-500/40 text-amber-300 transition cursor-pointer"
-        >
-          Leaderboard
-        </button>
-        <button
           id="btn-connect"
           type="button"
           class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-elevated hover:bg-emerald-500/20 border border-brand-border text-white transition cursor-pointer"
@@ -152,7 +145,7 @@
         <div>
           <h2 id="auth-modal-title" class="text-base font-extrabold text-white">Iniciar sesión</h2>
           <p id="auth-modal-subtitle" class="text-xs text-slate-400">
-            Ingresá o creá tu cuenta para guardar tu perfil y competir en el Leaderboard
+            Ingresá o creá tu cuenta para guardar tu perfil y tus tickets
           </p>
         </div>
         <button
@@ -738,7 +731,6 @@
     <button id="btn-footer-rules" type="button" class="underline underline-offset-2 hover:text-emerald-300 cursor-pointer">Normas de la comunidad</button>
   </footer>
 
-  <!-- Modal / Panel Leaderboard Mensual -->
   <!-- Modal Normas de la comunidad -->
   <div id="rules-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
@@ -774,71 +766,6 @@
         </label>
         <button id="btn-accept-rules" type="button" disabled class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
           Aceptar
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div id="leaderboard-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-extrabold text-white">Leaderboard Mensual · Fútbol</h2>
-            <span id="leaderboard-month-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              MES ACTUAL
-            </span>
-          </div>
-          <p class="text-xs text-slate-400">
-            Competí sumando puntos con tus tickets cerrados en Profit (+100 pts base × cuota) y cuidando tus Loss (-40 pts).
-          </p>
-        </div>
-        <button
-          id="btn-close-leaderboard"
-          type="button"
-          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-brand-elevated transition cursor-pointer"
-          aria-label="Cerrar leaderboard"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div class="p-5 overflow-y-auto space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Tus Puntos</div>
-            <div id="lb-user-points" class="text-base font-mono font-extrabold text-emerald-400 mt-0.5">0 pts</div>
-          </div>
-          <div class="bg-brand-elevated border border-brand-border rounded-xl p-3">
-            <div class="text-[11px] text-slate-400">Tickets Cerrados</div>
-            <div id="lb-user-closed" class="text-base font-mono font-extrabold text-white mt-0.5">0</div>
-          </div>
-        </div>
-
-        <div class="border border-brand-border rounded-xl overflow-hidden">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-brand-elevated text-[11px] uppercase text-slate-400 border-b border-brand-border">
-              <tr>
-                <th class="py-2.5 px-3">#</th>
-                <th class="py-2.5 px-3">Jugador / Tipster</th>
-                <th class="py-2.5 px-3 text-center">W / L</th>
-                <th class="py-2.5 px-3 text-right">Puntos</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboard-table-body" class="divide-y divide-brand-border/70"></tbody>
-          </table>
-        </div>
-        <p class="text-[11px] text-slate-500">El ranking con otros usuarios llega pronto.</p>
-      </div>
-
-      <div class="px-5 py-3 border-t border-brand-border bg-brand-elevated/50 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>Tu resumen del mes</span>
-        <button
-          id="btn-reset-monthly-lb"
-          type="button"
-          class="px-2.5 py-1 rounded-lg bg-brand-elevated hover:bg-slate-800 border border-brand-border text-slate-300 font-semibold transition cursor-pointer"
-        >
-          Reiniciar mis puntos
         </button>
       </div>
     </div>
@@ -1005,13 +932,6 @@
       statsMarket: 'shots_total',
       statsLine: 2.5,
       statsLimit: 10,
-      leaderboard: {
-        userName: 'Vos',
-        userPoints: 0,
-        wins: 0,
-        losses: 0,
-        monthKey: '',
-      },
     };
 
     function showToast(title, message, tone = 'emerald') {
@@ -1091,7 +1011,6 @@
       }
 
       if (user) {
-        state.leaderboard.userName = user.displayName || (user.email ? user.email.split('@')[0] : 'Vos');
         if (emailEl) emailEl.textContent = user.email || 'Cuenta activa';
         if (nameEl) nameEl.textContent = user.displayName ? `Usuario: ${user.displayName}` : 'Autenticado con Firebase';
         loggedBox?.classList.toggle('hidden', Boolean(state.awaitingConsent));
@@ -1099,13 +1018,11 @@
         formBox?.classList.add('hidden');
       } else {
         state.awaitingConsent = false;
-        state.leaderboard.userName = 'Vos';
         loggedBox?.classList.add('hidden');
         consentBox?.classList.add('hidden');
         formBox?.classList.remove('hidden');
       }
 
-      renderLeaderboardModal();
       refreshCommunityUser(user || null);
       refreshBillingForUser(user || null);
     }
@@ -1286,7 +1203,7 @@
       if (subtitleEl) {
         subtitleEl.textContent = isRegister
           ? 'Creá tu cuenta gratuita con correo y contraseña'
-          : 'Ingresá con tu cuenta para gestionar tu perfil y ranking';
+          : 'Ingresá con tu cuenta para gestionar tu perfil y tus tickets';
       }
       if (nameGroup) nameGroup.classList.toggle('hidden', !isRegister);
       showNicknameError('');
@@ -2419,59 +2336,6 @@
         .join('');
     }
 
-    function getCurrentMonthKey() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    }
-
-    function getCurrentMonthLabel() {
-      const label = new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
-      return label.charAt(0).toUpperCase() + label.slice(1);
-    }
-
-    function loadLeaderboardState() {
-      const currentMonth = getCurrentMonthKey();
-      const badge = document.getElementById('leaderboard-month-badge');
-      if (badge) badge.textContent = getCurrentMonthLabel();
-
-      try {
-        const raw = localStorage.getItem('stats_tracker_monthly_lb');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.monthKey === currentMonth) {
-            state.leaderboard = {
-              userName: parsed.userName || 'Vos',
-              userPoints: Number(parsed.userPoints || 0),
-              wins: Number(parsed.wins || 0),
-              losses: Number(parsed.losses || 0),
-              monthKey: currentMonth,
-            };
-            return;
-          }
-        }
-      } catch (_err) {
-        // Ignorar errores de storage
-      }
-
-      state.leaderboard = {
-        userName: 'Vos',
-        userPoints: 0,
-        wins: 0,
-        losses: 0,
-        monthKey: currentMonth,
-      };
-      saveLeaderboardState();
-    }
-
-    function saveLeaderboardState() {
-      state.leaderboard.monthKey = getCurrentMonthKey();
-      try {
-        localStorage.setItem('stats_tracker_monthly_lb', JSON.stringify(state.leaderboard));
-      } catch (_err) {
-        // Ignorar errores de storage
-      }
-    }
-
     function clearUserSessionDataFromUI() {
       state.draftSelections = [];
       state.activeTickets = [];
@@ -2480,38 +2344,16 @@
       state.confirmClearAll = false;
       state.planSelected = false;
       state.acceptedRulesAt = '';
-      state.leaderboard = {
-        userName: 'Vos',
-        userPoints: 0,
-        wins: 0,
-        losses: 0,
-        monthKey: getCurrentMonthKey(),
-      };
       setPlanState({ plan: 'free' });
       renderDraftBox();
       renderActiveTickets();
       renderHistoryTickets();
-      renderLeaderboardModal();
     }
 
     function applyUserCloudData(data = {}) {
-      const currentMonth = getCurrentMonthKey();
-      const lb = data.leaderboard || {};
-      const sameMonth = lb.monthKey === currentMonth;
-      const fallbackName =
-        state.user?.displayName ||
-        (state.user?.email ? state.user.email.split('@')[0] : 'Vos');
-
       state.draftSelections = [];
       state.activeTickets = Array.isArray(data.activeTickets) ? data.activeTickets : [];
       state.historyTickets = Array.isArray(data.historyTickets) ? data.historyTickets : [];
-      state.leaderboard = {
-        userName: lb.userName || fallbackName,
-        userPoints: sameMonth ? Number(lb.userPoints || 0) : 0,
-        wins: sameMonth ? Number(lb.wins || 0) : 0,
-        losses: sameMonth ? Number(lb.losses || 0) : 0,
-        monthKey: currentMonth,
-      };
 
       state.planSelected = Boolean(data.planSelected);
       state.acceptedRulesAt = typeof data.acceptedRulesAt === 'string' ? data.acceptedRulesAt : '';
@@ -2520,14 +2362,12 @@
       renderDraftBox();
       renderActiveTickets();
       renderHistoryTickets();
-      renderLeaderboardModal();
     }
 
     // Las reglas de Firestore aceptan hasta 200 tickets cerrados: se guardan los más recientes (están primero)
     const MAX_HISTORY_TICKETS = 200;
 
     async function persistCurrentUserData() {
-      saveLeaderboardState();
       if (!state.user || typeof window.saveUserDataToFirestore !== 'function') return false;
       if (state.awaitingConsent) return false;
       if (emailVerification.needed && !emailVerification.verified) return false;
@@ -2538,7 +2378,7 @@
         await window.saveUserDataToFirestore(state.user.uid, {
           activeTickets: state.activeTickets,
           historyTickets: state.historyTickets,
-          leaderboard: state.leaderboard,
+          // "leaderboard" ya no se escribe: los documentos viejos lo conservan tal cual
           // "plan" no se envía: solo se lee de Firestore (las reglas impiden cambiarlo desde el cliente)
           planSelected: Boolean(state.planSelected),
           ...(state.acceptedRulesAt ? { acceptedRulesAt: state.acceptedRulesAt } : {}),
@@ -2968,7 +2808,6 @@
       });
       renderActiveTickets();
       renderHistoryTickets();
-      awardLeaderboardPointsForTicket(closed, outcome);
       persistCurrentUserData();
     }
 
@@ -3035,56 +2874,6 @@
       renderHistoryTickets();
       persistCurrentUserData();
       showToast('Ticket eliminado', 'El ticket fue borrado del historial.', 'rose');
-    }
-
-    function awardLeaderboardPointsForTicket(ticket, outcome) {
-      loadLeaderboardState();
-      const odds = Math.max(1.01, Number(ticket?.totalOdds || 1.5));
-      if (outcome === 'PROFIT') {
-        const earned = Math.round(100 * odds);
-        state.leaderboard.userPoints += earned;
-        state.leaderboard.wins += 1;
-        saveLeaderboardState();
-        showToast('Leaderboard Mensual', `¡Sumaste +${earned} pts por tu ticket en Profit!`, 'emerald');
-      } else {
-        const penalty = 40;
-        state.leaderboard.userPoints = Math.max(0, state.leaderboard.userPoints - penalty);
-        state.leaderboard.losses += 1;
-        saveLeaderboardState();
-        showToast('Leaderboard Mensual', `Ticket en Loss: -${penalty} pts en el ranking mensual.`, 'amber');
-      }
-      renderLeaderboardModal();
-    }
-
-    function renderLeaderboardModal() {
-      loadLeaderboardState();
-      const tbody = document.getElementById('leaderboard-table-body');
-      const ptsEl = document.getElementById('lb-user-points');
-      const closedEl = document.getElementById('lb-user-closed');
-      if (!tbody) return;
-
-      const lb = state.leaderboard;
-
-      if (ptsEl) ptsEl.textContent = `${lb.userPoints} pts`;
-      if (closedEl) closedEl.textContent = String(lb.wins + lb.losses);
-
-      tbody.innerHTML = `
-        <tr class="bg-emerald-500/10 text-emerald-200 font-bold">
-          <td class="py-2.5 px-3 font-mono">—</td>
-          <td class="py-2.5 px-3">${escapeHtml(lb.userName)} (Tú)</td>
-          <td class="py-2.5 px-3 text-center font-mono text-slate-400">${lb.wins}W / ${lb.losses}L</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-amber-400">${lb.userPoints} pts</td>
-        </tr>
-      `;
-    }
-
-    function openLeaderboardModal() {
-      renderLeaderboardModal();
-      document.getElementById('leaderboard-modal')?.classList.remove('hidden');
-    }
-
-    function closeLeaderboardModal() {
-      document.getElementById('leaderboard-modal')?.classList.add('hidden');
     }
 
     function renderHistoryTickets() {
@@ -3994,22 +3783,6 @@
         openPlanModal();
       });
 
-      document.getElementById('btn-leaderboard')?.addEventListener('click', openLeaderboardModal);
-      document.getElementById('btn-close-leaderboard')?.addEventListener('click', closeLeaderboardModal);
-      document.getElementById('leaderboard-modal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'leaderboard-modal') closeLeaderboardModal();
-      });
-
-      document.getElementById('btn-reset-monthly-lb')?.addEventListener('click', () => {
-        state.leaderboard.userPoints = 0;
-        state.leaderboard.wins = 0;
-        state.leaderboard.losses = 0;
-        saveLeaderboardState();
-        renderLeaderboardModal();
-        persistCurrentUserData();
-        showToast('Puntos reiniciados', 'Tus puntos del mes volvieron a 0.', 'amber');
-      });
-
       document.getElementById('filter-league')?.addEventListener('change', (e) => {
         state.filters.league = e.target.value;
         refreshActiveModuleView();
@@ -4122,7 +3895,6 @@
           closeSidebar();
           closeAuthModal();
           closePlanModal();
-          closeLeaderboardModal();
           closeRulesModal();
         }
       });
@@ -4145,7 +3917,12 @@
       });
     }
 
-    loadLeaderboardState();
+    // Restos del leaderboard viejo en el navegador
+    try {
+      localStorage.removeItem('stats_tracker_monthly_lb');
+    } catch (_err) {
+      // Ignorar errores de storage
+    }
     setPlanState(); // dibujo inicial del plan
     renderDayFilterOptions();
     bindEvents();
@@ -4373,19 +4150,11 @@
         } else {
           const consent = pendingConsent;
           pendingConsent = null;
-          const defaultName = user.displayName || (user.email ? user.email.split('@')[0] : 'Vos');
           const initialData = {
             activeTickets: [],
             historyTickets: [],
             plan: 'free',
             planSelected: false,
-            leaderboard: {
-              userName: defaultName,
-              userPoints: 0,
-              wins: 0,
-              losses: 0,
-              monthKey: getCurrentMonthKey(),
-            },
           };
           applyUserCloudData(initialData);
           await window.saveUserDataToFirestore(user.uid, {
