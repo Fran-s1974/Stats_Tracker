@@ -28,7 +28,14 @@ app.use(
       directives: {
         defaultSrc: ["'self'"],
         // La página tiene scripts y onclick inline; Firebase se carga desde gstatic y Analytics desde Google Tag Manager
-        scriptSrc: ["'self'", "'unsafe-inline'", 'https://www.gstatic.com', 'https://www.googletagmanager.com', 'https://apis.google.com'],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          'https://www.gstatic.com',
+          'https://www.googletagmanager.com',
+          'https://apis.google.com',
+          'https://challenges.cloudflare.com', // captcha (Turnstile)
+        ],
         scriptSrcAttr: ["'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         // Logos de los equipos (CDN de Sportmonks) y foto de perfil de Google
@@ -41,7 +48,12 @@ app.use(
           'https://www.gstatic.com',
         ],
         // Login con Google: Firebase abre un iframe del authDomain
-        frameSrc: ['https://*.firebaseapp.com', 'https://accounts.google.com', 'https://apis.google.com'],
+        frameSrc: [
+          'https://*.firebaseapp.com',
+          'https://accounts.google.com',
+          'https://apis.google.com',
+          'https://challenges.cloudflare.com', // captcha (Turnstile)
+        ],
         formAction: ["'self'", 'https://*.mercadopago.com', 'https://*.mercadopago.com.ar'],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
@@ -688,9 +700,51 @@ function isDisposableEmail(email) {
   return Boolean(domain) && DISPOSABLE_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
 }
 
+// ---- Captcha (Cloudflare Turnstile). Sin las dos variables se saltea (para no romper local) ----
+const TURNSTILE_SITE_KEY = (process.env.TURNSTILE_SITE_KEY || '').trim();
+const TURNSTILE_SECRET_KEY = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+const CAPTCHA_ENABLED = Boolean(TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY);
+const CAPTCHA_RATE_LIMIT = 20; // POST /api/verify-captcha: 20 por minuto por IP
+const CAPTCHA_ERROR_MESSAGE = 'No pudimos verificar que no seas un robot. Probá de nuevo.';
+if (!CAPTCHA_ENABLED) {
+  console.warn('⚠️  Captcha desactivado: faltan TURNSTILE_SITE_KEY o TURNSTILE_SECRET_KEY (se saltea la verificación).');
+}
+
+// Valida un token de Turnstile contra Cloudflare. Cada token sirve una sola vez.
+async function verifyTurnstileToken(token) {
+  if (!CAPTCHA_ENABLED) return true;
+  const response = String(token || '').trim();
+  if (!response || response.length > 2048) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret: TURNSTILE_SECRET_KEY, response }).toString(),
+      signal: AbortSignal.timeout(8000),
+    });
+    const data = await res.json().catch(() => null);
+    if (!data?.success) console.warn('[captcha] token rechazado:', (data?.['error-codes'] || []).join(', ') || res.status);
+    return Boolean(data?.success);
+  } catch (err) {
+    console.error('[captcha] no se pudo validar con Cloudflare:', err.message);
+    return false;
+  }
+}
+
 // GET /api/public-config: datos públicos que necesita la página (nunca secretos)
 app.get('/api/public-config', (_req, res) => {
-  res.json({ disposableDomains: DISPOSABLE_DOMAINS });
+  res.json({
+    disposableDomains: DISPOSABLE_DOMAINS,
+    turnstileSiteKey: CAPTCHA_ENABLED ? TURNSTILE_SITE_KEY : null,
+  });
+});
+
+// POST /api/verify-captcha { token }: la página lo llama antes de crear la cuenta
+app.post('/api/verify-captcha', createIpRateLimiter(CAPTCHA_RATE_LIMIT), async (req, res) => {
+  if (!CAPTCHA_ENABLED) return res.json({ ok: true, skipped: true });
+  const valid = await verifyTurnstileToken(req.body?.token);
+  if (!valid) return sendError(res, 400, CAPTCHA_ERROR_MESSAGE);
+  return res.json({ ok: true });
 });
 
 app.use('/api/reports', reportsRateLimiter);
@@ -753,6 +807,9 @@ app.post('/api/reports', requireFirebase, requireAuth, async (req, res) => {
       (p) => String(p.id) === playerId
     );
     if (!player) return sendError(res, 404, 'Jugador no encontrado en ese partido.');
+
+    // Captcha: al final de los controles, para no gastar el token en un pedido que igual se rechaza
+    if (!(await verifyTurnstileToken(body.captchaToken))) return sendError(res, 403, CAPTCHA_ERROR_MESSAGE);
 
     const emailPrefix = String(userRecord.email || req.user.email || '').split('@')[0];
     const authorName =
@@ -1526,7 +1583,7 @@ app.get('/api/live-matches', async (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Stats Tracker servidor escuchando en http://localhost:${PORT}`);
-  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/me, GET /api/public-config, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
+  console.log(`🔌 Endpoints: GET /api/health, GET /api/live-matches, GET /api/me, GET /api/public-config, POST /api/verify-captcha, POST /api/reports, POST /api/reports/:id/vote, POST /api/reports/:id/flag, POST /api/reports/:id/restore, DELETE /api/reports/:id, POST /api/admin/ban, GET /api/billing/config, POST /api/billing/subscribe, GET /api/billing/status, POST /api/billing/cancel, POST /api/mp/webhook`);
   console.log(`🏆 Ligas configuradas: ${SPORTMONKS_LEAGUE_IDS.join(', ') || 'Todas'}`);
 });
 

@@ -297,6 +297,7 @@
             </div>
 
             <div id="auth-register-consent" class="hidden space-y-2 text-[11px] text-slate-300">
+              <div id="register-captcha" class="flex justify-center empty:hidden"></div>
                 <label class="flex items-start gap-2 cursor-pointer">
                   <input id="register-age-checkbox" type="checkbox" class="mt-0.5 accent-emerald-500 cursor-pointer" />
                   <span>Soy mayor de 18 años</span>
@@ -919,6 +920,7 @@
           ></textarea>
         </div>
 
+        <div id="community-captcha" class="flex justify-center empty:hidden"></div>
         <button id="btn-community-publish" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
           Publicar
         </button>
@@ -1117,17 +1119,97 @@
       document.getElementById('auth-name-input')?.classList.toggle('border-rose-500/60', Boolean(message));
     }
 
-    // ---- Configuración pública del servidor (lista de emails descartables) ----
-    const publicConfig = { loaded: false, disposableDomains: [] };
+    // ---- Configuración pública del servidor (emails descartables y clave pública del captcha) ----
+    const publicConfig = { loaded: false, disposableDomains: [], turnstileSiteKey: '' };
     async function loadPublicConfig() {
       try {
         const res = await fetch('/api/public-config');
         const data = res.ok ? await res.json() : null;
         if (Array.isArray(data?.disposableDomains)) publicConfig.disposableDomains = data.disposableDomains;
+        publicConfig.turnstileSiteKey = String(data?.turnstileSiteKey || '');
       } catch (_err) {
         // Sin la lista no se controla en la página; el servidor la controla igual en la comunidad
       }
       publicConfig.loaded = true;
+      if (isRegisterModeActive()) renderCaptcha('register', 'register-captcha');
+      if (community.formOpen && state.user) renderCaptcha('community', 'community-captcha');
+    }
+
+    // ---- Captcha (Cloudflare Turnstile): solo si el servidor tiene la clave configurada ----
+    const captcha = { scriptPromise: null, widgets: {}, tokens: {} };
+    function isCaptchaEnabled() {
+      return Boolean(publicConfig.turnstileSiteKey);
+    }
+    function loadTurnstileScript() {
+      if (window.turnstile) return Promise.resolve(window.turnstile);
+      if (!captcha.scriptPromise) {
+        captcha.scriptPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.onload = () => resolve(window.turnstile);
+          script.onerror = () => {
+            captcha.scriptPromise = null;
+            reject(new Error('No se pudo cargar el captcha'));
+          };
+          document.head.appendChild(script);
+        });
+      }
+      return captcha.scriptPromise;
+    }
+    // Dibuja el widget una sola vez por lugar ('register' o 'community')
+    async function renderCaptcha(name, containerId) {
+      if (!isCaptchaEnabled() || name in captcha.widgets) return;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      captcha.widgets[name] = null;
+      try {
+        const turnstile = await loadTurnstileScript();
+        captcha.widgets[name] = turnstile.render(container, {
+          sitekey: publicConfig.turnstileSiteKey,
+          theme: 'dark',
+          language: 'es',
+          callback: (token) => {
+            captcha.tokens[name] = token;
+          },
+          'expired-callback': () => {
+            captcha.tokens[name] = '';
+          },
+          'error-callback': () => {
+            captcha.tokens[name] = '';
+          },
+        });
+      } catch (_err) {
+        delete captcha.widgets[name];
+      }
+    }
+    function getCaptchaToken(name) {
+      return captcha.tokens[name] || '';
+    }
+    // Cada token sirve una sola vez: después de usarlo se pide otro
+    function resetCaptcha(name) {
+      captcha.tokens[name] = '';
+      const widgetId = captcha.widgets[name];
+      if (widgetId !== undefined && widgetId !== null) {
+        try {
+          window.turnstile?.reset(widgetId);
+        } catch (_err) {
+          // El widget se vuelve a dibujar la próxima vez
+        }
+      }
+    }
+    async function verifyCaptchaToken(token) {
+      try {
+        const res = await fetch('/api/verify-captcha', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, error: data?.error || 'No pudimos verificar que no seas un robot. Probá de nuevo.' };
+      } catch (_err) {
+        return { ok: false, error: 'No se pudo conectar con el servidor.' };
+      }
     }
     function isDisposableEmail(email) {
       const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
@@ -1186,6 +1268,7 @@
       showNicknameError('');
       document.getElementById('btn-auth-forgot-password')?.classList.toggle('hidden', isRegister);
       document.getElementById('auth-register-consent')?.classList.toggle('hidden', !isRegister);
+      if (isRegister) renderCaptcha('register', 'register-captcha');
       if (submitBtn) submitBtn.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
       renderRegisterConsentState();
 
@@ -3278,6 +3361,7 @@
       }
       document.getElementById('community-form')?.classList.toggle('hidden', !loggedIn || !community.formOpen);
       if (!loggedIn) return;
+      if (community.formOpen) renderCaptcha('community', 'community-captcha');
 
       // Buscador de partido: mientras se escribe no se pisa el input (el feed se actualiza cada 15 s)
       const match = getCommunityMatch();
@@ -3373,6 +3457,9 @@
         openRulesModal(true);
         return;
       }
+      if (isCaptchaEnabled() && !getCaptchaToken('community')) {
+        return showToast('Falta la verificación', 'Completá la verificación anti-robots para publicar.', 'amber');
+      }
 
       const status = community.status;
       const noteEl = document.getElementById('community-note');
@@ -3390,8 +3477,10 @@
           status,
           source: document.getElementById('community-source-select')?.value || 'other',
           note: noteEl?.value || '',
+          captchaToken: getCaptchaToken('community'),
         },
       });
+      resetCaptcha('community');
       community.publishing = false;
       if (btn) {
         btn.disabled = false;
@@ -4319,6 +4408,19 @@
         if (!areConsentBoxesChecked('register')) {
           showToast('Faltan confirmaciones', 'Confirmá que sos mayor de 18 años y que aceptás los términos.', 'amber');
           return;
+        }
+        if (isCaptchaEnabled()) {
+          const token = getCaptchaToken('register');
+          if (!token) {
+            showToast('Falta la verificación', 'Completá la verificación anti-robots para crear tu cuenta.', 'amber');
+            return;
+          }
+          const captchaResult = await verifyCaptchaToken(token);
+          resetCaptcha('register');
+          if (!captchaResult.ok) {
+            showToast('No se pudo verificar', captchaResult.error, 'rose');
+            return;
+          }
         }
         stampConsent();
       }
